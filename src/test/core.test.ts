@@ -36,10 +36,10 @@ const createResult = (lessonId: string, accuracy: number, wpm: number): Result =
   date: Date.now(),
 });
 
-describe('Struktur Kurikulum 10 Level Lengkap', () => {
-  it('Memiliki tepat 10 Level terstruktur', () => {
-    expect(curriculum).toHaveLength(10);
-    expect(curriculum.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+describe('Struktur Kurikulum 9 Level Lengkap', () => {
+  it('Memiliki tepat 9 Level terstruktur', () => {
+    expect(curriculum).toHaveLength(9);
+    expect(curriculum.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it('Level 1 mencakup Home Row lengkap (23 pelajaran: F & J, Spasi, D & K, S & L, A & ;, First 8 Keys, G & H, hingga Play Home Row)', () => {
@@ -91,98 +91,853 @@ describe('Struktur Kurikulum 10 Level Lengkap', () => {
     expect(lesson112.desc).toContain('Tekan tombol titik koma (;) menggunakan jari kelingking tangan kanan');
   });
 
-  it('Level 2 mencakup latihan lanjutan tombol Home Row: A S D F J K L ;', () => {
+  it('Level 2 mencakup Top Row (Q W E R T Y U I O P) dimulai dari nomor 24 (Keys r & u) hingga kelulusan baris atas (nomor 51)', () => {
     const lvl2 = curriculum[1]!;
-    expect(lvl2.title).toContain('Home Row');
-    const lessonKeys = lvl2.lessons.map((l) => l.keys).join('');
-    expect(lessonKeys).toContain('asdf');
-    expect(lessonKeys).toContain('jkl;');
+    expect(lvl2.title).toBe('Top Row');
+    expect(lvl2.lessons).toHaveLength(28);
+
+    const allLessons = curriculum.flatMap((c) => c.lessons);
+    const globalIdx24 = allLessons.findIndex((l) => l.id === '2-1');
+    expect(globalIdx24 + 1).toBe(24);
+
+    const lesson24 = lvl2.lessons[0]!;
+    expect(lesson24.id).toBe('2-1');
+    expect(lesson24.title).toBe('Keys r & u');
+    expect(lesson24.keys).toBe('ru ');
+    expect(/^[ru ]+$/.test(lesson24.text)).toBe(true);
+    expect(lesson24.desc).toContain('telunjuk kiri');
+    expect(lesson24.desc).toContain('telunjuk kanan');
+
+    // Verifikasi penugasan jari (fingering) tuts R dan U
+    expect(fingerMap['r']).toBe(3); // Telunjuk kiri
+    expect(fingerMap['u']).toBe(5); // Telunjuk kanan
+    expect(fingerNames[fingerMap['r']!]).toBe('Telunjuk kiri');
+    expect(fingerNames[fingerMap['u']!]).toBe('Telunjuk kanan');
+
+    // Verifikasi Modul 25: Review: r & u (Pelajaran 2-2)
+    const globalIdx25 = allLessons.findIndex((l) => l.id === '2-2');
+    expect(globalIdx25 + 1).toBe(25);
+
+    const lesson25 = lvl2.lessons[1]!;
+    expect(lesson25.id).toBe('2-2');
+    expect(lesson25.title).toBe('Review: r & u');
+    expect(lesson25.keys).toBe('fruj ');
+    expect(/^[fruj ]+$/.test(lesson25.text)).toBe(true);
+    expect(lesson25.desc).toContain('jangkar F dan J');
+    expect(lesson25.text).toContain('fr ju');
+    expect(lesson25.text).toContain('fur ruj');
+
+    // Verifikasi Modul 26: Practice: r & u (Pelajaran 2-3)
+    const globalIdx26 = allLessons.findIndex((l) => l.id === '2-3');
+    expect(globalIdx26 + 1).toBe(26);
+
+    const lesson26 = lvl2.lessons[2]!;
+    expect(lesson26.id).toBe('2-3');
+    expect(lesson26.title).toBe('Practice: r & u');
+    expect(lesson26.keys).toContain('ru');
+    expect(/^[asdfghjklru; ]+$/.test(lesson26.text)).toBe(true);
+    expect(lesson26.text).toContain('rusa');
+    expect(lesson26.text).toContain('kuda');
+    expect(lesson26.text).toContain('fajar');
+    expect(lesson26.text).toContain('surau');
+    expect(lesson26.text).toContain('kuras');
+
+    // Verifikasi Modul 27: Keys e & i (Pelajaran 2-4)
+    const globalIdx27 = allLessons.findIndex((l) => l.id === '2-4');
+    expect(globalIdx27 + 1).toBe(27);
+
+    const lesson27 = lvl2.lessons[3]!;
+    expect(lesson27.id).toBe('2-4');
+    expect(lesson27.title).toBe('Keys e & i');
+    expect(lesson27.keys).toBe('ei ');
+    expect(/^[ei ]+$/.test(lesson27.text)).toBe(true);
+    expect(lesson27.desc).toContain('tengah kiri');
+    expect(lesson27.desc).toContain('tengah kanan');
+
+    // Verifikasi penugasan jari (fingering) tuts E dan I
+    expect(fingerMap['e']).toBe(2); // Tengah kiri
+    expect(fingerMap['i']).toBe(6); // Tengah kanan
+    expect(fingerNames[fingerMap['e']!]).toBe('Tengah kiri');
+    expect(fingerNames[fingerMap['i']!]).toBe('Tengah kanan');
+
+    // Verifikasi Modul 28: Review: e & i (Pelajaran 2-5)
+    const globalIdx28 = allLessons.findIndex((l) => l.id === '2-5');
+    expect(globalIdx28 + 1).toBe(28);
+
+    const lesson28 = lvl2.lessons[4]!;
+    expect(lesson28.id).toBe('2-5');
+    expect(lesson28.title).toBe('Review: e & i');
+    expect(lesson28.keys).toBe('deik ');
+    expect(/^[deik ]+$/.test(lesson28.text)).toBe(true);
+    expect(lesson28.desc).toContain('jangkar jari tengah D dan K');
+    expect(lesson28.text).toContain('de ki');
+    expect(lesson28.text).toContain('dek kid');
+
+    // Verifikasi Modul 29: Practice: e & i (Pelajaran 2-6)
+    const globalIdx29 = allLessons.findIndex((l) => l.id === '2-6');
+    expect(globalIdx29 + 1).toBe(29);
+
+    const lesson29 = lvl2.lessons[5]!;
+    expect(lesson29.id).toBe('2-6');
+    expect(lesson29.title).toBe('Practice: e & i');
+    expect(lesson29.keys).toContain('ei');
+    expect(/^[asdfghjklruei; ]+$/.test(lesson29.text)).toBe(true);
+    expect(lesson29.text).toContain('dia');
+    expect(lesson29.text).toContain('ide');
+    expect(lesson29.text).toContain('adik');
+    expect(lesson29.text).toContain('kedai');
+    expect(lesson29.text).toContain('keledai');
+
+    // Verifikasi Modul 35: Keys w & o (Pelajaran 2-12)
+    const globalIdx35 = allLessons.findIndex((l) => l.id === '2-12');
+    expect(globalIdx35 + 1).toBe(35);
+
+    const lesson35 = lvl2.lessons[11]!;
+    expect(lesson35.id).toBe('2-12');
+    expect(lesson35.title).toBe('Keys w & o');
+    expect(lesson35.keys).toBe('wo ');
+    expect(/^[wo ]+$/.test(lesson35.text)).toBe(true);
+    expect(lesson35.desc).toContain('manis kiri');
+    expect(lesson35.desc).toContain('manis kanan');
+
+    // Verifikasi penugasan jari (fingering) tuts W dan O
+    expect(fingerMap['w']).toBe(1); // Manis kiri
+    expect(fingerMap['o']).toBe(7); // Manis kanan
+    expect(fingerNames[fingerMap['w']!]).toBe('Manis kiri');
+    expect(fingerNames[fingerMap['o']!]).toBe('Manis kanan');
+
+    // Verifikasi Modul 36: Review: w & o (Pelajaran 2-13)
+    const globalIdx36 = allLessons.findIndex((l) => l.id === '2-13');
+    expect(globalIdx36 + 1).toBe(36);
+
+    const lesson36 = lvl2.lessons[12]!;
+    expect(lesson36.id).toBe('2-13');
+    expect(lesson36.title).toBe('Review: w & o');
+    expect(lesson36.keys).toBe('swlo ');
+    expect(/^[swloaj ]+$/.test(lesson36.text)).toBe(true);
+    expect(lesson36.desc).toContain('jangkar jari manis S dan L');
+    expect(lesson36.text).toContain('sw lo');
+    expect(lesson36.text).toContain('wol low');
+
+    // Verifikasi Modul 37: Practice: w & o (Pelajaran 2-14)
+    const globalIdx37 = allLessons.findIndex((l) => l.id === '2-14');
+    expect(globalIdx37 + 1).toBe(37);
+
+    const lesson37 = lvl2.lessons[13]!;
+    expect(lesson37.id).toBe('2-14');
+    expect(lesson37.title).toBe('Practice: w & o');
+    expect(lesson37.keys).toContain('w');
+    expect(lesson37.keys).toContain('o');
+    // Memastikan seluruh karakter teks latihan 2-14 hanya menggunakan tuts yang telah diajarkan
+    expect(/^[asdfghjkl;rueiwo ]+$/.test(lesson37.text)).toBe(true);
+    expect(lesson37.text).toContain('sawo');
+    expect(lesson37.text).toContain('sekolah');
+    expect(lesson37.desc).toContain('tuts W dan O');
+
+    // Verifikasi Modul 39: Keys q & y (Pelajaran 2-16)
+    const globalIdx39 = allLessons.findIndex((l) => l.id === '2-16');
+    expect(globalIdx39 + 1).toBe(39);
+
+    const lesson39 = lvl2.lessons[15]!;
+    expect(lesson39.id).toBe('2-16');
+    expect(lesson39.title).toBe('Keys q & y');
+    expect(lesson39.keys).toBe('qy ');
+    expect(/^[qy ]+$/.test(lesson39.text)).toBe(true);
+    expect(lesson39.desc).toContain('kelingking kiri');
+    expect(lesson39.desc).toContain('telunjuk kanan');
+
+    // Verifikasi penugasan jari (fingering) tuts Q dan Y
+    expect(fingerMap['q']).toBe(0); // Kelingking kiri
+    expect(fingerMap['y']).toBe(5); // Telunjuk kanan
+    expect(fingerNames[fingerMap['q']!]).toBe('Kelingking kiri');
+    expect(fingerNames[fingerMap['y']!]).toBe('Telunjuk kanan');
+
+    // Verifikasi Modul 40: Review: q & y (Pelajaran 2-17)
+    const globalIdx40 = allLessons.findIndex((l) => l.id === '2-17');
+    expect(globalIdx40 + 1).toBe(40);
+
+    const lesson40 = lvl2.lessons[16]!;
+    expect(lesson40.id).toBe('2-17');
+    expect(lesson40.title).toBe('Review: q & y');
+    expect(lesson40.keys).toBe('aqjy ');
+    expect(/^[aqjysrkuogifh ]+$/.test(lesson40.text)).toBe(true);
+    expect(lesson40.desc).toContain('tuts jangkar A dan J');
+    expect(lesson40.text).toContain('aq jy');
+    expect(lesson40.text).toContain('jaya raya');
+
+    // Verifikasi Modul 41: Practice: q & y (Pelajaran 2-18)
+    const globalIdx41 = allLessons.findIndex((l) => l.id === '2-18');
+    expect(globalIdx41 + 1).toBe(41);
+
+    const lesson41 = lvl2.lessons[17]!;
+    expect(lesson41.id).toBe('2-18');
+    expect(lesson41.title).toBe('Practice: q & y');
+    expect(lesson41.keys).toContain('q');
+    expect(lesson41.keys).toContain('y');
+    // Memastikan seluruh karakter teks latihan 2-18 hanya menggunakan tuts yang telah diajarkan
+    expect(/^[asdfghjkl;rueiwoqy ]+$/.test(lesson41.text)).toBe(true);
+    expect(lesson41.desc).toContain('tuts Q dan Y');
+    expect(lesson41.text).toContain('karya');
+    expect(lesson41.text).toContain('syahdu');
+    expect(lesson41.text).toContain('qori');
+
+    // Verifikasi Modul 42: Keys t & p / Keys p & t (Pelajaran 2-19)
+    const globalIdx42 = allLessons.findIndex((l) => l.id === '2-19');
+    expect(globalIdx42 + 1).toBe(42);
+
+    const lesson42 = lvl2.lessons[18]!;
+    expect(lesson42.id).toBe('2-19');
+    expect(lesson42.title).toBe('Keys t & p');
+    expect(lesson42.keys).toBe('tp ');
+    expect(/^[tp ]+$/.test(lesson42.text)).toBe(true);
+    expect(lesson42.desc).toContain('telunjuk kiri');
+    expect(lesson42.desc).toContain('kelingking kanan');
+
+    // Verifikasi penugasan jari (fingering) tuts T dan P
+    expect(fingerMap['t']).toBe(3); // Telunjuk kiri
+    expect(fingerMap['p']).toBe(8); // Kelingking kanan
+    expect(fingerNames[fingerMap['t']!]).toBe('Telunjuk kiri');
+    expect(fingerNames[fingerMap['p']!]).toBe('Kelingking kanan');
+
+    // Verifikasi Modul 43: Review: t & p / Review: p & t (Pelajaran 2-20)
+    const globalIdx43 = allLessons.findIndex((l) => l.id === '2-20');
+    expect(globalIdx43 + 1).toBe(43);
+
+    const lesson43 = lvl2.lessons[19]!;
+    expect(lesson43.id).toBe('2-20');
+    expect(lesson43.title).toBe('Review: t & p');
+    expect(lesson43.keys).toBe('ft;p ');
+    expect(/^[ft;paeiohu ]+$/.test(lesson43.text)).toBe(true);
+    expect(lesson43.desc).toContain('tuts jangkar F');
+    expect(lesson43.text).toContain('ft ;p');
+    expect(lesson43.text).toContain('patah putih');
+
+    // Verifikasi Modul 44: Practice: t & p / Practice: p & t (Pelajaran 2-21)
+    const globalIdx44 = allLessons.findIndex((l) => l.id === '2-21');
+    expect(globalIdx44 + 1).toBe(44);
+
+    const lesson44 = lvl2.lessons[20]!;
+    expect(lesson44.id).toBe('2-21');
+    expect(lesson44.title).toBe('Practice: t & p');
+    expect(lesson44.keys).toContain('t');
+    expect(lesson44.keys).toContain('p');
+    // Memastikan seluruh karakter teks latihan 2-21 hanya menggunakan tuts yang telah diajarkan
+    expect(/^[qwertyuiopasdfghjkl; ]+$/.test(lesson44.text)).toBe(true);
+    expect(lesson44.desc).toContain('tuts T dan P');
+    expect(lesson44.text).toContain('topi');
+    expect(lesson44.text).toContain('tepat');
+    expect(lesson44.text).toContain('potret');
+
+    const titles = lvl2.lessons.map((l) => l.title);
+    expect(titles[0]).toBe('Keys r & u'); // 24
+    expect(titles[1]).toBe('Review: r & u'); // 25
+    expect(titles[2]).toBe('Practice: r & u'); // 26
+    expect(titles[3]).toBe('Keys e & i'); // 27
+    expect(titles[4]).toBe('Review: e & i'); // 28
+    expect(titles[5]).toBe('Practice: e & i'); // 29
+    expect(titles[6]).toBe('Sit Straight, Be Healthy'); // 30
+    expect(titles[7]).toBe('Review: Home + ruei'); // 31
+    expect(titles[8]).toBe('Top Row: Left Hand'); // 32
+    expect(titles[9]).toBe('Top Row: Right Hand'); // 33
+    expect(titles[10]).toBe('Play: ruei'); // 34
+    expect(titles[11]).toBe('Keys w & o'); // 35
+    expect(titles[12]).toBe('Review: w & o'); // 36
+    expect(titles[13]).toBe('Practice: w & o'); // 37
+    expect(titles[14]).toBe('Play: Top 6 Keys'); // 38
+    expect(titles[15]).toBe('Keys q & y'); // 39
+    expect(titles[16]).toBe('Review: q & y'); // 40
+    expect(titles[17]).toBe('Practice: q & y'); // 41
+    expect(titles[18]).toBe('Keys t & p'); // 42
+    expect(titles[19]).toBe('Review: t & p'); // 43
+    expect(titles[20]).toBe('Practice: t & p'); // 44
+    expect(titles[21]).toBe('Travel R Top'); // 45
+    expect(titles[22]).toBe('Travel L Top'); // 46
+    expect(titles[23]).toBe('Top Row: Combined'); // 47
+    expect(titles[24]).toBe('Top Row Words'); // 48
+    expect(titles[25]).toBe('Top Row Review'); // 49
+    expect(titles[26]).toBe('Take a Break: Stretch'); // 50
+    expect(titles[27]).toBe('Play: Top Row'); // 51
   });
 
-  it('Level 3 mencakup Top Row (Q W E R T Y U I O P) dan integrasi dengan Home Row', () => {
+  it('Level 3 mencakup Bottom Row (Z X C V B N M , . /) tepat dari kartu nomor 52 (Keys v & m) hingga kartu nomor 88 (Dynamic Practice)', () => {
     const lvl3 = curriculum[2]!;
-    expect(lvl3.title).toBe('Top Row');
-    expect(lvl3.lessons.some((l) => l.id === '3-6' && l.keys.includes('qwertyuiop'))).toBe(true);
+    expect(lvl3.title).toBe('Bottom Row');
+    expect(lvl3.lessons).toHaveLength(37);
+
+    const allLessons = curriculum.flatMap((c) => c.lessons);
+    
+    // Verifikasi penomoran global kartu 52: Keys v & m (Pelajaran 3-1)
+    const globalIdx52 = allLessons.findIndex((l) => l.id === '3-1');
+    expect(globalIdx52 + 1).toBe(52);
+
+    const lesson52 = lvl3.lessons[0]!;
+    expect(lesson52.id).toBe('3-1');
+    expect(lesson52.title).toBe('Keys v & m');
+    expect(lesson52.keys).toBe('vm ');
+    expect(/^[vm ]+$/.test(lesson52.text)).toBe(true);
+    expect(lesson52.desc).toContain('telunjuk kiri');
+    expect(lesson52.desc).toContain('telunjuk kanan');
+    expect(lesson52.desc).toContain('jangkar F');
+    expect(lesson52.desc).toContain('jangkar J');
+
+    // Verifikasi alur New Key Introduction progresif pada teks modul 52
+    expect(lesson52.text).toContain('v m v m');
+    expect(lesson52.text).toContain('vv mm');
+    expect(lesson52.text).toContain('vm mv');
+    expect(lesson52.text).toContain('vmv mvm');
+    expect(lesson52.text).toContain('vvv mmm');
+    expect(lesson52.text).toContain('vmvm mvmv');
+
+    // Verifikasi penugasan jari (fingering) tuts V dan M
+    expect(fingerMap['v']).toBe(3); // Telunjuk kiri
+    expect(fingerMap['m']).toBe(5); // Telunjuk kanan
+    expect(fingerNames[fingerMap['v']!]).toBe('Telunjuk kiri');
+    expect(fingerNames[fingerMap['m']!]).toBe('Telunjuk kanan');
+
+    // Verifikasi penomoran global kartu 53: Review: v & m (Pelajaran 3-2)
+    const globalIdx53 = allLessons.findIndex((l) => l.id === '3-2');
+    expect(globalIdx53 + 1).toBe(53);
+    const lesson53 = lvl3.lessons[1]!;
+    expect(lesson53.id).toBe('3-2');
+    expect(lesson53.title).toBe('Review: v & m');
+    expect(lesson53.keys).toBe('fvmj ');
+    expect(lesson53.desc).toContain('jangkar');
+    expect(lesson53.desc).toContain('F dan J');
+    expect(lesson53.text).toContain('fv jm');
+    expect(lesson53.text).toContain('fvmj jmvf');
+    expect(lesson53.text).toContain('mama vila');
+    expect(lesson53.text).toContain('diva java');
+
+    // Verifikasi penomoran global kartu 54: Practice: v & m (Pelajaran 3-3)
+    const globalIdx54 = allLessons.findIndex((l) => l.id === '3-3');
+    expect(globalIdx54 + 1).toBe(54);
+    const lesson54 = lvl3.lessons[2]!;
+    expect(lesson54.id).toBe('3-3');
+    expect(lesson54.title).toBe('Practice: v & m');
+    expect(lesson54.keys).toContain('v');
+    expect(lesson54.keys).toContain('m');
+    expect(/^[qwertyuiopasdfghjkl;vm ]+$/.test(lesson54.text)).toBe(true);
+    expect(lesson54.desc).toContain('tuts bawah V dan M');
+    expect(lesson54.text).toContain('mama vila');
+    expect(lesson54.text).toContain('malam diva');
+    expect(lesson54.text).toContain('maju visa');
+    expect(lesson54.text).toContain('madu maka');
+
+    // Verifikasi penomoran global kartu 57: Keys c & , (Pelajaran 3-6)
+    const globalIdx57 = allLessons.findIndex((l) => l.id === '3-6');
+    expect(globalIdx57 + 1).toBe(57);
+    const lesson57 = lvl3.lessons[5]!;
+    expect(lesson57.id).toBe('3-6');
+    expect(lesson57.title).toBe('Keys c & ,');
+    expect(lesson57.keys).toBe('c, ');
+    expect(/^[c, ]+$/.test(lesson57.text)).toBe(true);
+    expect(lesson57.desc).toContain('tengah kiri');
+    expect(lesson57.desc).toContain('tengah kanan');
+    expect(lesson57.desc).toContain('jangkar D');
+    expect(lesson57.desc).toContain('jangkar K');
+
+    // Verifikasi alur New Key Introduction progresif pada teks modul 57
+    expect(lesson57.text).toContain('c , c ,');
+    expect(lesson57.text).toContain('cc ,,');
+    expect(lesson57.text).toContain('c, ,c');
+    expect(lesson57.text).toContain('c,c ,c,');
+    expect(lesson57.text).toContain('ccc ,,,');
+    expect(lesson57.text).toContain('c,c, ,c,c');
+
+    // Verifikasi penugasan jari (fingering) tuts C dan koma (,)
+    expect(fingerMap['c']).toBe(2); // Tengah kiri
+    expect(fingerMap[',']).toBe(6); // Tengah kanan
+    expect(fingerNames[fingerMap['c']!]).toBe('Tengah kiri');
+    expect(fingerNames[fingerMap[',']!]).toBe('Tengah kanan');
+
+    // Verifikasi penomoran global kartu 58: Review: c & , (Pelajaran 3-7)
+    const globalIdx58 = allLessons.findIndex((l) => l.id === '3-7');
+    expect(globalIdx58 + 1).toBe(58);
+    const lesson58 = lvl3.lessons[6]!;
+    expect(lesson58.id).toBe('3-7');
+    expect(lesson58.title).toBe('Review: c & ,');
+    expect(lesson58.keys).toBe('dc,k ');
+    expect(/^[qwertyuiopasdfghjkl;vmc, ]+$/.test(lesson58.text)).toBe(true);
+    expect(lesson58.desc).toContain('jangkar');
+    expect(lesson58.desc).toContain('D dan K');
+    expect(lesson58.text).toContain('dc k,');
+    expect(lesson58.text).toContain('dc,k k,cd');
+    expect(lesson58.text).toContain('kaca, cuka, cuci,');
+    expect(lesson58.text).toContain('kecap,');
+
+    // Verifikasi penomoran global kartu 59: Practice: c & , (Pelajaran 3-8)
+    const globalIdx59 = allLessons.findIndex((l) => l.id === '3-8');
+    expect(globalIdx59 + 1).toBe(59);
+    const lesson59 = lvl3.lessons[7]!;
+    expect(lesson59.id).toBe('3-8');
+    expect(lesson59.title).toBe('Practice: c & ,');
+    expect(lesson59.keys).toContain('c');
+    expect(lesson59.keys).toContain(',');
+    expect(/^[qwertyuiopasdfghjkl;vmc, ]+$/.test(lesson59.text)).toBe(true);
+    expect(lesson59.desc).toContain('tanda koma (,)');
+    expect(lesson59.text).toContain('kaca, cuka, cuci, cocok, cepat,');
+    expect(lesson59.text).toContain('cerah, cicak, kecap,');
+
+    // Verifikasi penomoran global kartu 64: Keys x & . (Pelajaran 3-13)
+    const globalIdx64 = allLessons.findIndex((l) => l.id === '3-13');
+    expect(globalIdx64 + 1).toBe(64);
+    const lesson64 = lvl3.lessons[12]!;
+    expect(lesson64.id).toBe('3-13');
+    expect(lesson64.title).toBe('Keys x & .');
+    expect(lesson64.keys).toBe('x. ');
+    expect(/^[x. ]+$/.test(lesson64.text)).toBe(true);
+    expect(lesson64.desc).toContain('manis kiri');
+    expect(lesson64.desc).toContain('manis kanan');
+    expect(lesson64.desc).toContain('jangkar S');
+    expect(lesson64.desc).toContain('jangkar L');
+
+    // Verifikasi alur New Key Introduction progresif pada teks modul 64
+    expect(lesson64.text).toContain('x . x .');
+    expect(lesson64.text).toContain('xx ..');
+    expect(lesson64.text).toContain('x. .x');
+    expect(lesson64.text).toContain('x.x .x.');
+    expect(lesson64.text).toContain('xxx ...');
+    expect(lesson64.text).toContain('x.x. .x.x');
+
+    // Verifikasi penugasan jari: x (1 - Manis Kiri) dan . (7 - Manis Kanan)
+    expect(fingerMap['x']).toBe(1); // Manis kiri
+    expect(fingerMap['.']).toBe(7); // Manis kanan
+    expect(fingerNames[fingerMap['x']!]).toBe('Manis kiri');
+    expect(fingerNames[fingerMap['.']!]).toBe('Manis kanan');
+
+    // Verifikasi penomoran global kartu 65: Review: x & . (Pelajaran 3-14)
+    const globalIdx65 = allLessons.findIndex((l) => l.id === '3-14');
+    expect(globalIdx65 + 1).toBe(65);
+    const lesson65 = lvl3.lessons[13]!;
+    expect(lesson65.id).toBe('3-14');
+    expect(lesson65.title).toBe('Review: x & .');
+    expect(lesson65.keys).toContain('s');
+    expect(lesson65.keys).toContain('x');
+    expect(lesson65.keys).toContain('.');
+    expect(lesson65.keys).toContain('l');
+    expect(/^[qwertyuiopasdfghjkl;vmc,x. ]+$/.test(lesson65.text)).toBe(true);
+    expect(lesson65.desc).toContain('jangkar S dan L');
+    expect(lesson65.desc).toContain('tuts bawah X dan tanda titik (.)');
+
+    // Verifikasi transisi jangkar dan integrasi kata berakhiran titik
+    expect(lesson65.text).toContain('sx l.');
+    expect(lesson65.text).toContain('xs .l');
+    expect(lesson65.text).toContain('sx.l l.xs');
+    expect(lesson65.text).toContain('taksi.');
+    expect(lesson65.text).toContain('lux.');
+    expect(lesson65.text).toContain('expo.');
+    expect(lesson65.text).toContain('teks.');
+    expect(lesson65.text).toContain('max.');
+    expect(lesson65.text).toContain('fix.');
+    expect(lesson65.text).toContain('six.');
+    expect(lesson65.text).toContain('alex.');
+    expect(lesson65.text).toContain('reflex.');
+
+    // Verifikasi pemetaan jari jangkar & jangkau
+    expect(fingerMap['s']).toBe(1); // Manis kiri
+    expect(fingerMap['x']).toBe(1); // Manis kiri
+    expect(fingerMap['l']).toBe(7); // Manis kanan
+    expect(fingerMap['.']).toBe(7); // Manis kanan
+
+    // Verifikasi penomoran global kartu 66: Practice: x & . (Pelajaran 3-15)
+    const globalIdx66 = allLessons.findIndex((l) => l.id === '3-15');
+    expect(globalIdx66 + 1).toBe(66);
+    const lesson66 = lvl3.lessons[14]!;
+    expect(lesson66.id).toBe('3-15');
+    expect(lesson66.title).toBe('Practice: x & .');
+    expect(lesson66.keys).toContain('x');
+    expect(lesson66.keys).toContain('.');
+    expect(/^[qwertyuiopasdfghjkl;vmc,x. ]+$/.test(lesson66.text)).toBe(true);
+    expect(lesson66.desc).toContain('tuts X dan tanda titik (.)');
+
+    // Verifikasi keberadaan kalimat bermakna dan penutupan kalimat tanda titik
+    expect(lesson66.text).toContain('alex sewa taksi.');
+    expect(lesson66.text).toContain('laju taksi cepat.');
+    expect(lesson66.text).toContain('koki masak soto sedap.');
+    expect(lesson66.text).toContain('kami siap expo.');
+    expect(lesson66.text).toContain('teks expo sudah rapi.');
+    expect(lesson66.text).toContain('alex ketik teks ekstra.');
+    expect(lesson66.text).toContain('pakar uji gerak reflex.');
+    expect(lesson66.text).toContain('hasil kerja fix rapi.');
+    expect(lesson66.text).toContain('kita pasti sukses selalu.');
+
+    // Verifikasi penomoran global kartu 69: Keys z & / (Pelajaran 3-18)
+    const globalIdx69 = allLessons.findIndex((l) => l.id === '3-18');
+    expect(globalIdx69 + 1).toBe(69);
+    const lesson69 = lvl3.lessons[17]!;
+    expect(lesson69.id).toBe('3-18');
+    expect(lesson69.title).toBe('Keys z & /');
+    expect(lesson69.keys).toBe('z/ ');
+    expect(/^[z/ ]+$/.test(lesson69.text)).toBe(true);
+    expect(lesson69.desc).toContain('kelingking kiri');
+    expect(lesson69.desc).toContain('kelingking kanan');
+    expect(lesson69.desc).toContain('jangkar A');
+    expect(lesson69.desc).toContain('jangkar ;');
+
+    // Verifikasi alur New Key Introduction progresif pada teks modul 69
+    expect(lesson69.text).toContain('z / z /');
+    expect(lesson69.text).toContain('zz //');
+    expect(lesson69.text).toContain('z/ /z');
+    expect(lesson69.text).toContain('z/z /z/');
+    expect(lesson69.text).toContain('zzz ///');
+    expect(lesson69.text).toContain('z/z/ /z/z');
+
+    // Verifikasi penugasan jari: z (0 - Kelingking kiri) dan / (8 - Kelingking kanan)
+    expect(fingerMap['z']).toBe(0); // Kelingking kiri
+    expect(fingerMap['/']).toBe(8); // Kelingking kanan
+    expect(fingerNames[fingerMap['z']!]).toBe('Kelingking kiri');
+    expect(fingerNames[fingerMap['/']!]).toBe('Kelingking kanan');
+
+    // Verifikasi penomoran global kartu 70: Review: z & / (Pelajaran 3-19)
+    const globalIdx70 = allLessons.findIndex((l) => l.id === '3-19');
+    expect(globalIdx70 + 1).toBe(70);
+    const lesson70 = lvl3.lessons[18]!;
+    expect(lesson70.id).toBe('3-19');
+    expect(lesson70.title).toBe('Review: z & /');
+    expect(lesson70.keys).toContain('a');
+    expect(lesson70.keys).toContain('z');
+    expect(lesson70.keys).toContain('/');
+    expect(lesson70.keys).toContain(';');
+    expect(/^[qwertyuiopasdfghjkl;vmc,x.z/ ]+$/.test(lesson70.text)).toBe(true);
+    expect(lesson70.desc).toContain('jangkar A dan titik koma (;)');
+    expect(lesson70.desc).toContain('tuts bawah Z dan garis miring (/)');
+
+    // Verifikasi transisi jangkar dan integrasi kata-kata huruf Z dengan garis miring
+    expect(lesson70.text).toContain('az ;/');
+    expect(lesson70.text).toContain('za /;');
+    expect(lesson70.text).toContain('az;/ /;za');
+    expect(lesson70.text).toContain('zat /');
+    expect(lesson70.text).toContain('gizi /');
+    expect(lesson70.text).toContain('zakat /');
+    expect(lesson70.text).toContain('lazim /');
+    expect(lesson70.text).toContain('ijazah /');
+    expect(lesson70.text).toContain('ziarah /');
+    expect(lesson70.text).toContain('jazz /');
+    expect(lesson70.text).toContain('plaza /');
+    expect(lesson70.text).toContain('zero /');
+
+    // Verifikasi pemetaan jari jangkar & jangkau
+    expect(fingerMap['a']).toBe(0); // Kelingking kiri
+    expect(fingerMap['z']).toBe(0); // Kelingking kiri
+    expect(fingerMap[';']).toBe(8); // Kelingking kanan
+    expect(fingerMap['/']).toBe(8); // Kelingking kanan
+
+    // Verifikasi penomoran global kartu 71: Practice: z & / (Pelajaran 3-20)
+    const globalIdx71 = allLessons.findIndex((l) => l.id === '3-20');
+    expect(globalIdx71 + 1).toBe(71);
+    const lesson71 = lvl3.lessons[19]!;
+    expect(lesson71.id).toBe('3-20');
+    expect(lesson71.title).toBe('Practice: z & /');
+    expect(lesson71.keys).toContain('z');
+    expect(lesson71.keys).toContain('/');
+    expect(/^[qwertyuiopasdfghjkl;vmc,x.z/ ]+$/.test(lesson71.text)).toBe(true);
+    expect(lesson71.desc).toContain('tuts Z');
+    expect(lesson71.desc).toContain('garis miring');
+
+    // Verifikasi pasangan alternatif garis miring dan frasa kata huruf Z
+    expect(lesson71.text).toContain('ya/tidak');
+    expect(lesson71.text).toContain('kopi/teh');
+    expect(lesson71.text).toContain('pagi/sore');
+    expect(lesson71.text).toContain('putra/putri');
+    expect(lesson71.text).toContain('luar/dalam');
+    expect(lesson71.text).toContain('setuju/tolak');
+    expect(lesson71.text).toContain('zat cair');
+    expect(lesson71.text).toContain('gizi cukup');
+    expect(lesson71.text).toContain('ijazah resmi');
+    expect(lesson71.text).toContain('ziarah suci');
+    expect(lesson71.text).toContain('zamrud khatulistiwa');
+    expect(lesson71.text).toContain('plaza megah');
+    expect(lesson71.text).toContain('titik zero');
+    expect(lesson71.text).toContain('irama jazz');
+
+    // Verifikasi penomoran global kartu 75: Keys b & n (Pelajaran 3-24)
+    const globalIdx75 = allLessons.findIndex((l) => l.id === '3-24');
+    expect(globalIdx75 + 1).toBe(75);
+    const lesson75 = lvl3.lessons[23]!;
+    expect(lesson75.id).toBe('3-24');
+    expect(lesson75.title).toBe('Keys b & n');
+    expect(lesson75.keys).toBe('bn ');
+    expect(/^[bn ]+$/.test(lesson75.text)).toBe(true);
+    expect(lesson75.desc).toContain('telunjuk kiri');
+    expect(lesson75.desc).toContain('telunjuk kanan');
+    expect(lesson75.desc).toContain('jangkar F');
+    expect(lesson75.desc).toContain('jangkar J');
+
+    // Verifikasi alur New Key Introduction progresif pada teks modul 75
+    expect(lesson75.text).toContain('b n b n');
+    expect(lesson75.text).toContain('bb nn');
+    expect(lesson75.text).toContain('bn nb');
+    expect(lesson75.text).toContain('bnb nbn');
+    expect(lesson75.text).toContain('bbb nnn');
+    expect(lesson75.text).toContain('bnbn nbnb');
+
+    // Verifikasi penugasan jari: b (3 - Telunjuk kiri) dan n (5 - Telunjuk kanan)
+    expect(fingerMap['b']).toBe(3); // Telunjuk kiri
+    expect(fingerMap['n']).toBe(5); // Telunjuk kanan
+    expect(fingerNames[fingerMap['b']!]).toBe('Telunjuk kiri');
+    expect(fingerNames[fingerMap['n']!]).toBe('Telunjuk kanan');
+
+    // Verifikasi penomoran global kartu 76: Review: b & n (Pelajaran 3-25)
+    const globalIdx76 = allLessons.findIndex((l) => l.id === '3-25');
+    expect(globalIdx76 + 1).toBe(76);
+    const lesson76 = lvl3.lessons[24]!;
+    expect(lesson76.id).toBe('3-25');
+    expect(lesson76.title).toBe('Review: b & n');
+    expect(lesson76.keys).toContain('f');
+    expect(lesson76.keys).toContain('b');
+    expect(lesson76.keys).toContain('n');
+    expect(lesson76.keys).toContain('j');
+    expect(/^[a-z ]+$/i.test(lesson76.text)).toBe(true);
+    expect(lesson76.desc).toContain('jangkar bertonjolan F dan J');
+    expect(lesson76.desc).toContain('bawah tengah B dan N');
+
+    // Verifikasi transisi jangkar dan integrasi kata-kata huruf B & N
+    expect(lesson76.text).toContain('fb jn');
+    expect(lesson76.text).toContain('bf nj');
+    expect(lesson76.text).toContain('fbnj jnfb');
+    expect(lesson76.text).toContain('ban');
+    expect(lesson76.text).toContain('nabi');
+    expect(lesson76.text).toContain('bina');
+    expect(lesson76.text).toContain('nusa');
+    expect(lesson76.text).toContain('bani');
+    expect(lesson76.text).toContain('laba');
+    expect(lesson76.text).toContain('bumi');
+    expect(lesson76.text).toContain('aman');
+    expect(lesson76.text).toContain('nama');
+    expect(lesson76.text).toContain('budi');
+    expect(lesson76.text).toContain('benih');
+    expect(lesson76.text).toContain('sabun');
+
+    // Verifikasi pemetaan jari jangkar & jangkau
+    expect(fingerMap['f']).toBe(3); // Telunjuk kiri
+    expect(fingerMap['b']).toBe(3); // Telunjuk kiri
+    expect(fingerMap['j']).toBe(5); // Telunjuk kanan
+    expect(fingerMap['n']).toBe(5); // Telunjuk kanan
+
+    // Verifikasi penomoran global kartu 77: Practice: b & n (Pelajaran 3-26)
+    const globalIdx77 = allLessons.findIndex((l) => l.id === '3-26');
+    expect(globalIdx77 + 1).toBe(77);
+    const lesson77 = lvl3.lessons[25]!;
+    expect(lesson77.id).toBe('3-26');
+    expect(lesson77.title).toBe('Practice: b & n');
+    expect(lesson77.keys).toContain('b');
+    expect(lesson77.keys).toContain('n');
+    expect(/^[a-z. ]+$/i.test(lesson77.text)).toBe(true);
+    expect(lesson77.desc).toContain('tuts B');
+    expect(lesson77.desc).toContain('tuts N');
+    expect(lesson77.desc).toContain('seluruh huruf alfabet yang telah dikuasai');
+
+    // Verifikasi integrasi kata dan kalimat penuh bahasa Indonesia dengan tuts B & N
+    expect(lesson77.text).toContain('budi bawa buku baru.');
+    expect(lesson77.text).toContain('nina makan nanas manis.');
+    expect(lesson77.text).toContain('bina bangsa nan jaya.');
+    expect(lesson77.text).toContain('bunga mekar di kebun asri.');
+    expect(lesson77.text).toContain('benih padi subur menghijau.');
+    expect(lesson77.text).toContain('badan bugar dan batin tenang.');
+    expect(lesson77.text).toContain('bulan bersinar di malam sunyi.');
+    expect(lesson77.text).toContain('kita belajar tekun dan benar.');
+
+    // Verifikasi pemetaan jari: b (3 - Telunjuk kiri) dan n (5 - Telunjuk kanan)
+    expect(fingerMap['b']).toBe(3);
+    expect(fingerMap['n']).toBe(5);
+
+    // Verifikasi penomoran global kartu 88: Dynamic Practice (Pelajaran 3-37)
+    const globalIdx88 = allLessons.findIndex((l) => l.id === '3-37');
+    expect(globalIdx88 + 1).toBe(88);
+    const lesson88 = lvl3.lessons[36]!;
+    expect(lesson88.id).toBe('3-37');
+    expect(lesson88.title).toBe('Dynamic Practice');
+
+    const titles = lvl3.lessons.map((l) => l.title);
+    expect(titles[0]).toBe('Keys v & m'); // 52
+    expect(titles[1]).toBe('Review: v & m'); // 53
+    expect(titles[2]).toBe('Practice: v & m'); // 54
+    expect(titles[3]).toBe('Travel R Index'); // 55
+    expect(titles[4]).toBe('Travel L Index'); // 56
+    expect(titles[5]).toBe('Keys c & ,'); // 57
+    expect(titles[6]).toBe('Review: c & ,'); // 58
+    expect(titles[7]).toBe('Practice: c & ,'); // 59
+    expect(titles[8]).toBe('Travel R Middle'); // 60
+    expect(titles[9]).toBe('Travel L Middle'); // 61
+    expect(titles[10]).toBe('Play: vmc,'); // 62
+    expect(titles[11]).toBe('History of QWERTY'); // 63
+    expect(titles[12]).toBe('Keys x & .'); // 64
+    expect(titles[13]).toBe('Review: x & .'); // 65
+    expect(titles[14]).toBe('Practice: x & .'); // 66
+    expect(titles[15]).toBe('Travel R Ring'); // 67
+    expect(titles[16]).toBe('Travel L Ring'); // 68
+    expect(titles[17]).toBe('Keys z & /'); // 69
+    expect(titles[18]).toBe('Review: z & /'); // 70
+    expect(titles[19]).toBe('Practice: z & /'); // 71
+    expect(titles[20]).toBe('Travel R Pinky'); // 72
+    expect(titles[21]).toBe('Travel L Pinky'); // 73
+    expect(titles[22]).toBe('Play: Bottom Row'); // 74
+    expect(titles[23]).toBe('Keys b & n'); // 75
+    expect(titles[24]).toBe('Review: b & n'); // 76
+    expect(titles[25]).toBe('Practice: b & n'); // 77
+    expect(titles[26]).toBe('Take a Break Get Active'); // 78
+    expect(titles[27]).toBe('Bottom Row: L Hand'); // 79
+    expect(titles[28]).toBe('Bottom Row: R Hand'); // 80
+    expect(titles[29]).toBe('Practice Bottom Row'); // 81
+    expect(titles[30]).toBe('Play: Bottom Row'); // 82
+    expect(titles[31]).toBe('Play: Bottom Row'); // 83
+    expect(titles[32]).toBe('Travel R All'); // 84
+    expect(titles[33]).toBe('Travel L All'); // 85
+    expect(titles[34]).toBe('One Small Space, One Giant Leap'); // 86
+    expect(titles[35]).toBe('Practice: Tab'); // 87
+    expect(titles[36]).toBe('Dynamic Practice'); // 88
   });
 
-  it('Level 4 mencakup Bottom Row (Z X C V B N M , . /) dan kembali ke Home Row', () => {
+  it('Level 4 mencakup alfabet lengkap, pola sering dipakai, kata, kalimat, dan mode tanpa melihat keyboard', () => {
     const lvl4 = curriculum[3]!;
-    expect(lvl4.title).toBe('Bottom Row');
-    expect(lvl4.lessons.some((l) => l.title.includes('Kembali ke Home Row'))).toBe(true);
+    expect(lvl4.title).toBe('Kombinasi Seluruh Huruf');
+    expect(lvl4.lessons.some((l) => l.blind === true)).toBe(true);
+
+    // Verifikasi pemutakhiran Basic Level 1 (nomor 89 hingga 126)
+    expect(lvl4.lessons.length).toBe(38);
+
+    const allLessons = curriculum.flatMap((c) => c.lessons);
+    const globalIdx89 = allLessons.findIndex((l) => l.id === '4-1');
+    expect(globalIdx89 + 1).toBe(89);
+    expect(lvl4.lessons[0]!.title).toBe('Using Ten Fingers');
+
+    const globalIdx126 = allLessons.findIndex((l) => l.id === '4-38');
+    expect(globalIdx126 + 1).toBe(126);
+    expect(lvl4.lessons[37]!.title).toBe('Dynamic Practice');
+
+    // Verifikasi kriteria kelulusan Level 4: Akurasi >= 90%, Kecepatan >= 10 WPM
+    expect(defaultPassCriteria[4]!.minAccuracy).toBe(90);
+    expect(defaultPassCriteria[4]!.minWpm).toBe(10);
+
+    // Verifikasi beberapa judul kartu kunci pada Basic Level 1
+    const titles = lvl4.lessons.map((l) => l.title);
+    expect(titles[0]).toBe('Using Ten Fingers'); // 89
+    expect(titles[1]).toBe('Increase Speed'); // 90
+    expect(titles[2]).toBe('Practice'); // 91
+    expect(titles[3]).toBe("Don't Look Down"); // 92
+    expect(titles[4]).toBe('Practice R Hand'); // 93
+    expect(titles[5]).toBe('Play: Words'); // 94
+    expect(titles[6]).toBe('Staring at Screen'); // 95
+    expect(titles[7]).toBe('Take Breaks'); // 96
+    expect(titles[8]).toBe('Look Away'); // 97
+    expect(titles[9]).toBe('Active Breaks'); // 98
+    expect(titles[10]).toBe('Practice L Hand'); // 99
+    expect(titles[11]).toBe('Play: Numbers'); // 100
+    expect(titles[12]).toBe('Muscle Memory'); // 101
+    expect(titles[13]).toBe('Good Posture'); // 102
+    expect(titles[14]).toBe('Adjust Your Screen'); // 103
+    expect(titles[15]).toBe('Trust Yourself'); // 104
+    expect(titles[16]).toBe('Practice R Hand'); // 105
+    expect(titles[17]).toBe('Play: Words'); // 106
+    expect(titles[18]).toBe('Brain Power'); // 107
+    expect(titles[19]).toBe('Repeat Lessons'); // 108
+    expect(titles[20]).toBe('Never Stop'); // 109
+    expect(titles[21]).toBe('No Peeking'); // 110
+    expect(titles[22]).toBe('Practice L Hand'); // 111
+    expect(titles[23]).toBe('Play: Words'); // 112
+    expect(titles[24]).toBe('Home Row'); // 113
+    expect(titles[25]).toBe('Moving Forward'); // 114
+    expect(titles[26]).toBe('Type Correctly'); // 115
+    expect(titles[27]).toBe('Train Your Muscles'); // 116
+    expect(titles[28]).toBe('Practice R Hand'); // 117
+    expect(titles[29]).toBe('Play: Words'); // 118
+    expect(titles[30]).toBe('Virtual Guide'); // 119
+    expect(titles[31]).toBe('Bumps on J & F'); // 120
+    expect(titles[32]).toBe('Become a Pro'); // 121
+    expect(titles[33]).toBe('The Shift Key'); // 122
+    expect(titles[34]).toBe('Practice L Hand'); // 123
+    expect(titles[35]).toBe('Play: Words'); // 124
+    expect(titles[36]).toBe('Fastest Typist in the World'); // 125
+    expect(titles[37]).toBe('Dynamic Practice'); // 126
+
+    // Verifikasi mendalam kartu 89 (Pelajaran 4-1: Using Ten Fingers)
+    const lesson89 = lvl4.lessons[0]!;
+    expect(lesson89.id).toBe('4-1');
+    expect(lesson89.title).toBe('Using Ten Fingers');
+    expect(lesson89.desc).toContain('sepuluh jari aktif bekerja mandiri');
+    expect(lesson89.desc).toContain('zona wilayah tuts masing-masing');
+    expect(/^[a-z.,/; ]+$/i.test(lesson89.text)).toBe(true);
+
+    // Verifikasi keberadaan pola 10 jari dan kalimat integrasi
+    expect(lesson89.text).toContain('asdf jkl;');
+    expect(lesson89.text).toContain('qaz p;/');
+    expect(lesson89.text).toContain('wsx ol.');
+    expect(lesson89.text).toContain('edc ik,');
+    expect(lesson89.text).toContain('rfv ujm tgb yhn');
+    expect(lesson89.text).toContain('fakta juri');
+    expect(lesson89.text).toContain('cermat pulau');
+    expect(lesson89.text).toContain('sepuluh jari secara teratur dan mandiri');
+
+    // Verifikasi pemetaan lengkap kesepuluh jari
+    expect(fingerMap['a']).toBe(0); // Kelingking kiri
+    expect(fingerMap['s']).toBe(1); // Manis kiri
+    expect(fingerMap['d']).toBe(2); // Tengah kiri
+    expect(fingerMap['f']).toBe(3); // Telunjuk kiri
+    expect(fingerMap[' ']).toBe(4); // Ibu jari
+    expect(fingerMap['j']).toBe(5); // Telunjuk kanan
+    expect(fingerMap['k']).toBe(6); // Tengah kanan
+    expect(fingerMap['l']).toBe(7); // Manis kanan
+    expect(fingerMap[';']).toBe(8); // Kelingking kanan
   });
 
-  it('Level 5 mencakup alfabet lengkap, pola sering dipakai, kata, kalimat, dan mode tanpa melihat keyboard', () => {
+  it('Level 5 mencakup Shift kiri, Shift kanan, kapital, tanda baca, Enter, dan Backspace', () => {
     const lvl5 = curriculum[4]!;
-    expect(lvl5.title).toBe('Kombinasi Seluruh Huruf');
-    expect(lvl5.lessons.some((l) => l.blind === true)).toBe(true);
-  });
-
-  it('Level 6 mencakup Shift kiri, Shift kanan, kapital, tanda baca, Enter, dan Backspace', () => {
-    const lvl6 = curriculum[5]!;
-    expect(lvl6.title).toBe('Huruf Kapital dan Tanda Baca');
-    const titles = lvl6.lessons.map((l) => l.title);
+    expect(lvl5.title).toBe('Huruf Kapital dan Tanda Baca');
+    const titles = lvl5.lessons.map((l) => l.title);
     expect(titles.some((t) => t.includes('Shift Kiri'))).toBe(true);
     expect(titles.some((t) => t.includes('Shift Kanan'))).toBe(true);
     expect(titles.some((t) => t.includes('Enter'))).toBe(true);
     expect(titles.some((t) => t.includes('Backspace'))).toBe(true);
   });
 
-  it('Level 7 mencakup kata sehari-hari, paragraf pendek, cerita, dan teks profesional perkantoran', () => {
-    const lvl7 = curriculum[6]!;
-    expect(lvl7.title).toBe('Kata dan Kalimat');
-    const titles = lvl7.lessons.map((l) => l.title);
+  it('Level 6 mencakup kata sehari-hari, paragraf pendek, cerita, dan teks profesional perkantoran', () => {
+    const lvl6 = curriculum[5]!;
+    expect(lvl6.title).toBe('Kata dan Kalimat');
+    const titles = lvl6.lessons.map((l) => l.title);
     expect(titles.some((t) => t.includes('Profesional'))).toBe(true);
   });
 
-  it('Level 8 mencakup baris angka, simbol umum, shift, dan angka/simbol pekerjaan', () => {
-    const lvl8 = curriculum[7]!;
-    expect(lvl8.title).toBe('Angka dan Simbol');
-    expect(lvl8.lessons.some((l) => l.keys.includes('12345'))).toBe(true);
-    expect(lvl8.lessons.some((l) => l.keys.includes('67890'))).toBe(true);
+  it('Level 7 mencakup baris angka, simbol umum, shift, dan angka/simbol pekerjaan', () => {
+    const lvl7 = curriculum[6]!;
+    expect(lvl7.title).toBe('Angka dan Simbol');
+    expect(lvl7.lessons.some((l) => l.keys.includes('12345'))).toBe(true);
+    expect(lvl7.lessons.some((l) => l.keys.includes('67890'))).toBe(true);
   });
 
-  it('Level 9 mencakup tes 1 menit, 3 menit, 5 menit, akurasi, kecepatan, dan kombinasi kata/kalimat', () => {
-    const lvl9 = curriculum[8]!;
-    expect(lvl9.title).toBe('Latihan Kecepatan');
-    const timeLimits = lvl9.lessons.map((l) => l.timeLimit).filter(Boolean);
+  it('Level 8 mencakup tes 1 menit, 3 menit, 5 menit, akurasi, kecepatan, dan kombinasi kata/kalimat', () => {
+    const lvl8 = curriculum[7]!;
+    expect(lvl8.title).toBe('Latihan Kecepatan');
+    const timeLimits = lvl8.lessons.map((l) => l.timeLimit).filter(Boolean);
     expect(timeLimits).toContain(60);
     expect(timeLimits).toContain(180);
     expect(timeLimits).toContain(300);
   });
 
-  it('Level 10 mencakup ujian akhir komprehensif master touch typing', () => {
-    const lvl10 = curriculum[9]!;
-    expect(lvl10.title).toBe('Master Touch Typing');
-    expect(lvl10.lessons.length).toBeGreaterThanOrEqual(3);
-    expect(lvl10.lessons.every((l) => l.blind === true)).toBe(true);
+  it('Level 9 mencakup ujian akhir komprehensif master touch typing', () => {
+    const lvl9 = curriculum[8]!;
+    expect(lvl9.title).toBe('Master Touch Typing');
+    expect(lvl9.lessons.length).toBeGreaterThanOrEqual(3);
+    expect(lvl9.lessons.every((l) => l.blind === true)).toBe(true);
   });
 });
 
 describe('Sistem Kelulusan & Kriteria Konfigurasi (Configurable Pass Criteria)', () => {
-  it('Hanya Level 1 yang terbuka di awal saat belum ada riwayat latihan', () => {
-    expect([...unlockedLevels([])]).toEqual([1]);
+  it('Seluruh level dan menu pelajaran terbuka bebas untuk diakses kapan saja', () => {
+    const allOpen = unlockedLevels([]);
+    expect(allOpen.size).toBe(curriculum.length);
+    curriculum.forEach((lv) => {
+      expect(allOpen.has(lv.level)).toBe(true);
+    });
   });
 
-  it('Level 2 terbuka jika semua pelajaran di Level 1 lulus sesuai kriteria standar', () => {
-    const level1Results = curriculum[0]!.lessons.map((l) => createResult(l.id, 95, 10));
-    const openLevels = unlockedLevels(level1Results);
-    expect(openLevels.has(2)).toBe(true);
-  });
-
-  it('Mendukung kriteria kelulusan yang dapat dikonfigurasi secara kustom', () => {
-    // Hasil: Akurasi 82%, WPM 5 pada level 1
-    const subStandardResults = curriculum[0]!.lessons.map((l) => createResult(l.id, 82, 5));
-
-    // Di bawah standar default (min 90%), Level 2 tidak terbuka
+  it('Mendukung evaluasi kelulusan materi berdasarkan kriteria standar dan preset', () => {
+    // Hasil: Akurasi 82%, WPM 5 pada materi 1-1
+    // Di bawah standar default (min 90%), materi belum lulus
     expect(isPassed(createResult('1-1', 82, 5), defaultPassCriteria)).toBe(false);
-    const defaultOpen = unlockedLevels(subStandardResults, defaultPassCriteria);
-    expect(defaultOpen.has(2)).toBe(false);
 
-    // Dengan kriteria kustom 'santai' (min 80%), Level 2 terbuka!
+    // Dengan kriteria kustom 'santai' (min 80%), materi lulus!
     const santaiCriteria = criteriaPresets.santai;
     expect(isPassed(createResult('1-1', 82, 5), santaiCriteria)).toBe(true);
-    const relaxedOpen = unlockedLevels(subStandardResults, santaiCriteria);
-    expect(relaxedOpen.has(2)).toBe(true);
   });
 
   it('Menyimpan dan memulihkan konfigurasi kriteria kelulusan', () => {

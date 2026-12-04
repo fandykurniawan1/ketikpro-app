@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Lock,
   Check,
   Star,
   BookOpen,
@@ -18,26 +17,63 @@ import {
   Home,
   Hand,
   Keyboard,
+  Maximize2,
+  Coffee,
+  Film,
+  Shuffle,
 } from 'lucide-react';
 import { curriculum, defaultPassCriteria } from '@/core/constants/curriculum';
 import { useUserProgress } from '@/hooks/useUserProgress';
 import { LevelOneGuide } from '@/components/keyboard/LevelOneGuide';
 
-function getLessonVisual(title: string, keys: string) {
+type LessonVisual =
+  | { type: 'intro' }
+  | { type: 'space' }
+  | { type: 'keys'; display: string }
+  | { type: 'review'; display?: string }
+  | { type: 'practice' }
+  | { type: 'play' }
+  | { type: 'home' }
+  | { type: 'first8' }
+  | { type: 'hand-left' }
+  | { type: 'hand-right' }
+  | { type: 'travel' }
+  | { type: 'break' }
+  | { type: 'story' }
+  | { type: 'dynamic' }
+  | { type: 'default' };
+
+function getLessonVisual(title: string, keys: string): LessonVisual {
   const lower = title.toLowerCase();
-  if (lower.includes('intro') || lower.includes('qwerty') || lower.includes('posisi duduk')) {
+  if (
+    lower.includes('intro') ||
+    lower.includes('qwerty') ||
+    lower.includes('posisi duduk') ||
+    lower.includes('sit straight') ||
+    lower.includes('healthy')
+  ) {
     return { type: 'intro' as const };
+  }
+  if (lower.includes('travel')) {
+    return { type: 'travel' as const };
+  }
+  if (lower.includes('break')) {
+    return { type: 'break' as const };
+  }
+  if (lower.includes('history') || lower.includes('giant leap') || lower.includes('small space')) {
+    return { type: 'story' as const };
+  }
+  if (lower.includes('dynamic')) {
+    return { type: 'dynamic' as const };
   }
   if (lower.includes('space') || lower.includes('spasi')) {
     return { type: 'space' as const };
   }
-  if (lower.includes('review') || lower.includes('ulasan') || lower.includes('uji')) {
-    const cleanKeys = (keys || '').replace(/\s+/g, '');
-    const displayKeys = cleanKeys ? cleanKeys.slice(0, 3) : undefined;
-    return { type: 'review' as const, display: displayKeys };
+  if (lower.includes('l hand') || lower.includes('left hand') || lower.includes('tangan kiri')) {
+    return { type: 'hand-left' as const };
   }
-  if (lower.includes('practice') || lower.includes('latihan') || lower.includes('tes')) {
-    return { type: 'practice' as const };
+  if (lower.includes('r hand') || lower.includes('right hand') || lower.includes('tangan kanan')) {
+    return { type: 'hand-right' as const };
   }
   if (lower.includes('play') || lower.includes('game') || lower.includes('tantangan')) {
     return { type: 'play' as const };
@@ -48,11 +84,14 @@ function getLessonVisual(title: string, keys: string) {
   if (lower.includes('first 8') || lower.includes('8 keys') || lower.includes('8 tuts')) {
     return { type: 'first8' as const };
   }
-  if (lower.includes('l hand') || lower.includes('tangan kiri')) {
-    return { type: 'hand-left' as const };
+  if (lower.includes('review: home')) {
+    return { type: 'practice' as const };
   }
-  if (lower.includes('r hand') || lower.includes('tangan kanan')) {
-    return { type: 'hand-right' as const };
+  if (lower.includes('review') || lower.includes('ulasan') || lower.includes('uji')) {
+    return { type: 'review' as const };
+  }
+  if (lower.includes('practice') || lower.includes('latihan') || lower.includes('tes')) {
+    return { type: 'practice' as const };
   }
   if (lower.startsWith('keys') || lower.includes('tombol') || keys) {
     const cleanKeys = (keys || '').replace(/\s+/g, '');
@@ -145,6 +184,30 @@ function renderVisual(v: ReturnType<typeof getLessonVisual>) {
           </span>
         </div>
       );
+    case 'travel':
+      return (
+        <div className="flex items-center justify-center h-11 w-11 text-muted-foreground/70">
+          <Maximize2 className="h-6 w-6 stroke-[1.8]" />
+        </div>
+      );
+    case 'break':
+      return (
+        <div className="flex items-center justify-center h-11 w-11 text-amber-500">
+          <Coffee className="h-6 w-6 stroke-[1.8]" />
+        </div>
+      );
+    case 'story':
+      return (
+        <div className="flex items-center justify-center h-11 w-11 text-muted-foreground/70">
+          <Film className="h-6 w-6 stroke-[1.8]" />
+        </div>
+      );
+    case 'dynamic':
+      return (
+        <div className="flex items-center justify-center h-11 w-11 text-primary">
+          <Shuffle className="h-6 w-6 stroke-[1.8]" />
+        </div>
+      );
     default:
       return (
         <div className="flex items-center justify-center h-11 w-11 text-muted-foreground/70">
@@ -155,12 +218,14 @@ function renderVisual(v: ReturnType<typeof getLessonVisual>) {
 }
 
 export const CurriculumPage: React.FC = () => {
-  const { unlocked, passed, getBestStars, criteria } = useUserProgress();
+  const { passed, getBestStars, criteria } = useUserProgress();
   const [showLevelOneGuide, setShowLevelOneGuide] = useState(true);
 
-  // Check if Level 10 is completed
-  const level10 = curriculum.find((l) => l.level === 10);
-  const isMasterPassed = level10 ? level10.lessons.every((l) => passed.has(l.id)) : false;
+  const allLessons = curriculum.flatMap((c) => c.lessons);
+
+  // Check if Master Level (last level) is completed
+  const lastLevel = curriculum[curriculum.length - 1];
+  const isMasterPassed = lastLevel ? lastLevel.lessons.every((l) => passed.has(l.id)) : false;
 
   return (
     <div className="space-y-10 animate-in fade-in duration-300">
@@ -204,7 +269,7 @@ export const CurriculumPage: React.FC = () => {
               Selamat! Anda Adalah Master Touch Typing 🏆
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Anda telah menuntaskan seluruh 10 level kurikulum pengetikan sepuluh jari tanpa melihat keyboard. Pertahankan refleks memori otot Anda dengan tes kecepatan rutin!
+              Anda telah menuntaskan seluruh {curriculum.length} level kurikulum pengetikan sepuluh jari tanpa melihat keyboard. Pertahankan refleks memori otot Anda dengan tes kecepatan rutin!
             </p>
           </div>
         </div>
@@ -232,7 +297,6 @@ export const CurriculumPage: React.FC = () => {
       {/* Levels List */}
       <div className="space-y-10">
         {curriculum.map((lv) => {
-          const isOpen = unlocked.has(lv.level);
           const levelCriteria = criteria[lv.level] ?? defaultPassCriteria[lv.level]!;
 
           return (
@@ -241,7 +305,6 @@ export const CurriculumPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-border pb-3">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-                    {!isOpen && <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
                     <span>Level {lv.level}</span>
                     <span className="font-normal normal-case text-muted-foreground tracking-normal">
                       · Syarat lulus: Akurasi ≥ {levelCriteria.minAccuracy}%
@@ -253,29 +316,18 @@ export const CurriculumPage: React.FC = () => {
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground">{lv.desc}</p>
                 </div>
-
-                {!isOpen && (
-                  <div className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground self-start sm:self-center">
-                    <Lock className="h-3 w-3" />
-                    <span>Terkunci (Selesaikan Level {lv.level - 1})</span>
-                  </div>
-                )}
               </div>
 
-              {/* Lessons Grid */}
-              <div
-                className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4 ${
-                  isOpen ? '' : 'pointer-events-none opacity-45'
-                }`}
-              >
+              {/* Lessons Grid (Semua Menu Bebas Diakses) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
                 {lv.lessons.map((lesson, idx) => {
                   const isDone = passed.has(lesson.id);
                   const stars = getBestStars(lesson.id);
-                  const lessonNum = String(idx + 1).padStart(2, '0');
+                  const globalIdx = allLessons.findIndex((l) => l.id === lesson.id);
+                  const lessonNum = String(globalIdx + 1).padStart(2, '0');
                   const visual = getLessonVisual(lesson.title, lesson.keys);
 
                   const isFirstUnfinished =
-                    isOpen &&
                     !isDone &&
                     (idx === 0 || passed.has(lv.lessons[idx - 1]!.id));
 
@@ -290,14 +342,11 @@ export const CurriculumPage: React.FC = () => {
                           : 'border-border'
                       }`}
                     >
-                      {/* Top Bar: Number 01-23 and Lock if locked */}
+                      {/* Top Bar: Global Sequential Lesson Number */}
                       <div className="flex items-center justify-between w-full">
                         <span className="font-mono text-xs font-black text-muted-foreground group-hover:text-primary transition-colors">
                           {lessonNum}
                         </span>
-                        {!isOpen && (
-                          <Lock className="h-3.5 w-3.5 text-muted-foreground/60" />
-                        )}
                       </div>
 
                       {/* Center Illustration */}

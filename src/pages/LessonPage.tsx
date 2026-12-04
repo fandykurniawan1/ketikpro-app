@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Lock, BookOpen, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, BookOpen, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import { allLessons, levelOf, defaultPassCriteria } from '@/core/constants/curriculum';
 import { useUserProgress } from '@/hooks/useUserProgress';
 import { useTypingSession } from '@/hooks/useTypingSession';
@@ -18,12 +18,43 @@ import { FirstEightKeysGuide } from '@/components/keyboard/FirstEightKeysGuide';
 import { LeftHandGuide } from '@/components/keyboard/LeftHandGuide';
 import { RightHandGuide } from '@/components/keyboard/RightHandGuide';
 import { GHIntroGuide } from '@/components/keyboard/GHIntroGuide';
+import { RUIntroGuide } from '@/components/keyboard/RUIntroGuide';
+import { RUReviewGuide } from '@/components/keyboard/RUReviewGuide';
+import { RUPracticeGuide } from '@/components/keyboard/RUPracticeGuide';
+import { EIIntroGuide } from '@/components/keyboard/EIIntroGuide';
+import { EIReviewGuide } from '@/components/keyboard/EIReviewGuide';
+import { EIPracticeGuide } from '@/components/keyboard/EIPracticeGuide';
+import { WOIntroGuide } from '@/components/keyboard/WOIntroGuide';
+import { WOReviewGuide } from '@/components/keyboard/WOReviewGuide';
+import { WOPracticeGuide } from '@/components/keyboard/WOPracticeGuide';
+import { QYIntroGuide } from '@/components/keyboard/QYIntroGuide';
+import { QYReviewGuide } from '@/components/keyboard/QYReviewGuide';
+import { QYPracticeGuide } from '@/components/keyboard/QYPracticeGuide';
+import { TPIntroGuide } from '@/components/keyboard/TPIntroGuide';
+import { TPReviewGuide } from '@/components/keyboard/TPReviewGuide';
+import { TPPracticeGuide } from '@/components/keyboard/TPPracticeGuide';
+import { VMIntroGuide } from '@/components/keyboard/VMIntroGuide';
+import { VMReviewGuide } from '@/components/keyboard/VMReviewGuide';
+import { VMPracticeGuide } from '@/components/keyboard/VMPracticeGuide';
+import { CCommaIntroGuide } from '@/components/keyboard/CCommaIntroGuide';
+import { CCommaReviewGuide } from '@/components/keyboard/CCommaReviewGuide';
+import { CCommaPracticeGuide } from '@/components/keyboard/CCommaPracticeGuide';
+import { XDotIntroGuide } from '@/components/keyboard/XDotIntroGuide';
+import { XDotReviewGuide } from '@/components/keyboard/XDotReviewGuide';
+import { XDotPracticeGuide } from '@/components/keyboard/XDotPracticeGuide';
+import { ZSlashIntroGuide } from '@/components/keyboard/ZSlashIntroGuide';
+import { ZSlashReviewGuide } from '@/components/keyboard/ZSlashReviewGuide';
+import { ZSlashPracticeGuide } from '@/components/keyboard/ZSlashPracticeGuide';
+import { BNIntroGuide } from '@/components/keyboard/BNIntroGuide';
+import { BNReviewGuide } from '@/components/keyboard/BNReviewGuide';
+import { BNPracticeGuide } from '@/components/keyboard/BNPracticeGuide';
+import { TenFingersGuide } from '@/components/keyboard/TenFingersGuide';
 import type { Stats } from '@/types/typing';
 
 export const LessonPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { unlocked, saveSessionResult, stars, isPassed, criteria, results } = useUserProgress();
+  const { saveSessionResult, stars, isPassed, criteria, results } = useUserProgress();
   const { triggerKeySound, triggerErrorSound, triggerSuccessSound } = useSound();
 
   const lesson = allLessons.find((l) => l.id === id);
@@ -44,11 +75,172 @@ export const LessonPage: React.FC = () => {
     lesson?.id === '1-19' ||
     (Boolean(lesson?.title.toLowerCase().includes('keys g & h')) && !isPlayLesson);
 
+  const isRULesson =
+    lesson?.id === '2-1' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys r & u')) && !isPlayLesson);
+
+  const isRUReviewLesson =
+    lesson?.id === '2-2' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: r & u')) && !isPlayLesson);
+
+  const isRUPracticeLesson =
+    lesson?.id === '2-3' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: r & u')) && !isPlayLesson);
+
+  const isEILesson =
+    lesson?.id === '2-4' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys e & i')) && !isPlayLesson);
+
+  const isEIReviewLesson =
+    lesson?.id === '2-5' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: e & i')) && !isPlayLesson);
+
+  const isEIPracticeLesson =
+    lesson?.id === '2-6' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: e & i')) && !isPlayLesson);
+
+  const isWOLesson =
+    lesson?.id === '2-12' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys w & o')) && !isPlayLesson);
+
+  const isWOReviewLesson =
+    lesson?.id === '2-13' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: w & o')) && !isPlayLesson);
+
+  const isWOPracticeLesson =
+    lesson?.id === '2-14' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: w & o')) && !isPlayLesson);
+
+  const isQYLesson =
+    lesson?.id === '2-16' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys q & y')) && !isPlayLesson);
+
+  const isQYReviewLesson =
+    lesson?.id === '2-17' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: q & y')) && !isPlayLesson);
+
+  const isQYPracticeLesson =
+    lesson?.id === '2-18' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: q & y')) && !isPlayLesson);
+
+  const isTPLesson =
+    lesson?.id === '2-19' ||
+    ((Boolean(lesson?.title.toLowerCase().includes('keys t & p')) ||
+      Boolean(lesson?.title.toLowerCase().includes('keys p & t'))) &&
+      !isPlayLesson);
+
+  const isTPReviewLesson =
+    lesson?.id === '2-20' ||
+    ((Boolean(lesson?.title.toLowerCase().startsWith('review: t & p')) ||
+      Boolean(lesson?.title.toLowerCase().startsWith('review: p & t'))) &&
+      !isPlayLesson);
+
+  const isTPPracticeLesson =
+    lesson?.id === '2-21' ||
+    ((Boolean(lesson?.title.toLowerCase().startsWith('practice: t & p')) ||
+      Boolean(lesson?.title.toLowerCase().startsWith('practice: p & t'))) &&
+      !isPlayLesson);
+
+  const isVMLesson =
+    lesson?.id === '3-1' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys v & m')) && !isPlayLesson);
+
+  const isVMReviewLesson =
+    lesson?.id === '3-2' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: v & m')) && !isPlayLesson);
+
+  const isVMPracticeLesson =
+    lesson?.id === '3-3' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: v & m')) && !isPlayLesson);
+
+  const isCCommaLesson =
+    lesson?.id === '3-6' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys c & ,')) && !isPlayLesson);
+
+  const isCCommaReviewLesson =
+    lesson?.id === '3-7' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: c & ,')) && !isPlayLesson);
+
+  const isCCommaPracticeLesson =
+    lesson?.id === '3-8' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: c & ,')) && !isPlayLesson);
+
+  const isXDotLesson =
+    lesson?.id === '3-13' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys x & .')) && !isPlayLesson);
+
+  const isXDotReviewLesson =
+    lesson?.id === '3-14' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: x & .')) && !isPlayLesson);
+
+  const isXDotPracticeLesson =
+    lesson?.id === '3-15' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: x & .')) && !isPlayLesson);
+
+  const isZSlashLesson =
+    lesson?.id === '3-18' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys z & /')) && !isPlayLesson);
+
+  const isZSlashReviewLesson =
+    lesson?.id === '3-19' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: z & /')) && !isPlayLesson);
+
+  const isZSlashPracticeLesson =
+    lesson?.id === '3-20' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: z & /')) && !isPlayLesson);
+
+  const isBNLesson =
+    lesson?.id === '3-24' ||
+    (Boolean(lesson?.title.toLowerCase().includes('keys b & n')) && !isPlayLesson);
+
+  const isBNReviewLesson =
+    lesson?.id === '3-25' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('review: b & n')) && !isPlayLesson);
+
+  const isBNPracticeLesson =
+    lesson?.id === '3-26' ||
+    (Boolean(lesson?.title.toLowerCase().startsWith('practice: b & n')) && !isPlayLesson);
+
+  const isTenFingersLesson =
+    lesson?.id === '4-1' ||
+    (Boolean(lesson?.title.toLowerCase().includes('using ten fingers')) && !isPlayLesson);
+
   const isNewKeyLesson =
     ((lesson?.id === '1-12' ||
-      Boolean(lesson?.title.toLowerCase().startsWith('keys '))) &&
+      Boolean(lesson?.title.toLowerCase().includes('keys a & ;'))) &&
       !isPlayLesson &&
-      !isGHLesson);
+      !isGHLesson &&
+      !isRULesson &&
+      !isRUReviewLesson &&
+      !isRUPracticeLesson &&
+      !isEILesson &&
+      !isEIReviewLesson &&
+      !isEIPracticeLesson &&
+      !isWOLesson &&
+      !isWOReviewLesson &&
+      !isWOPracticeLesson &&
+      !isQYLesson &&
+      !isQYReviewLesson &&
+      !isQYPracticeLesson &&
+      !isTPLesson &&
+      !isTPReviewLesson &&
+      !isTPPracticeLesson &&
+      !isVMLesson &&
+      !isVMReviewLesson &&
+      !isVMPracticeLesson &&
+      !isCCommaLesson &&
+      !isCCommaReviewLesson &&
+      !isCCommaPracticeLesson &&
+      !isXDotLesson &&
+      !isXDotReviewLesson &&
+      !isXDotPracticeLesson &&
+      !isZSlashLesson &&
+      !isZSlashReviewLesson &&
+      !isZSlashPracticeLesson &&
+      !isBNLesson &&
+      !isBNReviewLesson &&
+      !isBNPracticeLesson &&
+      !isTenFingersLesson);
 
   const isReviewLesson =
     lesson?.id === '1-13' ||
@@ -60,11 +252,11 @@ export const LessonPage: React.FC = () => {
 
   const isLeftHandLesson =
     lesson?.id === '1-17' ||
-    (Boolean(lesson?.title.toLowerCase().includes('l hand')) && !isPlayLesson);
+    (Boolean(lesson?.title.toLowerCase().includes('l hand')) && !isPlayLesson && levelOf(lesson?.id ?? '') === 1);
 
   const isRightHandLesson =
     lesson?.id === '1-18' ||
-    (Boolean(lesson?.title.toLowerCase().includes('r hand')) && !isPlayLesson);
+    (Boolean(lesson?.title.toLowerCase().includes('r hand')) && !isPlayLesson && levelOf(lesson?.id ?? '') === 1);
 
   const newKeysList =
     lesson?.id === '1-12'
@@ -82,6 +274,37 @@ export const LessonPage: React.FC = () => {
   const [showLeftHandGuide, setShowLeftHandGuide] = useState<boolean>(true);
   const [showRightHandGuide, setShowRightHandGuide] = useState<boolean>(true);
   const [showGHGuide, setShowGHGuide] = useState<boolean>(true);
+  const [showRUGuide, setShowRUGuide] = useState<boolean>(true);
+  const [showRUReviewGuide, setShowRUReviewGuide] = useState<boolean>(true);
+  const [showRUPracticeGuide, setShowRUPracticeGuide] = useState<boolean>(true);
+  const [showEIGuide, setShowEIGuide] = useState<boolean>(true);
+  const [showEIReviewGuide, setShowEIReviewGuide] = useState<boolean>(true);
+  const [showEIPracticeGuide, setShowEIPracticeGuide] = useState<boolean>(true);
+  const [showWOGuide, setShowWOGuide] = useState<boolean>(true);
+  const [showWOReviewGuide, setShowWOReviewGuide] = useState<boolean>(true);
+  const [showWOPracticeGuide, setShowWOPracticeGuide] = useState<boolean>(true);
+  const [showQYGuide, setShowQYGuide] = useState<boolean>(true);
+  const [showQYReviewGuide, setShowQYReviewGuide] = useState<boolean>(true);
+  const [showQYPracticeGuide, setShowQYPracticeGuide] = useState<boolean>(true);
+  const [showTPGuide, setShowTPGuide] = useState<boolean>(true);
+  const [showTPReviewGuide, setShowTPReviewGuide] = useState<boolean>(true);
+  const [showTPPracticeGuide, setShowTPPracticeGuide] = useState<boolean>(true);
+  const [showVMGuide, setShowVMGuide] = useState<boolean>(true);
+  const [showVMReviewGuide, setShowVMReviewGuide] = useState<boolean>(true);
+  const [showVMPracticeGuide, setShowVMPracticeGuide] = useState<boolean>(true);
+  const [showCCommaGuide, setShowCCommaGuide] = useState<boolean>(true);
+  const [showCCommaReviewGuide, setShowCCommaReviewGuide] = useState<boolean>(true);
+  const [showCCommaPracticeGuide, setShowCCommaPracticeGuide] = useState<boolean>(true);
+  const [showXDotGuide, setShowXDotGuide] = useState<boolean>(true);
+  const [showXDotReviewGuide, setShowXDotReviewGuide] = useState<boolean>(true);
+  const [showXDotPracticeGuide, setShowXDotPracticeGuide] = useState<boolean>(true);
+  const [showZSlashGuide, setShowZSlashGuide] = useState<boolean>(true);
+  const [showZSlashReviewGuide, setShowZSlashReviewGuide] = useState<boolean>(true);
+  const [showZSlashPracticeGuide, setShowZSlashPracticeGuide] = useState<boolean>(true);
+  const [showBNGuide, setShowBNGuide] = useState<boolean>(true);
+  const [showBNReviewGuide, setShowBNReviewGuide] = useState<boolean>(true);
+  const [showBNPracticeGuide, setShowBNPracticeGuide] = useState<boolean>(true);
+  const [showTenFingersGuide, setShowTenFingersGuide] = useState<boolean>(true);
 
   // Synchronize state when lesson changes without cascading effect renders
   const [prevLessonId, setPrevLessonId] = useState(lesson?.id);
@@ -94,6 +317,37 @@ export const LessonPage: React.FC = () => {
     setShowLeftHandGuide(true);
     setShowRightHandGuide(true);
     setShowGHGuide(true);
+    setShowRUGuide(true);
+    setShowRUReviewGuide(true);
+    setShowRUPracticeGuide(true);
+    setShowEIGuide(true);
+    setShowEIReviewGuide(true);
+    setShowEIPracticeGuide(true);
+    setShowWOGuide(true);
+    setShowWOReviewGuide(true);
+    setShowWOPracticeGuide(true);
+    setShowQYGuide(true);
+    setShowQYReviewGuide(true);
+    setShowQYPracticeGuide(true);
+    setShowTPGuide(true);
+    setShowTPReviewGuide(true);
+    setShowTPPracticeGuide(true);
+    setShowVMGuide(true);
+    setShowVMReviewGuide(true);
+    setShowVMPracticeGuide(true);
+    setShowCCommaGuide(true);
+    setShowCCommaReviewGuide(true);
+    setShowCCommaPracticeGuide(true);
+    setShowXDotGuide(true);
+    setShowXDotReviewGuide(true);
+    setShowXDotPracticeGuide(true);
+    setShowZSlashGuide(true);
+    setShowZSlashReviewGuide(true);
+    setShowZSlashPracticeGuide(true);
+    setShowBNGuide(true);
+    setShowBNReviewGuide(true);
+    setShowBNPracticeGuide(true);
+    setShowTenFingersGuide(true);
   }
 
   const handleFinish = React.useCallback(
@@ -185,7 +439,6 @@ export const LessonPage: React.FC = () => {
 
   const currentLevel = levelOf(lesson.id);
   const currentCriteria = criteria[currentLevel] ?? defaultPassCriteria[currentLevel]!;
-  const isLevelLocked = !unlocked.has(currentLevel);
 
   const sessionStars = finishedStats ? stars(finishedStats.accuracy, finishedStats.wpm) : 0;
   const passedThisSession = finishedStats
@@ -275,33 +528,8 @@ export const LessonPage: React.FC = () => {
         </div>
       )}
 
-      {/* Screen Content: Locked OR Finished OR Active Session */}
-      {isLevelLocked ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center shadow-card">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
-            <Lock className="h-7 w-7" />
-          </div>
-          <h2 className="mt-4 text-2xl font-bold text-foreground">Level {currentLevel} Masih Terkunci</h2>
-          <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto">
-            Anda harus menyelesaikan dan lulus semua pelajaran pada Level {currentLevel - 1} sesuai kriteria kelulusan aktif untuk membuka level ini.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link
-              to="/belajar"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"
-            >
-              <BookOpen className="h-4 w-4" />
-              Buka Daftar Kurikulum
-            </Link>
-            <Link
-              to="/pengaturan"
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold hover:bg-muted"
-            >
-              Ubah Kriteria di Pengaturan
-            </Link>
-          </div>
-        </div>
-      ) : finishedStats ? (
+      {/* Screen Content: Finished OR Active Session */}
+      {finishedStats ? (
         <ResultDialog
           stats={finishedStats}
           starsCount={sessionStars}
@@ -413,12 +641,477 @@ export const LessonPage: React.FC = () => {
             />
           )}
 
+          {/* R & U Upward Reach Introduction Guide for 2-1 (Keys r & u) */}
+          {isRULesson && (
+            <RUIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showRUGuide}
+              onToggleOpen={() => setShowRUGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* R & U Review Guide for 2-2 (Review: r & u) */}
+          {isRUReviewLesson && (
+            <RUReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showRUReviewGuide}
+              onToggleOpen={() => setShowRUReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* R & U Word Practice Guide for 2-3 (Practice: r & u) */}
+          {isRUPracticeLesson && (
+            <RUPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showRUPracticeGuide}
+              onToggleOpen={() => setShowRUPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* E & I Upward Reach Introduction Guide for 2-4 (Keys e & i) */}
+          {isEILesson && (
+            <EIIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showEIGuide}
+              onToggleOpen={() => setShowEIGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* E & I Review Guide for 2-5 (Review: e & i) */}
+          {isEIReviewLesson && (
+            <EIReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showEIReviewGuide}
+              onToggleOpen={() => setShowEIReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* E & I Word Practice Guide for 2-6 (Practice: e & i) */}
+          {isEIPracticeLesson && (
+            <EIPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showEIPracticeGuide}
+              onToggleOpen={() => setShowEIPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* W & O Upward Reach Introduction Guide for 2-12 (Keys w & o) */}
+          {isWOLesson && (
+            <WOIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showWOGuide}
+              onToggleOpen={() => setShowWOGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* W & O Review Guide for 2-13 (Review: w & o) */}
+          {isWOReviewLesson && (
+            <WOReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showWOReviewGuide}
+              onToggleOpen={() => setShowWOReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* W & O Word Practice Guide for 2-14 (Practice: w & o) */}
+          {isWOPracticeLesson && (
+            <WOPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showWOPracticeGuide}
+              onToggleOpen={() => setShowWOPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* Q & Y Upward Reach Introduction Guide for 2-16 (Keys q & y) */}
+          {isQYLesson && (
+            <QYIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showQYGuide}
+              onToggleOpen={() => setShowQYGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* Q & Y Review Guide for 2-17 (Review: q & y) */}
+          {isQYReviewLesson && (
+            <QYReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showQYReviewGuide}
+              onToggleOpen={() => setShowQYReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* Q & Y Word Practice Guide for 2-18 (Practice: q & y) */}
+          {isQYPracticeLesson && (
+            <QYPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showQYPracticeGuide}
+              onToggleOpen={() => setShowQYPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* T & P Upward Reach Introduction Guide for 2-19 (Keys t & p / Keys p & t) */}
+          {isTPLesson && (
+            <TPIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showTPGuide}
+              onToggleOpen={() => setShowTPGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* T & P Review Guide for 2-20 (Review: t & p / Review: p & t) */}
+          {isTPReviewLesson && (
+            <TPReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showTPReviewGuide}
+              onToggleOpen={() => setShowTPReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* T & P Word Practice Guide for 2-21 (Practice: t & p / Practice: p & t) */}
+          {isTPPracticeLesson && (
+            <TPPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showTPPracticeGuide}
+              onToggleOpen={() => setShowTPPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* V & M Downward Reach Introduction Guide for 3-1 (Keys v & m) */}
+          {isVMLesson && (
+            <VMIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showVMGuide}
+              onToggleOpen={() => setShowVMGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* V & M Downward Reach Review Guide for 3-2 (Review: v & m) */}
+          {isVMReviewLesson && (
+            <VMReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showVMReviewGuide}
+              onToggleOpen={() => setShowVMReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* V & M Downward Reach Practice Guide for 3-3 (Practice: v & m) */}
+          {isVMPracticeLesson && (
+            <VMPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showVMPracticeGuide}
+              onToggleOpen={() => setShowVMPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* C & Comma Downward Reach Introduction Guide for 3-6 (Keys c & ,) */}
+          {isCCommaLesson && (
+            <CCommaIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showCCommaGuide}
+              onToggleOpen={() => setShowCCommaGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* C & Comma Downward Reach Review Guide for 3-7 (Review: c & ,) */}
+          {isCCommaReviewLesson && (
+            <CCommaReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showCCommaReviewGuide}
+              onToggleOpen={() => setShowCCommaReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* C & Comma Downward Reach Practice Guide for 3-8 (Practice: c & ,) */}
+          {isCCommaPracticeLesson && (
+            <CCommaPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showCCommaPracticeGuide}
+              onToggleOpen={() => setShowCCommaPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* X & Dot Downward Reach Introduction Guide for 3-13 (Keys x & .) */}
+          {isXDotLesson && (
+            <XDotIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showXDotGuide}
+              onToggleOpen={() => setShowXDotGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* X & Dot Downward Reach Review Guide for 3-14 (Review: x & .) */}
+          {isXDotReviewLesson && (
+            <XDotReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showXDotReviewGuide}
+              onToggleOpen={() => setShowXDotReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* X & Dot Downward Reach Practice Guide for 3-15 (Practice: x & .) */}
+          {isXDotPracticeLesson && (
+            <XDotPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showXDotPracticeGuide}
+              onToggleOpen={() => setShowXDotPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* Z & Slash Downward Reach Introduction Guide for 3-18 (Keys z & /) */}
+          {isZSlashLesson && (
+            <ZSlashIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showZSlashGuide}
+              onToggleOpen={() => setShowZSlashGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* Z & Slash Downward Reach Review Guide for 3-19 (Review: z & /) */}
+          {isZSlashReviewLesson && (
+            <ZSlashReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showZSlashReviewGuide}
+              onToggleOpen={() => setShowZSlashReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* Z & Slash Downward Reach Practice Guide for 3-20 (Practice: z & /) */}
+          {isZSlashPracticeLesson && (
+            <ZSlashPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showZSlashPracticeGuide}
+              onToggleOpen={() => setShowZSlashPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* B & N Downward Reach Introduction Guide for 3-24 (Keys b & n) */}
+          {isBNLesson && (
+            <BNIntroGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showBNGuide}
+              onToggleOpen={() => setShowBNGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* B & N Downward Reach Review Guide for 3-25 (Review: b & n) */}
+          {isBNReviewLesson && (
+            <BNReviewGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showBNReviewGuide}
+              onToggleOpen={() => setShowBNReviewGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* B & N Word & Sentence Practice Guide for 3-26 (Practice: b & n) */}
+          {isBNPracticeLesson && (
+            <BNPracticeGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showBNPracticeGuide}
+              onToggleOpen={() => setShowBNPracticeGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
+          {/* Ten Fingers Integration Guide for 4-1 (Using Ten Fingers) */}
+          {isTenFingersLesson && (
+            <TenFingersGuide
+              lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              isOpen={showTenFingersGuide}
+              onToggleOpen={() => setShowTenFingersGuide((prev) => !prev)}
+              onWarmupComplete={() => {
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+
           {/* Home row guide if specified */}
           {lesson.guide && (
             <HomeRowGuide
               activeChar={nextRequiredKey}
               highlightNewKeys={
-                isGHLesson
+                isTenFingersLesson
+                  ? ['f', 'j']
+                  : isBNPracticeLesson
+                  ? ['b', 'n']
+                  : isBNReviewLesson
+                  ? ['f', 'b', 'n', 'j']
+                  : isBNLesson
+                  ? ['b', 'n']
+                  : isZSlashPracticeLesson
+                  ? ['z', '/']
+                  : isZSlashReviewLesson
+                  ? ['a', 'z', '/', ';']
+                  : isZSlashLesson
+                  ? ['z', '/']
+                  : isXDotPracticeLesson
+                  ? ['x', '.']
+                  : isXDotReviewLesson
+                  ? ['s', 'x', '.', 'l']
+                  : isXDotLesson
+                  ? ['x', '.']
+                  : isCCommaPracticeLesson
+                  ? ['c', ',']
+                  : isCCommaReviewLesson
+                  ? ['d', 'c', ',', 'k']
+                  : isCCommaLesson
+                  ? ['c', ',']
+                  : isVMPracticeLesson
+                  ? ['v', 'm']
+                  : isVMReviewLesson
+                  ? ['f', 'v', 'm', 'j']
+                  : isVMLesson
+                  ? ['v', 'm']
+                  : isTPPracticeLesson
+                  ? ['t', 'p']
+                  : isTPReviewLesson
+                  ? ['f', 't', 'p', ';']
+                  : isTPLesson
+                  ? ['t', 'p']
+                  : isQYPracticeLesson
+                  ? ['q', 'y']
+                  : isQYReviewLesson
+                  ? ['a', 'q', 'y', 'j']
+                  : isQYLesson
+                  ? ['q', 'y']
+                  : isWOPracticeLesson
+                  ? ['w', 'o']
+                  : isWOReviewLesson
+                  ? ['s', 'w', 'o', 'l']
+                  : isWOLesson
+                  ? ['w', 'o']
+                  : isEIPracticeLesson
+                  ? ['e', 'i']
+                  : isEIReviewLesson
+                  ? ['d', 'e', 'i', 'k']
+                  : isEILesson
+                  ? ['e', 'i']
+                  : isRULesson
+                  ? ['r', 'u']
+                  : isRUReviewLesson
+                  ? ['f', 'r', 'u', 'j']
+                  : isRUPracticeLesson
+                  ? ['r', 'u']
+                  : isGHLesson
                   ? ['g', 'h']
                   : isNewKeyLesson
                   ? newKeysList
@@ -471,7 +1164,49 @@ export const LessonPage: React.FC = () => {
               hit={hit}
               initialMode={lesson.blind ? 'blind' : 'full'}
               newKeys={
-                isGHLesson
+                isTenFingersLesson
+                  ? ['f', 'j']
+                  : isBNPracticeLesson
+                  ? ['b', 'n']
+                  : isBNReviewLesson
+                  ? ['f', 'b', 'n', 'j']
+                  : isBNLesson
+                  ? ['b', 'n']
+                  : isZSlashPracticeLesson
+                  ? ['z', '/']
+                  : isZSlashReviewLesson
+                  ? ['a', 'z', '/', ';']
+                  : isZSlashLesson
+                  ? ['z', '/']
+                  : isXDotPracticeLesson
+                  ? ['x', '.']
+                  : isXDotReviewLesson
+                  ? ['s', 'x', '.', 'l']
+                  : isXDotLesson
+                  ? ['x', '.']
+                  : isCCommaPracticeLesson
+                  ? ['c', ',']
+                  : isCCommaReviewLesson
+                  ? ['d', 'c', ',', 'k']
+                  : isCCommaLesson
+                  ? ['c', ',']
+                  : isVMPracticeLesson
+                  ? ['v', 'm']
+                  : isVMReviewLesson
+                  ? ['f', 'v', 'm', 'j']
+                  : isVMLesson
+                  ? ['v', 'm']
+                  : isTPLesson
+                  ? ['t', 'p']
+                  : isQYLesson
+                  ? ['q', 'y']
+                  : isWOLesson
+                  ? ['w', 'o']
+                  : isEILesson
+                  ? ['e', 'i']
+                  : isRULesson
+                  ? ['r', 'u']
+                  : isGHLesson
                   ? ['g', 'h']
                   : isNewKeyLesson
                   ? newKeysList

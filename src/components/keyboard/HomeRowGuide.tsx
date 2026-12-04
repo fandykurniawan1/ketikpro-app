@@ -30,6 +30,46 @@ const getActiveCharPrompt = (char: string): string => {
       return 'Tekan tombol huruf g menggunakan jari telunjuk tangan kiri (jangkau ke tengah).';
     case 'h':
       return 'Tekan tombol huruf h menggunakan jari telunjuk tangan kanan (jangkau ke tengah).';
+    case 'r':
+      return 'Tekan tombol huruf r menggunakan jari telunjuk tangan kiri (jangkau ke atas dari tuts F).';
+    case 'u':
+      return 'Tekan tombol huruf u menggunakan jari telunjuk tangan kanan (jangkau ke atas dari tuts J).';
+    case 'e':
+      return 'Tekan tombol huruf e menggunakan jari tengah tangan kiri (jangkau ke atas dari tuts D).';
+    case 'i':
+      return 'Tekan tombol huruf i menggunakan jari tengah tangan kanan (jangkau ke atas dari tuts K).';
+    case 'w':
+      return 'Tekan tombol huruf w menggunakan jari manis tangan kiri (jangkau ke atas dari tuts S).';
+    case 'o':
+      return 'Tekan tombol huruf o menggunakan jari manis tangan kanan (jangkau ke atas dari tuts L).';
+    case 'q':
+      return 'Tekan tombol huruf q menggunakan jari kelingking tangan kiri (jangkau ke atas dari tuts A).';
+    case 'y':
+      return 'Tekan tombol huruf y menggunakan jari telunjuk tangan kanan (jangkau serong ke kiri atas dari tuts J).';
+    case 't':
+      return 'Tekan tombol huruf t menggunakan jari telunjuk tangan kiri (jangkau serong ke kanan atas dari tuts F).';
+    case 'p':
+      return 'Tekan tombol huruf p menggunakan jari kelingking tangan kanan (jangkau ke atas dari tuts titik koma ;).';
+    case 'v':
+      return 'Tekan tombol huruf v menggunakan jari telunjuk tangan kiri (turun ke baris bawah dari tuts F).';
+    case 'm':
+      return 'Tekan tombol huruf m menggunakan jari telunjuk tangan kanan (turun ke baris bawah dari tuts J).';
+    case 'c':
+      return 'Tekan tombol huruf c menggunakan jari tengah tangan kiri (turun ke baris bawah dari tuts D).';
+    case ',':
+      return 'Tekan tombol tanda koma (,) menggunakan jari tengah tangan kanan (turun ke baris bawah dari tuts K).';
+    case 'x':
+      return 'Tekan tombol huruf x menggunakan jari manis tangan kiri (turun ke baris bawah dari tuts S).';
+    case '.':
+      return 'Tekan tombol tanda titik (.) menggunakan jari manis tangan kanan (turun ke baris bawah dari tuts L).';
+    case 'z':
+      return 'Tekan tombol huruf z menggunakan jari kelingking tangan kiri (turun ke baris bawah dari tuts A).';
+    case '/':
+      return 'Tekan tombol garis miring (/) menggunakan jari kelingking tangan kanan (turun ke baris bawah dari tuts titik koma ;).';
+    case 'b':
+      return 'Tekan tombol huruf b menggunakan jari telunjuk tangan kiri (turun serong ke kanan bawah dari tuts jangkar F).';
+    case 'n':
+      return 'Tekan tombol huruf n menggunakan jari telunjuk tangan kanan (turun serong ke kiri bawah dari tuts jangkar J).';
     case ' ':
       return 'Tekan tombol Spasi menggunakan ibu jari.';
     default:

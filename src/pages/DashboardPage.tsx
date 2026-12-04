@@ -532,7 +532,7 @@ export const DashboardPage: React.FC = () => {
       <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-bold text-foreground">Progres Kurikulum 10 Level</h3>
+            <h3 className="text-lg font-bold text-foreground">Progres Kurikulum ({curriculum.length} Level)</h3>
             <p className="text-xs text-muted-foreground">
               {completedCount} dari {allLessons.length} materi telah lulus kriteria kelulusan
             </p>
@@ -550,15 +550,10 @@ export const DashboardPage: React.FC = () => {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 pt-2">
           {curriculum.map((lv) => {
             const completedInLevel = lv.lessons.filter((l) => passed.has(l.id)).length;
-            const isOpen = unlocked.has(lv.level);
             return (
               <div
                 key={lv.level}
-                className={`rounded-2xl border p-3.5 transition-all ${
-                  isOpen
-                    ? 'border-border bg-card hover:border-primary/50'
-                    : 'border-border/60 bg-muted/20 opacity-60'
-                }`}
+                className="rounded-2xl border border-border bg-card p-3.5 hover:border-primary/50 transition-all"
               >
                 <div className="text-[11px] font-semibold text-primary uppercase">Level {lv.level}</div>
                 <div className="text-sm font-bold text-foreground truncate">{lv.title}</div>

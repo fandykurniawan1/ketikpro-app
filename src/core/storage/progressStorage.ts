@@ -85,7 +85,7 @@ export function loadPassCriteria(): Record<number, PassCriteria> {
       const merged: Record<number, PassCriteria> = { ...defaultPassCriteria };
       for (const [lvl, crit] of Object.entries(parsed)) {
         const numLvl = Number(lvl);
-        if (numLvl >= 1 && numLvl <= 10 && crit && typeof (crit as PassCriteria).minAccuracy === 'number') {
+        if (numLvl >= 1 && numLvl <= curriculum.length && crit && typeof (crit as PassCriteria).minAccuracy === 'number') {
           merged[numLvl] = {
             minAccuracy: Math.min(100, Math.max(0, (crit as PassCriteria).minAccuracy)),
             minWpm: Math.min(120, Math.max(0, (crit as PassCriteria).minWpm || 0)),
@@ -126,19 +126,9 @@ export function passedIds(results: Result[], criteriaMap?: Record<number, PassCr
   return new Set(results.filter((r) => isPassed(r, criteriaMap)).map((r) => r.lessonId));
 }
 
-/** Level terbuka jika semua pelajaran di level sebelumnya telah lulus berdasarkan kriteria kelulusan aktif */
-export function unlockedLevels(results: Result[], criteriaMap?: Record<number, PassCriteria>): Set<number> {
-  const done = passedIds(results, criteriaMap);
-  const open = new Set<number>([1]);
-
-  for (let i = 0; i < curriculum.length - 1; i++) {
-    const lv = curriculum[i]!;
-    if (open.has(lv.level) && lv.lessons.every((l) => done.has(l.id))) {
-      open.add(curriculum[i + 1]!.level);
-    }
-  }
-
-  return open;
+/** Level terbuka: seluruh level dan menu pelajaran dapat diakses secara bebas tanpa sistem terkunci */
+export function unlockedLevels(_results: Result[] = [], _criteriaMap?: Record<number, PassCriteria>): Set<number> {
+  return new Set<number>(curriculum.map((l) => l.level));
 }
 
 /** Backup & Restore */

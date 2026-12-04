@@ -35,7 +35,7 @@ import type { PassCriteria, CriteriaPreset } from '@/types/curriculum';
 export const SettingsPage: React.FC = () => {
   const { isDark, toggleTheme } = useTheme();
   const { soundTheme, changeSoundTheme, triggerKeySound } = useSound();
-  const { criteria, updateCriteria, resetCriteria, unlocked } = useUserProgress();
+  const { criteria, updateCriteria, resetCriteria } = useUserProgress();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -177,17 +177,17 @@ export const SettingsPage: React.FC = () => {
             </div>
             <h2 className="text-xl font-bold text-foreground mt-1 flex items-center gap-2">
               <Sliders className="h-5 w-5 text-primary" />
-              Kriteria Kelulusan Level (Dapat Dikonfigurasi)
+              Kriteria Kelulusan Materi (Dapat Dikonfigurasi)
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Level berikutnya terbuka otomatis ketika Anda lulus semua materi di level sebelumnya sesuai ambang batas ini.
+              Tentukan standar akurasi dan kecepatan (WPM) minimum untuk kelulusan dan perolehan bintang materi latihan.
             </p>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-center">
-            <span className="text-xs font-medium text-muted-foreground">Level Terbuka:</span>
-            <span className="rounded-lg bg-primary/10 px-2 py-0.5 font-mono text-xs font-bold text-primary">
-              {unlocked.size} / 10
+            <span className="text-xs font-medium text-muted-foreground">Akses Materi:</span>
+            <span className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              Semua Menu Terbuka
             </span>
           </div>
         </div>
@@ -240,7 +240,7 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-foreground uppercase tracking-wider">
-              Kustomisasi Ambang Batas per Level (1 - 10):
+              Kustomisasi Ambang Batas per Level (1 - {curriculum.length}):
             </span>
             {activePreset === 'kustom' && (
               <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
