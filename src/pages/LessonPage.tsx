@@ -48,7 +48,6 @@ import { ZSlashPracticeGuide } from '@/components/keyboard/ZSlashPracticeGuide';
 import { BNIntroGuide } from '@/components/keyboard/BNIntroGuide';
 import { BNReviewGuide } from '@/components/keyboard/BNReviewGuide';
 import { BNPracticeGuide } from '@/components/keyboard/BNPracticeGuide';
-import { TenFingersGuide } from '@/components/keyboard/TenFingersGuide';
 import type { Stats } from '@/types/typing';
 
 export const LessonPage: React.FC = () => {
@@ -201,10 +200,6 @@ export const LessonPage: React.FC = () => {
     lesson?.id === '3-26' ||
     (Boolean(lesson?.title.toLowerCase().startsWith('practice: b & n')) && !isPlayLesson);
 
-  const isTenFingersLesson =
-    lesson?.id === '4-1' ||
-    (Boolean(lesson?.title.toLowerCase().includes('using ten fingers')) && !isPlayLesson);
-
   const isNewKeyLesson =
     ((lesson?.id === '1-12' ||
       Boolean(lesson?.title.toLowerCase().includes('keys a & ;'))) &&
@@ -239,8 +234,7 @@ export const LessonPage: React.FC = () => {
       !isZSlashPracticeLesson &&
       !isBNLesson &&
       !isBNReviewLesson &&
-      !isBNPracticeLesson &&
-      !isTenFingersLesson);
+      !isBNPracticeLesson);
 
   const isReviewLesson =
     lesson?.id === '1-13' ||
@@ -262,8 +256,8 @@ export const LessonPage: React.FC = () => {
     lesson?.id === '1-12'
       ? ['a', ';']
       : lesson?.keys
-      ? lesson.keys.replace(/\s+/g, '').split('')
-      : [];
+        ? lesson.keys.replace(/\s+/g, '').split('')
+        : [];
 
   const reviewKeysList = ['a', ';'];
 
@@ -304,7 +298,6 @@ export const LessonPage: React.FC = () => {
   const [showBNGuide, setShowBNGuide] = useState<boolean>(true);
   const [showBNReviewGuide, setShowBNReviewGuide] = useState<boolean>(true);
   const [showBNPracticeGuide, setShowBNPracticeGuide] = useState<boolean>(true);
-  const [showTenFingersGuide, setShowTenFingersGuide] = useState<boolean>(true);
 
   // Synchronize state when lesson changes without cascading effect renders
   const [prevLessonId, setPrevLessonId] = useState(lesson?.id);
@@ -347,7 +340,6 @@ export const LessonPage: React.FC = () => {
     setShowBNGuide(true);
     setShowBNReviewGuide(true);
     setShowBNPracticeGuide(true);
-    setShowTenFingersGuide(true);
   }
 
   const handleFinish = React.useCallback(
@@ -472,22 +464,20 @@ export const LessonPage: React.FC = () => {
             <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border text-xs font-semibold">
               <button
                 onClick={() => setUseGameMode(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                  useGameMode
-                    ? 'bg-primary text-primary-foreground shadow-xs font-bold'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${useGameMode
+                  ? 'bg-primary text-primary-foreground shadow-xs font-bold'
+                  : 'text-muted-foreground hover:text-foreground'
+                  }`}
                 title="Mainkan game balon ninja interaktif"
               >
                 <span>🎈 Mode Game</span>
               </button>
               <button
                 onClick={() => setUseGameMode(false)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                  !useGameMode
-                    ? 'bg-primary text-primary-foreground shadow-xs font-bold'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${!useGameMode
+                  ? 'bg-primary text-primary-foreground shadow-xs font-bold'
+                  : 'text-muted-foreground hover:text-foreground'
+                  }`}
                 title="Beralih ke mode pengetikan teks klasik"
               >
                 <span>⌨️ Mode Teks</span>
@@ -1031,93 +1021,78 @@ export const LessonPage: React.FC = () => {
             />
           )}
 
-          {/* Ten Fingers Integration Guide for 4-1 (Using Ten Fingers) */}
-          {isTenFingersLesson && (
-            <TenFingersGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showTenFingersGuide}
-              onToggleOpen={() => setShowTenFingersGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
           {/* Home row guide if specified */}
           {lesson.guide && (
             <HomeRowGuide
               activeChar={nextRequiredKey}
               highlightNewKeys={
-                isTenFingersLesson
-                  ? ['f', 'j']
-                  : isBNPracticeLesson
+                isBNPracticeLesson
                   ? ['b', 'n']
                   : isBNReviewLesson
-                  ? ['f', 'b', 'n', 'j']
-                  : isBNLesson
-                  ? ['b', 'n']
-                  : isZSlashPracticeLesson
-                  ? ['z', '/']
-                  : isZSlashReviewLesson
-                  ? ['a', 'z', '/', ';']
-                  : isZSlashLesson
-                  ? ['z', '/']
-                  : isXDotPracticeLesson
-                  ? ['x', '.']
-                  : isXDotReviewLesson
-                  ? ['s', 'x', '.', 'l']
-                  : isXDotLesson
-                  ? ['x', '.']
-                  : isCCommaPracticeLesson
-                  ? ['c', ',']
-                  : isCCommaReviewLesson
-                  ? ['d', 'c', ',', 'k']
-                  : isCCommaLesson
-                  ? ['c', ',']
-                  : isVMPracticeLesson
-                  ? ['v', 'm']
-                  : isVMReviewLesson
-                  ? ['f', 'v', 'm', 'j']
-                  : isVMLesson
-                  ? ['v', 'm']
-                  : isTPPracticeLesson
-                  ? ['t', 'p']
-                  : isTPReviewLesson
-                  ? ['f', 't', 'p', ';']
-                  : isTPLesson
-                  ? ['t', 'p']
-                  : isQYPracticeLesson
-                  ? ['q', 'y']
-                  : isQYReviewLesson
-                  ? ['a', 'q', 'y', 'j']
-                  : isQYLesson
-                  ? ['q', 'y']
-                  : isWOPracticeLesson
-                  ? ['w', 'o']
-                  : isWOReviewLesson
-                  ? ['s', 'w', 'o', 'l']
-                  : isWOLesson
-                  ? ['w', 'o']
-                  : isEIPracticeLesson
-                  ? ['e', 'i']
-                  : isEIReviewLesson
-                  ? ['d', 'e', 'i', 'k']
-                  : isEILesson
-                  ? ['e', 'i']
-                  : isRULesson
-                  ? ['r', 'u']
-                  : isRUReviewLesson
-                  ? ['f', 'r', 'u', 'j']
-                  : isRUPracticeLesson
-                  ? ['r', 'u']
-                  : isGHLesson
-                  ? ['g', 'h']
-                  : isNewKeyLesson
-                  ? newKeysList
-                  : isReviewLesson
-                  ? reviewKeysList
-                  : undefined
+                    ? ['f', 'b', 'n', 'j']
+                    : isBNLesson
+                      ? ['b', 'n']
+                      : isZSlashPracticeLesson
+                        ? ['z', '/']
+                        : isZSlashReviewLesson
+                          ? ['a', 'z', '/', ';']
+                          : isZSlashLesson
+                            ? ['z', '/']
+                            : isXDotPracticeLesson
+                              ? ['x', '.']
+                              : isXDotReviewLesson
+                                ? ['s', 'x', '.', 'l']
+                                : isXDotLesson
+                                  ? ['x', '.']
+                                  : isCCommaPracticeLesson
+                                    ? ['c', ',']
+                                    : isCCommaReviewLesson
+                                      ? ['d', 'c', ',', 'k']
+                                      : isCCommaLesson
+                                        ? ['c', ',']
+                                        : isVMPracticeLesson
+                                          ? ['v', 'm']
+                                          : isVMReviewLesson
+                                            ? ['f', 'v', 'm', 'j']
+                                            : isVMLesson
+                                              ? ['v', 'm']
+                                              : isTPPracticeLesson
+                                                ? ['t', 'p']
+                                                : isTPReviewLesson
+                                                  ? ['f', 't', 'p', ';']
+                                                  : isTPLesson
+                                                    ? ['t', 'p']
+                                                    : isQYPracticeLesson
+                                                      ? ['q', 'y']
+                                                      : isQYReviewLesson
+                                                        ? ['a', 'q', 'y', 'j']
+                                                        : isQYLesson
+                                                          ? ['q', 'y']
+                                                          : isWOPracticeLesson
+                                                            ? ['w', 'o']
+                                                            : isWOReviewLesson
+                                                              ? ['s', 'w', 'o', 'l']
+                                                              : isWOLesson
+                                                                ? ['w', 'o']
+                                                                : isEIPracticeLesson
+                                                                  ? ['e', 'i']
+                                                                  : isEIReviewLesson
+                                                                    ? ['d', 'e', 'i', 'k']
+                                                                    : isEILesson
+                                                                      ? ['e', 'i']
+                                                                      : isRULesson
+                                                                        ? ['r', 'u']
+                                                                        : isRUReviewLesson
+                                                                          ? ['f', 'r', 'u', 'j']
+                                                                          : isRUPracticeLesson
+                                                                            ? ['r', 'u']
+                                                                            : isGHLesson
+                                                                              ? ['g', 'h']
+                                                                              : isNewKeyLesson
+                                                                                ? newKeysList
+                                                                                : isReviewLesson
+                                                                                  ? reviewKeysList
+                                                                                  : undefined
               }
               focusHand={isLeftHandLesson ? 'left' : isRightHandLesson ? 'right' : 'both'}
             />
@@ -1164,55 +1139,53 @@ export const LessonPage: React.FC = () => {
               hit={hit}
               initialMode={lesson.blind ? 'blind' : 'full'}
               newKeys={
-                isTenFingersLesson
-                  ? ['f', 'j']
-                  : isBNPracticeLesson
+                isBNPracticeLesson
                   ? ['b', 'n']
                   : isBNReviewLesson
-                  ? ['f', 'b', 'n', 'j']
-                  : isBNLesson
-                  ? ['b', 'n']
-                  : isZSlashPracticeLesson
-                  ? ['z', '/']
-                  : isZSlashReviewLesson
-                  ? ['a', 'z', '/', ';']
-                  : isZSlashLesson
-                  ? ['z', '/']
-                  : isXDotPracticeLesson
-                  ? ['x', '.']
-                  : isXDotReviewLesson
-                  ? ['s', 'x', '.', 'l']
-                  : isXDotLesson
-                  ? ['x', '.']
-                  : isCCommaPracticeLesson
-                  ? ['c', ',']
-                  : isCCommaReviewLesson
-                  ? ['d', 'c', ',', 'k']
-                  : isCCommaLesson
-                  ? ['c', ',']
-                  : isVMPracticeLesson
-                  ? ['v', 'm']
-                  : isVMReviewLesson
-                  ? ['f', 'v', 'm', 'j']
-                  : isVMLesson
-                  ? ['v', 'm']
-                  : isTPLesson
-                  ? ['t', 'p']
-                  : isQYLesson
-                  ? ['q', 'y']
-                  : isWOLesson
-                  ? ['w', 'o']
-                  : isEILesson
-                  ? ['e', 'i']
-                  : isRULesson
-                  ? ['r', 'u']
-                  : isGHLesson
-                  ? ['g', 'h']
-                  : isNewKeyLesson
-                  ? newKeysList
-                  : isReviewLesson
-                  ? reviewKeysList
-                  : undefined
+                    ? ['f', 'b', 'n', 'j']
+                    : isBNLesson
+                      ? ['b', 'n']
+                      : isZSlashPracticeLesson
+                        ? ['z', '/']
+                        : isZSlashReviewLesson
+                          ? ['a', 'z', '/', ';']
+                          : isZSlashLesson
+                            ? ['z', '/']
+                            : isXDotPracticeLesson
+                              ? ['x', '.']
+                              : isXDotReviewLesson
+                                ? ['s', 'x', '.', 'l']
+                                : isXDotLesson
+                                  ? ['x', '.']
+                                  : isCCommaPracticeLesson
+                                    ? ['c', ',']
+                                    : isCCommaReviewLesson
+                                      ? ['d', 'c', ',', 'k']
+                                      : isCCommaLesson
+                                        ? ['c', ',']
+                                        : isVMPracticeLesson
+                                          ? ['v', 'm']
+                                          : isVMReviewLesson
+                                            ? ['f', 'v', 'm', 'j']
+                                            : isVMLesson
+                                              ? ['v', 'm']
+                                              : isTPLesson
+                                                ? ['t', 'p']
+                                                : isQYLesson
+                                                  ? ['q', 'y']
+                                                  : isWOLesson
+                                                    ? ['w', 'o']
+                                                    : isEILesson
+                                                      ? ['e', 'i']
+                                                      : isRULesson
+                                                        ? ['r', 'u']
+                                                        : isGHLesson
+                                                          ? ['g', 'h']
+                                                          : isNewKeyLesson
+                                                            ? newKeysList
+                                                            : isReviewLesson
+                                                              ? reviewKeysList
+                                                              : undefined
               }
             />
           ) : (

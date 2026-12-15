@@ -26,6 +26,19 @@ import {
   getAggregatedWeakKeys,
   generateRemedialDrill,
 } from '../core/engine/evaluationEngine';
+import {
+  GAME_CATALOG,
+  BUBBLES_LEVELS,
+  BUBBLES_INDONESIAN_WORDS,
+  BUBBLES_DURATION_SECONDS,
+  BUBBLES_MAX_HP,
+} from '../core/constants/games';
+import {
+  getGameBestScore,
+  loadGameScores,
+  saveGameScore,
+  resetGameScores,
+} from '../core/storage/gameStorage';
 import type { Result } from '../types/typing';
 
 const createResult = (lessonId: string, accuracy: number, wpm: number): Result => ({
@@ -1594,6 +1607,70 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(lesson20.id).toBe('1-20');
       expect(lesson20.title).toBe('Review: g & h');
       expect(lesson20.keys).toContain('fghj');
+    });
+  });
+
+  describe('Menu Game & Game Bubbles (Kurikulum 10 Jari & Storage Skor)', () => {
+    it('Katalog Game mencakup 5 game (Rain, Whack-a-Key, Letter Garden, Rhythm Keys, dan Bubbles)', () => {
+      const titles = GAME_CATALOG.map((g) => g.title);
+      expect(titles).toEqual([
+        'Rain',
+        'Whack-a-Key',
+        'Letter Garden',
+        'Rhythm Keys',
+        'Bubbles',
+      ]);
+
+      const bubblesCard = GAME_CATALOG.find((g) => g.id === 'bubbles')!;
+      expect(bubblesCard.playable).toBe(true);
+      expect(bubblesCard.subtitle).toBe('Letters & Words · Adaptive focus & touch typing');
+      expect(bubblesCard.thumbnail).toBe('/images/games/bubbles.jpg');
+    });
+
+    it('Bubbles memiliki tepat 5 level bertahap sesuai kurikulum 10 jari dan durasi 90 detik / 5 HP', () => {
+      expect(BUBBLES_DURATION_SECONDS).toBe(90);
+      expect(BUBBLES_MAX_HP).toBe(5);
+      expect(BUBBLES_LEVELS).toHaveLength(5);
+
+      expect(BUBBLES_LEVELS[0]!.items).toEqual(['f', 'j']);
+      expect(BUBBLES_LEVELS[0]!.spawnXRange).toEqual([38, 62]); // Zona fokus sempit tengah
+
+      expect(BUBBLES_LEVELS[1]!.items).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
+      expect(BUBBLES_LEVELS[2]!.items).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
+      expect(BUBBLES_LEVELS[3]!.items).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
+      expect(BUBBLES_LEVELS[4]!.mode).toBe('words');
+
+      // Semua kata pendek level 5 sepanjang 3-5 huruf alfabet kecil
+      for (const word of BUBBLES_INDONESIAN_WORDS) {
+        expect(word.length).toBeGreaterThanOrEqual(3);
+        expect(word.length).toBeLessThanOrEqual(5);
+        expect(/^[a-z]+$/.test(word)).toBe(true);
+      }
+    });
+
+    it('Menyimpan dan memperbarui skor terbaik game di storage hanya jika lebih tinggi', () => {
+      resetGameScores();
+      expect(getGameBestScore('bubbles')).toBeNull();
+      expect(loadGameScores()).toEqual({});
+
+      const res1 = saveGameScore('bubbles', 120, { wpm: 25, accuracy: 95, level: 1 });
+      expect(res1.isNewBest).toBe(true);
+      expect(res1.bestScore).toBe(120);
+      expect(getGameBestScore('bubbles')).toBe(120);
+
+      // Skor lebih rendah tidak menimpa rekor terbaik
+      const res2 = saveGameScore('bubbles', 80, { wpm: 20, accuracy: 90, level: 1 });
+      expect(res2.isNewBest).toBe(false);
+      expect(res2.bestScore).toBe(120);
+      expect(getGameBestScore('bubbles')).toBe(120);
+
+      // Skor lebih tinggi memperbarui rekor terbaik
+      const res3 = saveGameScore('bubbles', 240, { wpm: 32, accuracy: 98, level: 2 });
+      expect(res3.isNewBest).toBe(true);
+      expect(res3.bestScore).toBe(240);
+      expect(getGameBestScore('bubbles')).toBe(240);
+
+      resetGameScores();
     });
   });
 });

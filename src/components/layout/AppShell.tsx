@@ -12,6 +12,7 @@ import {
   Volume2,
   VolumeX,
   Anchor,
+  Gamepad2,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useSound } from '@/hooks/useSound';
@@ -21,6 +22,7 @@ const navItems = [
   { to: '/belajar', label: 'Kurikulum', icon: GraduationCap },
   { to: '/home-row', label: 'Home Row', sublabel: 'Posisi Dasar Jari Tangan', icon: Anchor },
   { to: '/tes', label: 'Tes Kecepatan', icon: Timer },
+  { to: '/game', label: 'Game', icon: Gamepad2 },
   { to: '/panduan', label: 'Panduan Jari', icon: Hand },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ];

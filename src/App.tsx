@@ -7,6 +7,7 @@ import { LessonPage } from '@/pages/LessonPage';
 import { SpeedTestPage } from '@/pages/SpeedTestPage';
 import { FingerGuidePage } from '@/pages/FingerGuidePage';
 import { HomeRowPage } from '@/pages/HomeRowPage';
+import { GamesPage } from '@/pages/GamesPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
 export const App: React.FC = () => {
@@ -19,6 +20,8 @@ export const App: React.FC = () => {
           <Route path="/home-row" element={<HomeRowPage />} />
           <Route path="/latihan/:id" element={<LessonPage />} />
           <Route path="/tes" element={<SpeedTestPage />} />
+          <Route path="/game" element={<GamesPage />} />
+          <Route path="/game/:gameId" element={<GamesPage />} />
           <Route path="/panduan" element={<FingerGuidePage />} />
           <Route path="/pengaturan" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

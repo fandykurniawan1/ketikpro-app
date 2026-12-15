@@ -187,3 +187,71 @@ export function playShurikenThrowSound(): void {
   osc.start(now);
   osc.stop(now + 0.07);
 }
+
+/**
+ * Efek suara "pop" gelembung berbasis Web Audio API murni.
+ * Nada naik seiring peningkatan combo (hingga +18 langkah semitone-ringan).
+ */
+export function playBubblePopSound(combo = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const clampedStep = Math.max(0, Math.min(combo - 1, 18));
+  const baseFreq = 360 * Math.pow(1.055, clampedStep);
+
+  // Main upward water-drop pop
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(baseFreq * 0.72, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.075);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.22, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.11);
+
+  // Subtle crystalline sparkle overtone at higher combos
+  if (combo >= 3) {
+    const shimmer = ctx.createOscillator();
+    const shimmerGain = ctx.createGain();
+    shimmer.type = 'triangle';
+    shimmer.frequency.setValueAtTime(baseFreq * 2.0, now + 0.015);
+    shimmer.frequency.exponentialRampToValueAtTime(baseFreq * 2.5, now + 0.1);
+    shimmerGain.gain.setValueAtTime(0.06, now + 0.015);
+    shimmerGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+    shimmer.connect(shimmerGain);
+    shimmerGain.connect(ctx.destination);
+    shimmer.start(now + 0.015);
+    shimmer.stop(now + 0.12);
+  }
+}
+
+/**
+ * Efek suara peringatan saat gelembung lolos melewati batas atas layar.
+ */
+export function playBubbleEscapeSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(240, now);
+  osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
+
+  gain.gain.setValueAtTime(0.16, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.19);
+}

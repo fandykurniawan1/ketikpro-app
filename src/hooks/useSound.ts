@@ -6,6 +6,8 @@ import {
   playSuccessSound,
   playBalloonPopSound,
   playShurikenThrowSound,
+  playBubblePopSound,
+  playBubbleEscapeSound,
 } from '@/core/engine/soundEngine';
 
 export function useSound() {
@@ -47,6 +49,21 @@ export function useSound() {
     }
   }, [soundTheme]);
 
+  const triggerBubblePopSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playBubblePopSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerBubbleEscapeSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playBubbleEscapeSound();
+    }
+  }, [soundTheme]);
+
   return {
     soundTheme,
     changeSoundTheme,
@@ -55,5 +72,7 @@ export function useSound() {
     triggerSuccessSound,
     triggerBalloonPopSound,
     triggerShurikenThrowSound,
+    triggerBubblePopSound,
+    triggerBubbleEscapeSound,
   };
 }
