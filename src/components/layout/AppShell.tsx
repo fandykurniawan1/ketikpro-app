@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -13,16 +13,27 @@ import {
   VolumeX,
   Anchor,
   Gamepad2,
+  Flame,
+  Award,
+  Sparkles,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useSound } from '@/hooks/useSound';
+import {
+  DAILY_XP_TARGET,
+  loadGamificationState,
+  type GamificationState,
+} from '@/core/storage/gamificationStorage';
+import { BADGE_DEFINITIONS } from '@/core/constants/badges';
+import { BadgesModal } from '@/components/gamification/BadgesModal';
+import { BadgeUnlockToast } from '@/components/gamification/BadgeUnlockToast';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/belajar', label: 'Kurikulum', icon: GraduationCap },
-  { to: '/home-row', label: 'Home Row', sublabel: 'Posisi Dasar Jari Tangan', icon: Anchor },
-  { to: '/tes', label: 'Tes Kecepatan', icon: Timer },
+  { to: '/belajar', label: 'Belajar', icon: GraduationCap },
   { to: '/game', label: 'Game', icon: Gamepad2 },
+  { to: '/tes', label: 'Tes Kecepatan', icon: Timer },
+  { to: '/home-row', label: 'Home Row', sublabel: 'Posisi Dasar Jari Tangan', icon: Anchor },
   { to: '/panduan', label: 'Panduan Jari', icon: Hand },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ];
@@ -34,6 +45,22 @@ interface AppShellProps {
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const { isDark, toggleTheme } = useTheme();
   const { soundTheme, changeSoundTheme } = useSound();
+  const [gamification, setGamification] = useState<GamificationState>(() =>
+    loadGamificationState()
+  );
+  const [isBadgesModalOpen, setIsBadgesModalOpen] = useState(false);
+
+  useEffect(() => {
+    const refresh = () => setGamification(loadGamificationState());
+    window.addEventListener('ketikpro-gamification-update', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('ketikpro-gamification-update', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+
+  const xpPercent = Math.min(100, Math.round((gamification.dailyXp / DAILY_XP_TARGET) * 100));
 
   const toggleSound = () => {
     changeSoundTheme(soundTheme === 'off' ? 'mechanical' : 'off');
@@ -155,9 +182,80 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 max-w-7xl mx-auto w-full">
+      <main className="flex-1 px-4 py-5 sm:px-8 sm:py-6 lg:px-12 max-w-7xl mx-auto w-full space-y-6">
+        {/* Top Compact Gamification Bar: Daily Streak, Daily XP & Badges Button */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card/90 backdrop-blur-xs px-4 py-2.5 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+            {/* Daily Streak */}
+            <div
+              className="flex items-center gap-2"
+              title="Latihan beruntun setiap hari menjaga Streak tetap menyala!"
+              data-testid="header-streak-widget"
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-orange-500/15 text-orange-500 border border-orange-500/30">
+                <Flame className="h-4 w-4 fill-orange-500/80" />
+              </span>
+              <div className="leading-tight">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Daily Streak
+                </div>
+                <div className="font-mono text-xs sm:text-sm font-extrabold text-foreground">
+                  {gamification.streakDays} Hari
+                </div>
+              </div>
+            </div>
+
+            <div className="h-7 w-px bg-border hidden sm:block" />
+
+            {/* Daily XP Progress Bar */}
+            <div
+              className="flex items-center gap-2.5 min-w-[170px] sm:min-w-[220px]"
+              data-testid="header-xp-widget"
+            >
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary border border-primary/30">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <div className="flex-1 space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-bold">
+                  <span className="uppercase tracking-wider text-muted-foreground">
+                    XP Harian
+                  </span>
+                  <span className="font-mono text-foreground">
+                    {gamification.dailyXp}/{DAILY_XP_TARGET}
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300"
+                    style={{ width: `${xpPercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsBadgesModalOpen(true)}
+            data-testid="open-badges-modal-btn"
+            className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+          >
+            <Award className="h-4 w-4" />
+            <span>
+              Lencana ({gamification.unlockedBadges.length}/{BADGE_DEFINITIONS.length})
+            </span>
+          </button>
+        </div>
+
         {children}
       </main>
+
+      <BadgesModal
+        isOpen={isBadgesModalOpen}
+        onClose={() => setIsBadgesModalOpen(false)}
+        state={gamification}
+      />
+      <BadgeUnlockToast />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Activity,
   Sparkles,
+  Award,
 } from 'lucide-react';
 import { allLessons, curriculum } from '@/core/constants/curriculum';
 import { useUserProgress } from '@/hooks/useUserProgress';
@@ -22,6 +23,9 @@ import {
   evaluateAccuracyPriority,
 } from '@/core/engine/evaluationEngine';
 import { RemedialDrillModal } from '@/components/typing/RemedialDrillModal';
+import { loadGamificationState, type GamificationState } from '@/core/storage/gamificationStorage';
+import { BADGE_DEFINITIONS } from '@/core/constants/badges';
+import { BadgeCardsGrid } from '@/components/gamification/BadgesModal';
 
 export const DashboardPage: React.FC = () => {
   const { results, passed, unlocked } = useUserProgress();
@@ -29,6 +33,15 @@ export const DashboardPage: React.FC = () => {
   const [selectedPointIndex, setSelectedPointIndex] = useState<number | null>(null);
   const [isRemedialOpen, setIsRemedialOpen] = useState(false);
   const [showFormulaInfo, setShowFormulaInfo] = useState(false);
+  const [gamification, setGamification] = useState<GamificationState>(() =>
+    loadGamificationState()
+  );
+
+  useEffect(() => {
+    const refresh = () => setGamification(loadGamificationState());
+    window.addEventListener('ketikpro-gamification-update', refresh);
+    return () => window.removeEventListener('ketikpro-gamification-update', refresh);
+  }, []);
 
   const completedCount = allLessons.filter((l) => passed.has(l.id)).length;
   const progressPercent = Math.round((completedCount / allLessons.length) * 100);
@@ -564,6 +577,29 @@ export const DashboardPage: React.FC = () => {
             );
           })}
         </div>
+      </section>
+
+      {/* Badges & Achievements Section */}
+      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <Award className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-foreground">Pencapaian & Lencana</h3>
+              <p className="text-xs text-muted-foreground">
+                {gamification.unlockedBadges.length} dari {BADGE_DEFINITIONS.length} lencana telah terbuka · Total {gamification.totalXp} XP
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 border border-orange-500/30 px-3 py-1 text-xs font-bold text-orange-600 dark:text-orange-400">
+            <Flame className="h-3.5 w-3.5" />
+            Streak {gamification.streakDays} Hari
+          </span>
+        </div>
+
+        <BadgeCardsGrid state={gamification} />
       </section>
 
       {/* Transparent Calculation Method Card */}

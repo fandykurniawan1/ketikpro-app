@@ -48,6 +48,8 @@ import { ZSlashPracticeGuide } from '@/components/keyboard/ZSlashPracticeGuide';
 import { BNIntroGuide } from '@/components/keyboard/BNIntroGuide';
 import { BNReviewGuide } from '@/components/keyboard/BNReviewGuide';
 import { BNPracticeGuide } from '@/components/keyboard/BNPracticeGuide';
+import { MobileKeyboardGuard } from '@/components/layout/MobileKeyboardGuard';
+import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import type { Stats } from '@/types/typing';
 
 export const LessonPage: React.FC = () => {
@@ -361,6 +363,15 @@ export const LessonPage: React.FC = () => {
         date: Date.now(),
         weakKeys,
       });
+
+      // Award XP, update daily streak & evaluate badges
+      recordActivityProgress({
+        source: 'lesson',
+        xpEarned: Math.max(20, Math.round(stats.correctChars / 4)),
+        wpm: stats.wpm,
+        accuracy: stats.accuracy,
+        lessonId: lesson.id,
+      });
     },
     [lesson, saveSessionResult, setFinishedStats, setSessionWeakKeys]
   );
@@ -439,6 +450,7 @@ export const LessonPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 animate-in fade-in duration-300">
+      <MobileKeyboardGuard />
       {/* Header bar */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">

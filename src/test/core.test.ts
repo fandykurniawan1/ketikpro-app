@@ -6,6 +6,7 @@ import {
   fingerNames,
   defaultPassCriteria,
   criteriaPresets,
+  testTexts,
 } from '../core/constants/curriculum';
 import {
   unlockedLevels,
@@ -32,6 +33,10 @@ import {
   BUBBLES_INDONESIAN_WORDS,
   BUBBLES_DURATION_SECONDS,
   BUBBLES_MAX_HP,
+  buildFocusedWordPool,
+  KEY_ROW_LEVEL_PRESETS,
+  GAME_WORDS_ID_SHORT,
+  GAME_WORDS_EN_SHORT,
 } from '../core/constants/games';
 import {
   getGameBestScore,
@@ -39,6 +44,20 @@ import {
   saveGameScore,
   resetGameScores,
 } from '../core/storage/gameStorage';
+import {
+  recordKeyPress,
+  loadKeyStats,
+  getTopWeakKeys,
+  resetKeyStats,
+} from '../core/storage/weakKeyStorage';
+import { analyzeGameRecommendation } from '../core/engine/recommendationEngine';
+import { BADGE_DEFINITIONS } from '../core/constants/badges';
+import {
+  DAILY_XP_TARGET,
+  loadGamificationState,
+  recordActivityProgress,
+  resetGamificationState,
+} from '../core/storage/gamificationStorage';
 import type { Result } from '../types/typing';
 
 const createResult = (lessonId: string, accuracy: number, wpm: number): Result => ({
@@ -1611,7 +1630,7 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
   });
 
   describe('Menu Game & Game Bubbles (Kurikulum 10 Jari & Storage Skor)', () => {
-    it('Katalog Game mencakup 5 game (Rain, Whack-a-Key, Letter Garden, Rhythm Keys, dan Bubbles)', () => {
+    it('Katalog Game mencakup lengkap 9 game (5 eksisting + Cat Chase, Pattern Parrot, Word Bubbles, Space Typer)', () => {
       const titles = GAME_CATALOG.map((g) => g.title);
       expect(titles).toEqual([
         'Rain',
@@ -1619,12 +1638,32 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
         'Letter Garden',
         'Rhythm Keys',
         'Bubbles',
+        'Cat Chase',
+        'Pattern Parrot',
+        'Word Bubbles',
+        'Space Typer',
       ]);
 
       const bubblesCard = GAME_CATALOG.find((g) => g.id === 'bubbles')!;
       expect(bubblesCard.playable).toBe(true);
       expect(bubblesCard.subtitle).toBe('Letters & Words · Adaptive focus & touch typing');
       expect(bubblesCard.thumbnail).toBe('/images/games/bubbles.jpg');
+
+      const catCard = GAME_CATALOG.find((g) => g.id === 'cat-chase')!;
+      expect(catCard.subtitle).toBe('Letters · Speed-based key matching');
+      expect(catCard.thumbnail).toBe('/images/games/cat-chase.jpg');
+
+      const parrotCard = GAME_CATALOG.find((g) => g.id === 'pattern-parrot')!;
+      expect(parrotCard.subtitle).toBe('Memory · Memory and pattern recall');
+      expect(parrotCard.thumbnail).toBe('/images/games/pattern-parrot.jpg');
+
+      const wordBubblesCard = GAME_CATALOG.find((g) => g.id === 'word-bubbles')!;
+      expect(wordBubblesCard.subtitle).toBe('Words · Pop the word bubbles');
+      expect(wordBubblesCard.thumbnail).toBe('/images/games/word-bubbles.jpg');
+
+      const spaceCard = GAME_CATALOG.find((g) => g.id === 'space-typer')!;
+      expect(spaceCard.subtitle).toBe('Words · Blast the asteroids');
+      expect(spaceCard.thumbnail).toBe('/images/games/space-typer.jpg');
     });
 
     it('Bubbles memiliki tepat 5 level bertahap sesuai kurikulum 10 jari dan durasi 90 detik / 5 HP', () => {
@@ -1671,6 +1710,133 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(getGameBestScore('bubbles')).toBe(240);
 
       resetGameScores();
+    });
+
+    it('Seluruh 9 game di katalog berstatus playable = true, mendukung buildFocusedWordPool, level presets & bank kata 3-6 huruf', () => {
+      expect(GAME_CATALOG.every((g) => g.playable)).toBe(true);
+      const focused = buildFocusedWordPool(['z', 'b']);
+      expect(focused.length).toBeGreaterThanOrEqual(4);
+      expect(focused.every((w) => w.includes('z') || w.includes('b'))).toBe(true);
+
+      expect(KEY_ROW_LEVEL_PRESETS).toHaveLength(5);
+      expect(KEY_ROW_LEVEL_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(GAME_WORDS_ID_SHORT.every((w) => w.length >= 3 && w.length <= 6)).toBe(true);
+      expect(GAME_WORDS_EN_SHORT.every((w) => w.length >= 3 && w.length <= 6)).toBe(true);
+
+      resetGameScores();
+      saveGameScore('cat-chase', 350);
+      saveGameScore('pattern-parrot', 420);
+      saveGameScore('word-bubbles', 510);
+      saveGameScore('space-typer', 640);
+      expect(getGameBestScore('cat-chase')).toBe(350);
+      expect(getGameBestScore('pattern-parrot')).toBe(420);
+      expect(getGameBestScore('word-bubbles')).toBe(510);
+      expect(getGameBestScore('space-typer')).toBe(640);
+      resetGameScores();
+    });
+  });
+
+  describe('Pelacakan Weak Keys & Mesin Rekomendasi Game Otomatis', () => {
+    it('Mencatat errorCount dan totalPresses per tombol serta mengurutkan 3 weak keys teratas', () => {
+      resetKeyStats();
+      recordKeyPress('f', false);
+      recordKeyPress('f', false);
+      recordKeyPress('f', true);
+      recordKeyPress('j', false);
+      recordKeyPress('j', false);
+      recordKeyPress('j', false);
+      recordKeyPress('a', false);
+      recordKeyPress('k', true);
+
+      const stats = loadKeyStats();
+      expect(stats['f']).toEqual({ errorCount: 2, totalPresses: 3 });
+      expect(stats['j']).toEqual({ errorCount: 3, totalPresses: 3 });
+      expect(stats['k']).toEqual({ errorCount: 0, totalPresses: 1 });
+
+      const top3 = getTopWeakKeys(3);
+      expect(top3.map((w) => w.key)).toEqual(['j', 'f', 'a']);
+      expect(top3[0]!.errorRate).toBe(100);
+      resetKeyStats();
+    });
+
+    it('Merekomendasikan Bubbles untuk tombol Home Row lemah dan menyusun CTA spesifik', () => {
+      const recHome = analyzeGameRecommendation([
+        { key: 'f', errorCount: 4, totalPresses: 10, errorRate: 40 },
+        { key: 'j', errorCount: 3, totalPresses: 10, errorRate: 30 },
+        { key: 'd', errorCount: 2, totalPresses: 10, errorRate: 20 },
+      ]);
+      expect(recHome).not.toBeNull();
+      expect(recHome!.gameId).toBe('bubbles');
+      expect(recHome!.badgeLabel).toBe('Direkomendasikan Untukmu');
+      expect(recHome!.ctaLabel).toBe('Latih Tombol [F, J, D] Sekarang');
+
+      const recTopBottom = analyzeGameRecommendation([
+        { key: 'q', errorCount: 2, totalPresses: 8, errorRate: 25 },
+        { key: 'z', errorCount: 2, totalPresses: 8, errorRate: 25 },
+      ]);
+      expect(recTopBottom!.gameId).toBe('letter-garden');
+
+      const recRain = analyzeGameRecommendation([
+        { key: 'q', errorCount: 4, totalPresses: 10, errorRate: 40 },
+        { key: 'w', errorCount: 3, totalPresses: 10, errorRate: 30 },
+        { key: 'z', errorCount: 3, totalPresses: 10, errorRate: 30 },
+      ]);
+      expect(recRain!.gameId).toBe('rain');
+    });
+  });
+
+  describe('Gamifikasi Harian: Daily Streak, XP Harian, & 8 Lencana', () => {
+    it('Memiliki tepat 8 definisi lencana pencapaian dan target XP harian 150', () => {
+      expect(BADGE_DEFINITIONS).toHaveLength(8);
+      expect(DAILY_XP_TARGET).toBe(150);
+    });
+
+    it('Menghitung Daily Streak, XP Harian, dan membuka seluruh lencana saat syarat terpenuhi', () => {
+      resetGamificationState();
+
+      // Hari 1: selesai 1 modul belajar akurasi 98% & 42 WPM
+      const day1 = recordActivityProgress({
+        source: 'lesson',
+        lessonId: '1-1',
+        xpEarned: 50,
+        wpm: 42,
+        accuracy: 98,
+        todayOverride: '2026-12-01',
+      });
+      expect(day1.state.streakDays).toBe(1);
+      expect(day1.state.dailyXp).toBe(50);
+      expect(day1.newlyUnlocked.map((b) => b.id)).toEqual(
+        expect.arrayContaining(['langkah-pertama', 'akurasi-98', 'kecepatan-40-wpm'])
+      );
+
+      // Hari 2..7 beruntun + main ke-5 game + combo 30x Bubbles + Speed Test
+      recordActivityProgress({ source: 'game', gameId: 'bubbles', bubblesCombo: 32, bubblesLevel: 1, xpEarned: 40, wpm: 30, accuracy: 95, todayOverride: '2026-12-02' });
+      recordActivityProgress({ source: 'game', gameId: 'rain', xpEarned: 30, wpm: 30, accuracy: 92, todayOverride: '2026-12-03' });
+      recordActivityProgress({ source: 'game', gameId: 'whack-a-key', xpEarned: 30, wpm: 30, accuracy: 92, todayOverride: '2026-12-04' });
+      recordActivityProgress({ source: 'game', gameId: 'letter-garden', xpEarned: 30, wpm: 30, accuracy: 92, todayOverride: '2026-12-05' });
+      recordActivityProgress({ source: 'game', gameId: 'rhythm-keys', xpEarned: 30, wpm: 30, accuracy: 92, todayOverride: '2026-12-06' });
+      const day7 = recordActivityProgress({
+        source: 'speedtest',
+        xpEarned: 60,
+        wpm: 45,
+        accuracy: 96,
+        todayOverride: '2026-12-07',
+      });
+
+      expect(day7.state.streakDays).toBe(7);
+      expect(day7.state.unlockedBadges.length).toBe(8);
+      expect(loadGamificationState('2026-12-07').streakDays).toBe(7);
+
+      // Jika hari ke-8 & ke-9 terlewat, cek di hari ke-9 reset ke 0
+      expect(loadGamificationState('2026-12-09').streakDays).toBe(0);
+      resetGamificationState();
+    });
+
+    it('Bank paragraf Tes Kecepatan memiliki 6 teks Bahasa Indonesia terkurasi', () => {
+      expect(testTexts.length).toBe(6);
+      for (const t of testTexts) {
+        expect(t.length).toBeGreaterThan(150);
+      }
     });
   });
 });

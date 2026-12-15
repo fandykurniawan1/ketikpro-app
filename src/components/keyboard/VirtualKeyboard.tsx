@@ -86,12 +86,61 @@ const keyboardPhysicalLayout: KeyDef[][] = [
 
 export type GuidanceViewMode = 'full' | 'keyboard-only' | 'blind';
 
+export type HeatmapStatsMap = Record<string, { errorCount: number; totalPresses: number }>;
+
 interface VirtualKeyboardProps {
   nextChar: string;
   hit: HitState | null;
   initialMode?: GuidanceViewMode;
   onKeyClick?: (keyId: string) => void;
   newKeys?: string[];
+  heatmap?: HeatmapStatsMap;
+}
+
+function getHeatmapStyleForKey(
+  keyId: string,
+  heatmap?: HeatmapStatsMap
+):
+  | {
+      backgroundColor: string;
+      borderColor: string;
+      color: string;
+      title: string;
+    }
+  | undefined {
+  if (!heatmap) return undefined;
+  const entry = heatmap[keyId.toLowerCase()];
+  if (!entry || entry.totalPresses === 0) {
+    return {
+      backgroundColor: 'var(--muted)',
+      borderColor: 'var(--border)',
+      color: 'var(--muted-foreground)',
+      title: `${keyId.toUpperCase()}: Tidak ditekan pada sesi ini`,
+    };
+  }
+  const acc = Math.max(0, Math.round(((entry.totalPresses - entry.errorCount) / entry.totalPresses) * 100));
+  if (acc >= 95 && entry.errorCount === 0) {
+    return {
+      backgroundColor: 'rgba(16, 185, 129, 0.28)',
+      borderColor: 'rgba(16, 185, 129, 0.7)',
+      color: 'var(--foreground)',
+      title: `${keyId.toUpperCase()}: ${acc}% akurat (${entry.totalPresses} ketukan, 0 salah)`,
+    };
+  }
+  if (acc >= 85) {
+    return {
+      backgroundColor: 'rgba(245, 158, 11, 0.3)',
+      borderColor: 'rgba(245, 158, 11, 0.75)',
+      color: 'var(--foreground)',
+      title: `${keyId.toUpperCase()}: ${acc}% akurat (${entry.errorCount} salah dari ${entry.totalPresses})`,
+    };
+  }
+  return {
+    backgroundColor: 'rgba(244, 63, 94, 0.35)',
+    borderColor: 'rgba(244, 63, 94, 0.85)',
+    color: 'var(--foreground)',
+    title: `${keyId.toUpperCase()}: ${acc}% akurat (${entry.errorCount} salah dari ${entry.totalPresses})`,
+  };
 }
 
 export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
@@ -100,8 +149,11 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   initialMode = 'full',
   onKeyClick,
   newKeys,
+  heatmap,
 }) => {
-  const [viewMode, setViewMode] = useState<GuidanceViewMode>(initialMode);
+  const [viewMode, setViewMode] = useState<GuidanceViewMode>(
+    heatmap ? 'keyboard-only' : initialMode
+  );
 
   // Compute key and shift requirements according to touch typing standards
   const { key, shift } = keyFor(nextChar);
@@ -225,11 +277,13 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
             {keyboardPhysicalLayout.map((row, rowIdx) => (
               <div key={rowIdx} className="flex gap-1.5 justify-center">
                 {row.map((k) => {
-                  const isTargetKey = k.id.toLowerCase() === key.toLowerCase() || k.id === shiftKey;
+                  const isTargetKey =
+                    !heatmap && (k.id.toLowerCase() === key.toLowerCase() || k.id === shiftKey);
                   const isTactileHome = k.id === 'f' || k.id === 'j';
                   const isAnchorKeyToReturn =
-                    isAwayFromHome && k.id.toLowerCase() === homeKey?.toLowerCase();
+                    !heatmap && isAwayFromHome && k.id.toLowerCase() === homeKey?.toLowerCase();
                   const isNewKey = Boolean(newKeys && newKeys.includes(k.id.toLowerCase()));
+                  const heatmapStyle = getHeatmapStyleForKey(k.id, heatmap);
 
                   return (
                     <KeyCap
@@ -240,6 +294,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                       isAnchorReturn={isAnchorKeyToReturn}
                       hitState={getHitState(k.id)}
                       isNewKey={isNewKey}
+                      heatmapStyle={heatmapStyle}
                       onClick={onKeyClick ? () => onKeyClick(k.id) : undefined}
                     />
                   );
@@ -257,8 +312,31 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
             />
           )}
 
-          {/* Dynamic Touch Typing Guidance HUD Card */}
-          <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-card space-y-3">
+          {/* Dynamic Touch Typing Guidance HUD Card (hidden in heatmap evaluation mode) */}
+          {heatmap ? (
+            <div className="rounded-2xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="font-bold text-foreground">Legenda Keyboard Heatmap:</span>
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-sm bg-emerald-500/40 border border-emerald-500" />
+                  <span>Akurat (≥ 95%)</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-sm bg-amber-500/40 border border-amber-500" />
+                  <span>Perlu Cermat (85–94%)</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-sm bg-rose-500/45 border border-rose-500" />
+                  <span>Sering Salah (&lt; 85%)</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-sm bg-muted border border-border" />
+                  <span>Tidak Ditekan</span>
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-card space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               {/* Target Key Info */}
               <div className="flex items-center gap-3">
@@ -343,6 +421,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
               </div>
             )}
           </div>
+          )}
         </>
       )}
     </div>

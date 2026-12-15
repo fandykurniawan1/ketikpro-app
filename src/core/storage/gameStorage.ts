@@ -1,4 +1,13 @@
-export type GameId = 'rain' | 'whack-a-key' | 'letter-garden' | 'rhythm-keys' | 'bubbles';
+export type GameId =
+  | 'rain'
+  | 'whack-a-key'
+  | 'letter-garden'
+  | 'rhythm-keys'
+  | 'bubbles'
+  | 'cat-chase'
+  | 'pattern-parrot'
+  | 'word-bubbles'
+  | 'space-typer';
 
 export interface GameBestRecord {
   bestScore: number;

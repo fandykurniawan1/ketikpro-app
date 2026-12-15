@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Stats, HitState } from '@/types/typing';
 import { keyFor } from '@/core/constants/curriculum';
+import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import confetti from 'canvas-confetti';
 
 interface UseTypingSessionOptions {
@@ -60,6 +61,9 @@ export function useTypingSession({
   const [correction, setCorrection] = useState(initialCorrection);
   const [hit, setHit] = useState<HitState | null>(null);
   const [weakKeys, setWeakKeys] = useState<Record<string, number>>({});
+  const [sessionKeyStats, setSessionKeyStats] = useState<
+    Record<string, { errorCount: number; totalPresses: number }>
+  >({});
 
   // Precise time management with pause accounting
   const [accumulatedMs, setAccumulatedMs] = useState(0);
@@ -81,6 +85,7 @@ export function useTypingSession({
     setIsDone(false);
     setHit(null);
     setWeakKeys({});
+    setSessionKeyStats({});
     setAccumulatedMs(0);
     setCurrentSegmentStart(null);
     setCorrection(initialCorrection);
@@ -95,6 +100,7 @@ export function useTypingSession({
     setIsDone(false);
     setHit(null);
     setWeakKeys({});
+    setSessionKeyStats({});
     setAccumulatedMs(0);
     setCurrentSegmentStart(null);
     isFinishedRef.current = false;
@@ -344,6 +350,21 @@ export function useTypingSession({
       const isMatch = inputChar === expectedChar;
       setKeystrokes((prev) => prev + 1);
 
+      if (expectedChar) {
+        const statKey = expectedChar.toLowerCase();
+        recordKeyPress(statKey, isMatch);
+        setSessionKeyStats((prev) => {
+          const cur = prev[statKey] ?? { errorCount: 0, totalPresses: 0 };
+          return {
+            ...prev,
+            [statKey]: {
+              totalPresses: cur.totalPresses + 1,
+              errorCount: cur.errorCount + (isMatch ? 0 : 1),
+            },
+          };
+        });
+      }
+
       if (isMatch) {
         setHit({ key: physicalKey, ok: true, timestamp: Date.now(), expected: expectedChar });
         setTyped((prev) => prev + inputChar);
@@ -408,6 +429,7 @@ export function useTypingSession({
     isPaused,
     correction,
     weakKeys,
+    sessionKeyStats,
     inputRef,
     startSession,
     pauseSession,

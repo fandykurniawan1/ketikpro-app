@@ -24,9 +24,12 @@ import {
 } from '@/core/constants/games';
 import { fingerMap, fingerNames } from '@/core/constants/curriculum';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
+import { recordKeyPress } from '@/core/storage/weakKeyStorage';
+import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
 
 interface BubblesGameProps {
+  focusKeys?: string[];
   onBackToMenu: () => void;
 }
 
@@ -89,7 +92,7 @@ interface GameSummary {
   reason: 'timeup' | 'gameover';
 }
 
-export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
+export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMenu }) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -99,7 +102,34 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
     triggerBubbleEscapeSound,
   } = useSound();
 
-  const [selectedLevel, setSelectedLevel] = useState<BubblesLevelConfig>(BUBBLES_LEVELS[0]!);
+  const availableLevels = React.useMemo<BubblesLevelConfig[]>(() => {
+    const cleanFocus = (focusKeys ?? [])
+      .map((k) => k.toLowerCase())
+      .filter((k) => k.length === 1 && k !== ' ');
+    if (cleanFocus.length === 0) return BUBBLES_LEVELS;
+
+    const adaptiveLevel: BubblesLevelConfig = {
+      level: 1,
+      title: `Mode Adaptif: Fokus Tombol [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      shortTitle: 'Fokus Weak Keys',
+      focusZoneLabel: 'Rekomendasi Cerdas · Weak Keys',
+      description: `Latihan khusus memprioritaskan tombol lemah (${cleanFocus
+        .map((k) => k.toUpperCase())
+        .join(', ')}) yang paling sering meleset.`,
+      spawnXRange: [20, 80],
+      items: cleanFocus,
+      mode: 'letters',
+      baseSpeed: 11.2,
+      spawnIntervalMs: 1300,
+      maxActive: 6,
+      basePoints: 25,
+    };
+    return [adaptiveLevel, ...BUBBLES_LEVELS];
+  }, [focusKeys]);
+
+  const [selectedLevel, setSelectedLevel] = useState<BubblesLevelConfig>(
+    () => availableLevels[0]!
+  );
   const [phase, setPhase] = useState<'select' | 'playing' | 'summary'>('select');
   const [isPaused, setIsPaused] = useState(false);
 
@@ -196,6 +226,16 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
         level: levelRef.current.level,
       });
       setSavedBest(bestScore);
+
+      recordActivityProgress({
+        source: 'game',
+        gameId: 'bubbles',
+        xpEarned: Math.max(20, Math.round(finalScore / 8) + 15),
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        bubblesCombo: maxComboRef.current,
+        bubblesLevel: levelRef.current.level,
+      });
 
       const topWeakKeys = Object.entries(weakKeysRef.current)
         .map(([key, count]) => ({ key, count }))
@@ -327,6 +367,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
           // Track escaped bubble's next expected char as weak key too
           const missedChar = b.text[b.typedCount] ?? b.text[0];
           if (missedChar) {
+            recordKeyPress(missedChar, false);
             weakKeysRef.current[missedChar] = (weakKeysRef.current[missedChar] ?? 0) + 1;
           }
         } else {
@@ -413,6 +454,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
       if (targetBubble) {
         const expected = targetBubble.text[targetBubble.typedCount];
         if (expected === pressed) {
+          recordKeyPress(pressed, true);
           correctCharsRef.current += 1;
           targetBubble.typedCount += 1;
           setLastHitKey({ key: pressed, ok: true, at: Date.now() });
@@ -456,6 +498,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
           setCombo(0);
           setLastHitKey({ key: pressed, ok: false, at: Date.now() });
           if (expected) {
+            recordKeyPress(expected, false);
             weakKeysRef.current[expected] = (weakKeysRef.current[expected] ?? 0) + 1;
           }
           triggerErrorSound();
@@ -468,6 +511,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
       const matched = sortedByHeight.find((b) => b.text[0] === pressed);
 
       if (matched) {
+        recordKeyPress(pressed, true);
         correctCharsRef.current += 1;
         matched.typedCount = 1;
         setLastHitKey({ key: pressed, ok: true, at: Date.now() });
@@ -514,6 +558,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
         if (topBubble) {
           const expectedChar = topBubble.text[topBubble.typedCount] ?? topBubble.text[0];
           if (expectedChar) {
+            recordKeyPress(expectedChar, false);
             weakKeysRef.current[expectedChar] = (weakKeysRef.current[expectedChar] ?? 0) + 1;
           }
         }
@@ -606,11 +651,11 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {BUBBLES_LEVELS.map((lvl) => {
-              const isSelected = selectedLevel.level === lvl.level;
+            {availableLevels.map((lvl, idx) => {
+              const isSelected = selectedLevel.title === lvl.title;
               return (
                 <button
-                  key={lvl.level}
+                  key={`${lvl.level}-${idx}`}
                   type="button"
                   onClick={() => setSelectedLevel(lvl)}
                   className={`text-left rounded-2xl border p-4 transition-all flex flex-col justify-between gap-3 ${
@@ -839,8 +884,18 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ onBackToMenu }) => {
     >
       {/* Top HUD Bar */}
       <div className="rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 sm:px-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Integrity HP (5 bars) & Timer */}
-        <div className="flex items-center gap-4">
+        {/* Left: Back + Integrity HP (5 bars) & Timer */}
+        <div className="flex items-center gap-3 sm:gap-4">
+          <button
+            type="button"
+            onClick={onBackToMenu}
+            className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            title="Kembali ke Menu Game"
+            aria-label="Kembali ke Menu Game"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+
           <div className="flex flex-col gap-1" title={`Integrity: ${hp}/${BUBBLES_MAX_HP}`}>
             <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               <Heart className="h-3 w-3 text-rose-500 fill-rose-500" />

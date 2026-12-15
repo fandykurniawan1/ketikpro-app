@@ -8,6 +8,12 @@ interface KeyCapProps {
   isAnchorReturn?: boolean;
   hitState?: 'ok' | 'bad';
   isNewKey?: boolean;
+  heatmapStyle?: {
+    backgroundColor: string;
+    borderColor: string;
+    color: string;
+    title: string;
+  };
   onClick?: () => void;
 }
 
@@ -18,6 +24,7 @@ export const KeyCap: React.FC<KeyCapProps> = ({
   isAnchorReturn = false,
   hitState,
   isNewKey = false,
+  heatmapStyle,
   onClick,
 }) => {
   const isLetter = keyDef.label.length === 1 && /[a-zA-Z]/.test(keyDef.label);
@@ -42,8 +49,21 @@ export const KeyCap: React.FC<KeyCapProps> = ({
           ? 'z-10 ring-2 ring-rose-500/80 shadow-xs'
           : 'hover:brightness-105'
       }`}
-      style={{ ['--finger' as string]: `var(--finger-${keyDef.finger})` }}
-      title={`${keyDef.label} (Jari: ${keyDef.finger})${isNewKey ? ' · Tombol Baru' : ''}`}
+      style={
+        heatmapStyle
+          ? {
+              background: heatmapStyle.backgroundColor,
+              borderColor: heatmapStyle.borderColor,
+              color: heatmapStyle.color,
+              boxShadow: `0 3px 0 ${heatmapStyle.borderColor}`,
+            }
+          : { ['--finger' as string]: `var(--finger-${keyDef.finger})` }
+      }
+      title={
+        heatmapStyle
+          ? heatmapStyle.title
+          : `${keyDef.label} (Jari: ${keyDef.finger})${isNewKey ? ' · Tombol Baru' : ''}`
+      }
     >
       {/* Dual legend if subLabel exists (e.g. ! on top of 1) */}
       {keyDef.subLabel ? (

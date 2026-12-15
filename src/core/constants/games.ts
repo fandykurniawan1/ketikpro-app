@@ -15,32 +15,32 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     title: 'Rain',
     subtitle: 'Words · Type the falling words',
     thumbnail: '/images/games/rain.jpg',
-    playable: false,
-    badgeText: 'Segera Hadir',
+    playable: true,
+    badgeText: 'Mainkan',
   },
   {
     id: 'whack-a-key',
     title: 'Whack-a-Key',
     subtitle: 'Letters · Reflex-based key recognition',
     thumbnail: '/images/games/whack-a-key.jpg',
-    playable: false,
-    badgeText: 'Segera Hadir',
+    playable: true,
+    badgeText: 'Mainkan',
   },
   {
     id: 'letter-garden',
     title: 'Letter Garden',
     subtitle: 'Letters · Accuracy-focused key practice',
     thumbnail: '/images/games/letter-garden.jpg',
-    playable: false,
-    badgeText: 'Segera Hadir',
+    playable: true,
+    badgeText: 'Mainkan',
   },
   {
     id: 'rhythm-keys',
     title: 'Rhythm Keys',
     subtitle: 'Rhythm · Timing and rhythm typing',
     thumbnail: '/images/games/rhythm-keys.jpg',
-    playable: false,
-    badgeText: 'Segera Hadir',
+    playable: true,
+    badgeText: 'Mainkan',
   },
   {
     id: 'bubbles',
@@ -48,7 +48,39 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     subtitle: 'Letters & Words · Adaptive focus & touch typing',
     thumbnail: '/images/games/bubbles.jpg',
     playable: true,
-    badgeText: 'Baru · Mainkan',
+    badgeText: 'Populer',
+  },
+  {
+    id: 'cat-chase',
+    title: 'Cat Chase',
+    subtitle: 'Letters · Speed-based key matching',
+    thumbnail: '/images/games/cat-chase.jpg',
+    playable: true,
+    badgeText: 'Baru',
+  },
+  {
+    id: 'pattern-parrot',
+    title: 'Pattern Parrot',
+    subtitle: 'Memory · Memory and pattern recall',
+    thumbnail: '/images/games/pattern-parrot.jpg',
+    playable: true,
+    badgeText: 'Baru',
+  },
+  {
+    id: 'word-bubbles',
+    title: 'Word Bubbles',
+    subtitle: 'Words · Pop the word bubbles',
+    thumbnail: '/images/games/word-bubbles.jpg',
+    playable: true,
+    badgeText: 'Baru',
+  },
+  {
+    id: 'space-typer',
+    title: 'Space Typer',
+    subtitle: 'Words · Blast the asteroids',
+    thumbnail: '/images/games/space-typer.jpg',
+    playable: true,
+    badgeText: 'Baru',
   },
 ];
 
@@ -157,4 +189,70 @@ export const BUBBLES_LEVELS: BubblesLevelConfig[] = [
     maxActive: 5,
     basePoints: 35,
   },
+];
+
+/**
+ * Mengembalikan daftar kata pendek Bahasa Indonesia yang memprioritaskan tombol lemah (weak keys).
+ */
+export function buildFocusedWordPool(focusKeys?: string[]): string[] {
+  const clean = (focusKeys ?? []).map((k) => k.toLowerCase()).filter((k) => k.length === 1 && k !== ' ');
+  if (clean.length === 0) return BUBBLES_INDONESIAN_WORDS;
+
+  const matchingWords = BUBBLES_INDONESIAN_WORDS.filter((w) =>
+    clean.some((k) => w.includes(k))
+  );
+  return matchingWords.length >= 4 ? matchingWords : BUBBLES_INDONESIAN_WORDS;
+}
+
+export interface KeyRowDifficultyPreset {
+  id: 'home-basic' | 'home-full' | 'top-row' | 'bottom-row' | 'all-letters';
+  title: string;
+  desc: string;
+  keys: string[];
+}
+
+export const KEY_ROW_LEVEL_PRESETS: KeyRowDifficultyPreset[] = [
+  {
+    id: 'home-basic',
+    title: 'Level 1: Home Row Dasar (F, J)',
+    desc: 'Fokus pada dua tuts jangkar utama F dan J.',
+    keys: ['f', 'j'],
+  },
+  {
+    id: 'home-full',
+    title: 'Level 2: Home Row Penuh (A–;)',
+    desc: 'Melatih seluruh 8 tuts baris beranda (A S D F J K L ;).',
+    keys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
+  },
+  {
+    id: 'top-row',
+    title: 'Level 3: Top Row (Q–P)',
+    desc: 'Jangkauan baris atas Q W E R T Y U I O P.',
+    keys: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  },
+  {
+    id: 'bottom-row',
+    title: 'Level 4: Bottom Row (Z–M)',
+    desc: 'Jangkauan baris bawah Z X C V B N M.',
+    keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  },
+  {
+    id: 'all-letters',
+    title: 'Level 5: Semua Huruf (A–Z)',
+    desc: 'Kombinasi seluruh huruf alfabet QWERTY.',
+    keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+  },
+];
+
+export const GAME_WORDS_ID_SHORT: string[] = [
+  ...BUBBLES_INDONESIAN_WORDS,
+  'bintang', 'cerah', 'lincah', 'kertas', 'pensil', 'taman', 'kucing', 'burung',
+  'roket', 'planet', 'sinar', 'cepat', 'hebat', 'semua', 'pintar', 'mantap',
+].filter((w) => w.length >= 3 && w.length <= 6);
+
+export const GAME_WORDS_EN_SHORT: string[] = [
+  'cat', 'fun', 'top', 'pen', 'sit', 'jam', 'sun', 'sky', 'key', 'run',
+  'fast', 'jump', 'play', 'star', 'moon', 'ship', 'blue', 'glow', 'type', 'word',
+  'code', 'game', 'note', 'tree', 'wind', 'rain', 'seed', 'book', 'desk', 'hand',
+  'quick', 'smart', 'space', 'laser', 'orbit', 'light', 'spark', 'focus', 'happy', 'magic',
 ];

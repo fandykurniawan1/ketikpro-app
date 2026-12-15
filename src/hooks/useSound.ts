@@ -8,6 +8,14 @@ import {
   playShurikenThrowSound,
   playBubblePopSound,
   playBubbleEscapeSound,
+  playRainDropSound,
+  playWhackHitSound,
+  playGardenBloomSound,
+  playRhythmNoteSound,
+  playCatBoostSound,
+  playParrotToneSound,
+  playLaserShotSound,
+  playAsteroidBoomSound,
 } from '@/core/engine/soundEngine';
 
 export function useSound() {
@@ -64,6 +72,69 @@ export function useSound() {
     }
   }, [soundTheme]);
 
+  const triggerRainDropSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playRainDropSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerWhackHitSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playWhackHitSound();
+    }
+  }, [soundTheme]);
+
+  const triggerGardenBloomSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playGardenBloomSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerRhythmNoteSound = useCallback(
+    (laneIndex = 0) => {
+      if (soundTheme !== 'off') {
+        playRhythmNoteSound(laneIndex);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerCatBoostSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playCatBoostSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerParrotToneSound = useCallback(
+    (char: string) => {
+      if (soundTheme !== 'off') {
+        playParrotToneSound(char);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerLaserShotSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playLaserShotSound();
+    }
+  }, [soundTheme]);
+
+  const triggerAsteroidBoomSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playAsteroidBoomSound();
+    }
+  }, [soundTheme]);
+
   return {
     soundTheme,
     changeSoundTheme,
@@ -74,5 +145,13 @@ export function useSound() {
     triggerShurikenThrowSound,
     triggerBubblePopSound,
     triggerBubbleEscapeSound,
+    triggerRainDropSound,
+    triggerWhackHitSound,
+    triggerGardenBloomSound,
+    triggerRhythmNoteSound,
+    triggerCatBoostSound,
+    triggerParrotToneSound,
+    triggerLaserShotSound,
+    triggerAsteroidBoomSound,
   };
 }

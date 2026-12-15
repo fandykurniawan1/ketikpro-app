@@ -1137,10 +1137,12 @@ export const curriculum: Level[] = [
 export const allLessons: Lesson[] = curriculum.flatMap((l) => l.lessons);
 
 export const testTexts = [
-  'Teknologi berkembang sangat cepat. Orang yang mampu mengetik dengan baik akan lebih produktif dalam bekerja, belajar, dan berkomunikasi setiap hari.',
-  'Indonesia adalah negara kepulauan terbesar di dunia dengan ribuan pulau, ratusan bahasa daerah, dan budaya yang sangat beragam dari Sabang sampai Merauke.',
-  'Latihan yang konsisten setiap hari selama lima belas menit jauh lebih efektif daripada latihan panjang yang hanya dilakukan sekali dalam seminggu.',
-  'Keterampilan mengetik tanpa melihat keyboard menghemat waktu berharga dan membantu pikiran tetap fokus pada ide yang sedang dituangkan.',
+  'Teknologi digital berkembang sangat pesat di seluruh penjuru dunia. Seseorang yang menguasai teknik mengetik sepuluh jari tanpa melihat keyboard akan jauh lebih produktif saat menulis laporan, belajar materi baru, maupun berkomunikasi setiap hari.',
+  'Indonesia merupakan negara kepulauan terbesar di dunia dengan ribuan pulau indah, ratusan bahasa daerah, serta kekayaan budaya dari Sabang sampai Merauke. Keberagaman ini menjadi modal berharga dalam membangun masa depan bangsa yang gemilang.',
+  'Latihan mengetik secara konsisten selama lima belas menit setiap hari jauh lebih efektif dibandingkan berlatih berjam-jam hanya sekali dalam seminggu. Memori otot jemari tumbuh kuat melalui pengulangan yang tenang, akurat, dan terarah.',
+  'Menjaga postur duduk ergonomis sangat penting bagi kesehatan jangka panjang. Pastikan punggung bersandar nyaman, kedua kaki menapak rata di lantai, pergelangan tangan melayang sejajar keyboard, serta jarak layar monitor sejajar dengan pandangan mata.',
+  'Membaca buku setiap pagi melatih ketajaman berpikir serta memperkaya perbendaharaan kosakata bahasa Indonesia. Ketika pikiran terisi gagasan segar dan jari bergerak lincah di atas papan ketik, karya tulis bermutu pun mengalir dengan lancar.',
+  'Tonjolan kecil pada tombol F dan J berfungsi sebagai kompas taktil bagi kedua jari telunjuk. Dengan membiasakan jari kembali ke baris beranda setiap selesai menjangkau huruf atas maupun bawah, akurasi tinggi dapat tercapai secara alami.',
 ];
 
 // Finger index: 0 L-pinky, 1 L-ring, 2 L-middle, 3 L-index, 4 thumb, 5 R-index, 6 R-middle, 7 R-ring, 8 R-pinky
