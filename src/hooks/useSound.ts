@@ -16,6 +16,8 @@ import {
   playParrotToneSound,
   playLaserShotSound,
   playAsteroidBoomSound,
+  playRainKeyTapSound,
+  playRainSplashSound,
 } from '@/core/engine/soundEngine';
 
 export function useSound() {
@@ -135,6 +137,21 @@ export function useSound() {
     }
   }, [soundTheme]);
 
+  const triggerRainKeyTapSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playRainKeyTapSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerRainSplashSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playRainSplashSound();
+    }
+  }, [soundTheme]);
+
   return {
     soundTheme,
     changeSoundTheme,
@@ -153,5 +170,7 @@ export function useSound() {
     triggerParrotToneSound,
     triggerLaserShotSound,
     triggerAsteroidBoomSound,
+    triggerRainKeyTapSound,
+    triggerRainSplashSound,
   };
 }

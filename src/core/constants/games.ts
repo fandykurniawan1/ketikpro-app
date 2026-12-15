@@ -256,3 +256,98 @@ export const GAME_WORDS_EN_SHORT: string[] = [
   'code', 'game', 'note', 'tree', 'wind', 'rain', 'seed', 'book', 'desk', 'hand',
   'quick', 'smart', 'space', 'laser', 'orbit', 'light', 'spark', 'focus', 'happy', 'magic',
 ];
+
+export interface RainLevelConfig {
+  level: 1 | 2 | 3 | 4;
+  title: string;
+  shortTitle: string;
+  desc: string;
+  keyScopeLabel: string;
+  baseSpeed: number; // % arena height per second
+  spawnIntervalMs: number;
+  maxActive: number;
+  wordsId: string[];
+  wordsEn?: string[];
+}
+
+export const RAIN_LEVELS: RainLevelConfig[] = [
+  {
+    level: 1,
+    title: 'Level 1: Home Row Words (2–4 Huruf)',
+    shortTitle: 'Home Row',
+    desc: 'Kata 2–4 huruf khusus tombol baris beranda (A S D F J K L).',
+    keyScopeLabel: 'Baris Beranda (A–L)',
+    baseSpeed: 6.2,
+    spawnIntervalMs: 2200,
+    maxActive: 4,
+    wordsId: [
+      'ada', 'asa', 'jala', 'saja', 'kala', 'lala', 'asal', 'jasa',
+      'lada', 'dada', 'alas', 'kasa', 'saka', 'fasa', 'laka', 'jaka',
+      'daka', 'ala', 'las', 'jas', 'kas', 'sak', 'lak', 'fad',
+    ],
+  },
+  {
+    level: 2,
+    title: 'Level 2: Home + Top Row (3–5 Huruf)',
+    shortTitle: 'Home + Top Row',
+    desc: 'Kombinasi kata 3–5 huruf dari baris beranda dan baris atas (Q–P).',
+    keyScopeLabel: 'Beranda + Atas',
+    baseSpeed: 7.4,
+    spawnIntervalMs: 1950,
+    maxActive: 5,
+    wordsId: [
+      'fajar', 'jari', 'kota', 'pagi', 'rasa', 'roda', 'padi', 'kata',
+      'tulis', 'kopi', 'gula', 'roti', 'laut', 'kayu', 'hari', 'hati',
+      'udara', 'sore', 'tahu', 'satu', 'tiga', 'dua', 'segar', 'sehat',
+      'fokus', 'lagu', 'peta', 'rapi', 'kuat', 'pusat', 'gelas', 'surat',
+      'tepat', 'sejuk',
+    ],
+  },
+  {
+    level: 3,
+    title: 'Level 3: Semua Huruf — Mudah (3–5 Huruf)',
+    shortTitle: 'Semua Huruf · Mudah',
+    desc: 'Kosakata umum 3–5 huruf (pilihan Bahasa Indonesia atau Bahasa Inggris).',
+    keyScopeLabel: '26 Huruf A–Z',
+    baseSpeed: 8.4,
+    spawnIntervalMs: 1750,
+    maxActive: 5,
+    wordsId: [
+      'buku', 'nusa', 'bina', 'maju', 'alam', 'aman', 'bunga', 'bulan',
+      'senja', 'cerah', 'awan', 'hujan', 'ombak', 'benih', 'subur', 'damai',
+      'karya', 'indah', 'cepat', 'malam', 'fajar', 'suara', 'pintu', 'meja',
+      'kursi', 'buah', 'apel', 'melon', 'nanas', 'jamu', 'kota', 'desa',
+      'jari', 'taman', 'sinar',
+    ],
+    wordsEn: [
+      'rain', 'home', 'row', 'play', 'cloud', 'drop', 'lake', 'blue',
+      'fast', 'jump', 'word', 'star', 'moon', 'glow', 'type', 'code',
+      'game', 'tree', 'wind', 'seed', 'book', 'hand', 'focus', 'light',
+      'spark', 'cat', 'fun', 'top', 'pen', 'sky',
+    ],
+  },
+  {
+    level: 4,
+    title: 'Level 4: Semua Huruf — Cepat & Panjang (5–8 Huruf)',
+    shortTitle: 'Cepat & Panjang',
+    desc: 'Kata 5–8 huruf dengan kecepatan jatuh dan intensitas hujan progresif.',
+    keyScopeLabel: 'Mahir · 5–8 Huruf',
+    baseSpeed: 9.2,
+    spawnIntervalMs: 1550,
+    maxActive: 6,
+    wordsId: [
+      'bintang', 'semangat', 'mentari', 'sahabat', 'pelangi', 'kualitas',
+      'prestasi', 'komputer', 'mengetik', 'harmoni', 'bahagia', 'nyaman',
+      'teratur', 'mandiri', 'berkarya', 'cahaya', 'gerakan', 'refleks',
+      'akurasi', 'tangkas', 'cekatan', 'disiplin', 'pelajar', 'ilmuwan',
+      'pustaka', 'jendela', 'tulisan', 'cerita', 'angkasa', 'samudra',
+      'gemilang', 'terbang',
+    ],
+    wordsEn: [
+      'keyboard', 'practice', 'accuracy', 'velocity', 'rainfall', 'droplet',
+      'mountain', 'sunshine', 'learning', 'progress', 'festival', 'champion',
+      'notebook', 'internet', 'computer', 'treasure', 'spectrum', 'creative',
+      'dynamic', 'horizon',
+    ],
+  },
+];

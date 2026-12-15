@@ -37,6 +37,7 @@ import {
   KEY_ROW_LEVEL_PRESETS,
   GAME_WORDS_ID_SHORT,
   GAME_WORDS_EN_SHORT,
+  RAIN_LEVELS,
 } from '../core/constants/games';
 import {
   getGameBestScore,
@@ -1732,6 +1733,50 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(getGameBestScore('pattern-parrot')).toBe(420);
       expect(getGameBestScore('word-bubbles')).toBe(510);
       expect(getGameBestScore('space-typer')).toBe(640);
+      resetGameScores();
+    });
+
+    it('Rain memiliki 4 level kurikulum bertahap dengan bank kata valid sesuai baris keyboard', () => {
+      expect(RAIN_LEVELS).toHaveLength(4);
+
+      // Level 1: Home Row murni {a, s, d, f, j, k, l}, 2-4 huruf
+      const l1 = RAIN_LEVELS[0]!;
+      expect(l1.wordsId.length).toBeGreaterThanOrEqual(15);
+      for (const w of l1.wordsId) {
+        expect(w.length).toBeGreaterThanOrEqual(2);
+        expect(w.length).toBeLessThanOrEqual(4);
+        expect(/^[asdfjkl]+$/.test(w)).toBe(true);
+      }
+
+      // Level 2: Home + Top Row murni, 3-5 huruf
+      const l2 = RAIN_LEVELS[1]!;
+      for (const w of l2.wordsId) {
+        expect(w.length).toBeGreaterThanOrEqual(3);
+        expect(w.length).toBeLessThanOrEqual(5);
+        expect(/^[asdfghjklqwertyuiop]+$/.test(w)).toBe(true);
+      }
+
+      // Level 3: Semua Huruf Mudah, 3-5 huruf (ID & EN)
+      const l3 = RAIN_LEVELS[2]!;
+      expect(l3.wordsEn?.length).toBeGreaterThanOrEqual(15);
+      for (const w of [...l3.wordsId, ...(l3.wordsEn ?? [])]) {
+        expect(w.length).toBeGreaterThanOrEqual(3);
+        expect(w.length).toBeLessThanOrEqual(5);
+        expect(/^[a-z]+$/.test(w)).toBe(true);
+      }
+
+      // Level 4: Cepat & Panjang, 5-8 huruf (ID & EN)
+      const l4 = RAIN_LEVELS[3]!;
+      expect(l4.wordsEn?.length).toBeGreaterThanOrEqual(10);
+      for (const w of [...l4.wordsId, ...(l4.wordsEn ?? [])]) {
+        expect(w.length).toBeGreaterThanOrEqual(5);
+        expect(w.length).toBeLessThanOrEqual(8);
+        expect(/^[a-z]+$/.test(w)).toBe(true);
+      }
+
+      resetGameScores();
+      saveGameScore('rain', 180, { wpm: 35, accuracy: 96, level: 2 });
+      expect(getGameBestScore('rain')).toBe(180);
       resetGameScores();
     });
   });
