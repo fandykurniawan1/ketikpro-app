@@ -1,38 +1,28 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CheckCircle2,
   Star,
-  BookOpen,
   Sliders,
   Sparkles,
   Trophy,
   ChevronDown,
   ChevronUp,
-  Gamepad2,
   ArrowRight,
   Flame,
   Zap,
-  Target,
   Play,
-  RotateCcw,
   Compass,
   Hand,
 } from 'lucide-react';
 import {
   curriculum,
   defaultPassCriteria,
-  fingerMap,
 } from '@/core/constants/curriculum';
 import {
   CURRICULUM_FILTER_OPTIONS,
   computeTotalEarnedStars,
-  extractFocusKeyTokens,
   filterCurriculumLevels,
   findNextIncompleteLesson,
-  getLessonFingerBadges,
-  getLessonStatus,
-  getLessonVisualCategory,
   getMotivationalCopy,
   type CurriculumFilterId,
 } from '@/core/engine/curriculumViewHelpers';
@@ -44,6 +34,7 @@ import {
 } from '@/core/storage/gamificationStorage';
 import { LevelOneGuide } from '@/components/keyboard/LevelOneGuide';
 import { LearnThreeBackground } from '@/components/curriculum/LearnThreeBackground';
+import { WindingLevelMap } from '@/components/curriculum/WindingLevelMap';
 
 const KetikCatMascot: React.FC = () => (
   <div
@@ -83,9 +74,18 @@ export const CurriculumPage: React.FC = () => {
   const { triggerBubblePopSound } = useSound();
   const [showLevelOneGuide, setShowLevelOneGuide] = useState(false);
   const [activeFilter, setActiveFilter] = useState<CurriculumFilterId>('all');
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [gamification, setGamification] = useState<GamificationState>(() =>
     loadGamificationState()
   );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedLessonId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Refs for Three.js hover reactivity without re-mounting canvas
   const hoveredKeysRef = useRef<string[]>([]);
@@ -160,7 +160,10 @@ export const CurriculumPage: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-8rem)] overflow-x-hidden">
+    <div
+      className="relative min-h-[calc(100vh-8rem)] overflow-x-hidden"
+      onClick={() => setSelectedLessonId(null)}
+    >
       {/* Subtle 60 FPS Three.js Floating Keycaps & Confetti Backdrop */}
       <LearnThreeBackground
         hoveredKeysRef={hoveredKeysRef}
@@ -378,241 +381,26 @@ export const CurriculumPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Interactive Skill Path Levels & Tactile Toy-like Cards */}
-        <div className="space-y-8">
+        {/* Candy-Crush-Style Winding Level Map Zones */}
+        <div className="space-y-8" data-testid="winding-adventure-map">
           {filteredLevels.map((lv) => {
             const levelCriteria = criteria[lv.level] ?? defaultPassCriteria[lv.level]!;
-            const doneInLevel = lv.lessons.filter((l) => passed.has(l.id)).length;
-
             return (
-              <section key={lv.level} className="space-y-4">
-                {/* Level Header Strip */}
-                <div className="rounded-2xl border-2 border-b-4 border-border/80 bg-card/85 backdrop-blur-md px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs">
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-xl bg-primary text-primary-foreground px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
-                        Level {lv.level}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground">
-                        <Target className="h-3.5 w-3.5 text-emerald-500" />
-                        <span>
-                          Target Lulus: Akurasi ≥ {levelCriteria.minAccuracy}%
-                          {levelCriteria.minWpm > 0 ? ` · Kecepatan ≥ ${levelCriteria.minWpm} WPM` : ''}
-                        </span>
-                      </span>
-                    </div>
-                    <h2 className="text-lg sm:text-xl font-extrabold text-foreground">
-                      {lv.title}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">{lv.desc}</p>
-                  </div>
-
-                  <div className="inline-flex items-center gap-2 rounded-xl border-2 border-emerald-300/70 dark:border-emerald-500/35 bg-emerald-50/90 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 shrink-0 self-start sm:self-center">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                    <span>
-                      {doneInLevel}/{lv.lessons.length} Tuntas
-                    </span>
-                  </div>
-                </div>
-
-                {/* Tactile Playful Cards Grid (full-width responsive without truncation) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                  {lv.lessons.map((lesson) => {
-                    const globalIdx = lessonIndexMap.get(lesson.id) ?? 0;
-                    const lessonNum = String(globalIdx + 1).padStart(2, '0');
-                    const status = getLessonStatus(
-                      lesson.id,
-                      passed,
-                      attemptedSet,
-                      nextLesson?.id ?? null
-                    );
-                    const rawStars = getBestStars(lesson.id);
-                    const earnedLessonStars =
-                      status === 'completed' ? Math.min(3, Math.max(1, rawStars)) : 0;
-                    const fingerBadges = getLessonFingerBadges(lesson, 2);
-                    const focusTokens = extractFocusKeyTokens(lesson);
-                    const category = getLessonVisualCategory(lesson);
-
-                    const cardPaletteClass =
-                      status === 'completed'
-                        ? 'bg-gradient-to-br from-emerald-50/95 via-teal-50/85 to-lime-50/90 dark:from-emerald-950/75 dark:to-teal-950/70 border-emerald-400 border-b-emerald-500 shadow-emerald-500/10'
-                        : category === 'game'
-                          ? 'bg-gradient-to-br from-fuchsia-50/95 via-purple-50/85 to-pink-50/90 dark:from-fuchsia-950/65 dark:to-purple-950/60 border-purple-300 border-b-purple-400 dark:border-purple-500/60 dark:border-b-purple-600'
-                          : category === 'practice'
-                            ? 'bg-gradient-to-br from-amber-50/95 via-orange-50/85 to-yellow-50/90 dark:from-amber-950/60 dark:to-orange-950/55 border-amber-300 border-b-amber-400 dark:border-amber-500/60 dark:border-b-amber-600'
-                            : 'bg-gradient-to-br from-sky-50/95 via-cyan-50/85 to-emerald-50/90 dark:from-sky-950/65 dark:to-cyan-950/60 border-sky-300 border-b-sky-400 dark:border-sky-500/60 dark:border-b-sky-600';
-
-                    const categoryBadge =
-                      category === 'game' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-600 to-pink-500 px-2.5 py-0.5 text-[10px] font-black text-white shadow-xs tracking-wide">
-                          <Gamepad2 className="h-3 w-3" />
-                          <span>GAME</span>
-                        </span>
-                      ) : category === 'practice' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 border border-amber-400/60 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-200">
-                          <Zap className="h-3 w-3 text-amber-600 dark:text-amber-300" />
-                          <span>Latihan</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-400/20 border border-sky-400/50 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-800 dark:text-sky-200">
-                          <BookOpen className="h-3 w-3 text-sky-600 dark:text-sky-300" />
-                          <span>Materi</span>
-                        </span>
-                      );
-
-                    const ctaPaletteClass =
-                      status === 'completed'
-                        ? 'bg-emerald-500 text-white border-b-[3px] border-emerald-700 hover:bg-emerald-400'
-                        : category === 'game'
-                          ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white border-b-[3px] border-purple-800 hover:brightness-110'
-                          : category === 'practice'
-                            ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-b-[3px] border-orange-700 hover:brightness-105'
-                            : 'bg-gradient-to-r from-sky-500 to-teal-500 text-white border-b-[3px] border-sky-700 hover:brightness-105';
-
-                    return (
-                      <Link
-                        key={lesson.id}
-                        to={`/latihan/${lesson.id}`}
-                        data-testid={`lesson-card-${lesson.id}`}
-                        onClick={playPopSfx}
-                        onMouseEnter={() => handleCardHover(focusTokens)}
-                        onMouseLeave={handleCardLeave}
-                        className={`group relative flex flex-col justify-between rounded-3xl border-2 border-b-[5px] backdrop-blur-md p-4 transition-all duration-200 hover:-translate-y-2 hover:scale-[1.015] hover:shadow-xl active:translate-y-0.5 active:border-b-2 ${cardPaletteClass} ${
-                          status === 'in_progress'
-                            ? 'ring-2 ring-orange-400 ring-offset-2 ring-offset-background shadow-md'
-                            : 'shadow-sm'
-                        }`}
-                      >
-                        <div className="space-y-2.5">
-                          {/* Row 1: Module Number + Category Icon Pill + Status/Stars */}
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                              <span className="inline-flex h-7 min-w-8 items-center justify-center rounded-xl bg-white/90 dark:bg-slate-900/90 border border-border px-2 font-mono text-xs font-black text-foreground shadow-2xs">
-                                {lessonNum}
-                              </span>
-                              {categoryBadge}
-                            </div>
-
-                            {status === 'completed' ? (
-                              <div
-                                className="flex items-center gap-0.5 rounded-full bg-white/85 dark:bg-slate-900/80 border border-emerald-300 px-2 py-0.5 shadow-2xs"
-                                title={`Selesai · ${earnedLessonStars}/3 Bintang`}
-                                data-testid={`lesson-stars-${lesson.id}`}
-                              >
-                                {[1, 2, 3].map((s) => (
-                                  <Star
-                                    key={s}
-                                    className={`h-4 w-4 transition-transform duration-300 group-hover:scale-110 ${
-                                      s <= earnedLessonStars
-                                        ? 'fill-amber-400 text-amber-500 drop-shadow-[0_0_5px_rgba(251,191,36,0.7)]'
-                                        : 'text-slate-300 dark:text-slate-600'
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                            ) : status === 'in_progress' ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2.5 py-0.5 text-[10px] font-extrabold shadow-2xs whitespace-nowrap">
-                                <Sparkles className="h-3 w-3" />
-                                <span>Berikutnya</span>
-                              </span>
-                            ) : null}
-                          </div>
-
-                          {/* Row 2: Unclipped Full Finger Badges */}
-                          {fingerBadges.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1.5" data-testid={`lesson-finger-badges-${lesson.id}`}>
-                              {fingerBadges.map((fb) => (
-                                <span
-                                  key={fb.fingerIndex}
-                                  title={fb.fullLabel}
-                                  className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-white/90 dark:bg-slate-900/85 px-2.5 py-0.5 text-[11px] font-bold text-foreground shadow-2xs whitespace-nowrap"
-                                >
-                                  <Hand
-                                    className="h-3 w-3 shrink-0"
-                                    style={{ color: fb.cssVar }}
-                                  />
-                                  <span>{fb.shortLabel}</span>
-                                </span>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Row 3: Lesson Title */}
-                          <h3 className="text-sm sm:text-[15px] font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2 min-h-[2.4rem]">
-                            {lesson.title}
-                          </h3>
-
-                          {/* Row 4: Focus Keycaps */}
-                          <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
-                            {focusTokens.slice(0, 6).map((tok) => {
-                              const lookup = tok === 'spasi' ? ' ' : tok;
-                              const fIdx = fingerMap[lookup];
-                              return (
-                                <span
-                                  key={tok}
-                                  className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border-2 border-b-[3px] px-1.5 font-mono text-xs font-black uppercase text-foreground bg-white/95 dark:bg-slate-900/90 shadow-2xs"
-                                  style={
-                                    typeof fIdx === 'number'
-                                      ? {
-                                          borderColor: `var(--finger-${fIdx})`,
-                                          backgroundColor: `color-mix(in oklab, var(--finger-${fIdx}) 18%, var(--card))`,
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  {tok}
-                                </span>
-                              );
-                            })}
-                            {focusTokens.length > 6 && (
-                              <span className="text-[11px] font-extrabold text-muted-foreground px-1">
-                                +{focusTokens.length - 6}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Bottom Footer: Target Criteria + 3D Game CTA Button */}
-                        <div className="mt-4 pt-2.5 border-t border-black/10 dark:border-white/10 flex items-center justify-between gap-2">
-                          <div className="text-[11px] font-bold text-muted-foreground leading-tight">
-                            {status === 'completed' ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-extrabold">
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                <span>Selesai!</span>
-                              </span>
-                            ) : (
-                              <>
-                                <div>Akurasi ≥{levelCriteria.minAccuracy}%</div>
-                                <div>
-                                  {levelCriteria.minWpm > 0
-                                    ? `≥${levelCriteria.minWpm} WPM`
-                                    : 'Fokus Akurasi'}
-                                </div>
-                              </>
-                            )}
-                          </div>
-
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold shadow-xs transition-all group-hover:scale-105 active:translate-y-0.5 active:border-b-0 ${ctaPaletteClass}`}
-                          >
-                            {status === 'completed' ? (
-                              <>
-                                <RotateCcw className="h-3.5 w-3.5" />
-                                <span>Ulangi</span>
-                              </>
-                            ) : (
-                              <>
-                                <span>Mulai</span>
-                                <ArrowRight className="h-3.5 w-3.5" />
-                              </>
-                            )}
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
+              <WindingLevelMap
+                key={lv.level}
+                level={lv}
+                levelCriteria={levelCriteria}
+                lessonIndexMap={lessonIndexMap}
+                passedSet={passed}
+                attemptedSet={attemptedSet}
+                nextLessonId={nextLesson?.id ?? null}
+                getBestStars={getBestStars}
+                selectedLessonId={selectedLessonId}
+                onSelectLesson={setSelectedLessonId}
+                onHoverKeys={handleCardHover}
+                onLeaveKeys={handleCardLeave}
+                onNodeClickSfx={playPopSfx}
+              />
             );
           })}
         </div>

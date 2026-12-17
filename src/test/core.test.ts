@@ -101,6 +101,8 @@ import {
   getMotivationalCopy,
   findNextIncompleteLesson,
   computeTotalEarnedStars,
+  getLevelZoneTheme,
+  computeWindingMapLayout,
 } from '../core/engine/curriculumViewHelpers';
 import { BADGE_DEFINITIONS } from '../core/constants/badges';
 import {
@@ -2269,6 +2271,28 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       ]);
       expect(starTotals.maxStars).toBe(all.length * 3);
       expect(starTotals.earnedStars).toBeGreaterThanOrEqual(2);
+    });
+
+    it('getLevelZoneTheme dan computeWindingMapLayout menghasilkan tema zona Level 1-4 dan kurva S berkelok valid tanpa overflow', () => {
+      expect(getLevelZoneTheme(1).zoneId).toBe('meadow');
+      expect(getLevelZoneTheme(2).zoneId).toBe('sky');
+      expect(getLevelZoneTheme(3).zoneId).toBe('beach');
+      expect(getLevelZoneTheme(4).zoneId).toBe('space');
+
+      const layout = computeWindingMapLayout(23);
+      expect(layout.nodes).toHaveLength(23);
+      expect(layout.fullPathD).toContain('M ');
+      expect(layout.fullPathD).toContain('C ');
+      expect(layout.fullPathD).not.toContain('NaN');
+      expect(layout.buildCompletedPathD(7)).toContain('C ');
+      expect(layout.buildCompletedPathD(0)).toBe('');
+
+      for (const n of layout.nodes) {
+        expect(n.xPct).toBeGreaterThanOrEqual(20);
+        expect(n.xPct).toBeLessThanOrEqual(80);
+        expect(n.yPx).toBeGreaterThan(0);
+        expect(n.yPx).toBeLessThan(layout.totalHeightPx);
+      }
     });
   });
 

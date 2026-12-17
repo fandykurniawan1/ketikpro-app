@@ -212,3 +212,217 @@ export function computeTotalEarnedStars(
     maxStars: lessons.length * 3,
   };
 }
+
+export interface LevelZoneTheme {
+  zoneId: string;
+  zoneTitle: string;
+  zoneSubtitle: string;
+  zoneEmoji: string;
+  containerClass: string;
+  headerBadgeClass: string;
+  roadBorderHex: string;
+  roadFillHex: string;
+  roadDashHex: string;
+  completedStrokeHex: string;
+  accentTextClass: string;
+}
+
+const ZONE_THEMES: Record<number, LevelZoneTheme> = {
+  1: {
+    zoneId: 'meadow',
+    zoneTitle: 'Zona Taman Hijau',
+    zoneSubtitle: 'Padang Rumput Home Row',
+    zoneEmoji: '🌿',
+    containerClass:
+      'from-emerald-100/85 via-lime-50/85 to-teal-100/85 dark:from-emerald-950/65 dark:via-teal-950/55 dark:to-emerald-900/60 border-emerald-300/90 dark:border-emerald-500/40',
+    headerBadgeClass: 'bg-emerald-600 text-white',
+    roadBorderHex: '#86efac',
+    roadFillHex: '#f0fdf4',
+    roadDashHex: '#34d399',
+    completedStrokeHex: '#10b981',
+    accentTextClass: 'text-emerald-700 dark:text-emerald-300',
+  },
+  2: {
+    zoneId: 'sky',
+    zoneTitle: 'Zona Langit Awan',
+    zoneSubtitle: 'Petualangan Awan Top Row',
+    zoneEmoji: '☁️',
+    containerClass:
+      'from-sky-100/85 via-cyan-50/85 to-blue-100/85 dark:from-sky-950/65 dark:via-cyan-950/55 dark:to-blue-950/60 border-sky-300/90 dark:border-sky-500/40',
+    headerBadgeClass: 'bg-sky-600 text-white',
+    roadBorderHex: '#7dd3fc',
+    roadFillHex: '#f0f9ff',
+    roadDashHex: '#38bdf8',
+    completedStrokeHex: '#0284c7',
+    accentTextClass: 'text-sky-700 dark:text-sky-300',
+  },
+  3: {
+    zoneId: 'beach',
+    zoneTitle: 'Zona Pantai Oranye',
+    zoneSubtitle: 'Pesisir Pasir Bottom Row',
+    zoneEmoji: '🏖️',
+    containerClass:
+      'from-orange-100/85 via-amber-50/85 to-rose-100/80 dark:from-orange-950/65 dark:via-amber-950/50 dark:to-rose-950/55 border-orange-300/90 dark:border-orange-500/40',
+    headerBadgeClass: 'bg-orange-500 text-white',
+    roadBorderHex: '#fdba74',
+    roadFillHex: '#fff7ed',
+    roadDashHex: '#fb923c',
+    completedStrokeHex: '#ea580c',
+    accentTextClass: 'text-orange-700 dark:text-orange-300',
+  },
+  4: {
+    zoneId: 'space',
+    zoneTitle: 'Zona Angkasa Berbintang',
+    zoneSubtitle: 'Galaksi Kombinasi Huruf',
+    zoneEmoji: '🚀',
+    containerClass:
+      'from-violet-100/85 via-purple-50/85 to-indigo-100/85 dark:from-violet-950/70 dark:via-purple-950/60 dark:to-indigo-950/65 border-violet-300/90 dark:border-violet-500/40',
+    headerBadgeClass: 'bg-violet-600 text-white',
+    roadBorderHex: '#c4b5fd',
+    roadFillHex: '#f5f3ff',
+    roadDashHex: '#a78bfa',
+    completedStrokeHex: '#7c3aed',
+    accentTextClass: 'text-violet-700 dark:text-violet-300',
+  },
+};
+
+export function getLevelZoneTheme(levelNum: number): LevelZoneTheme {
+  if (ZONE_THEMES[levelNum]) return ZONE_THEMES[levelNum]!;
+  return {
+    zoneId: 'master',
+    zoneTitle: `Zona Petualangan Level ${levelNum}`,
+    zoneSubtitle: 'Tantangan Lanjutan 10 Jari',
+    zoneEmoji: '🏆',
+    containerClass:
+      'from-amber-100/85 via-rose-50/85 to-fuchsia-100/80 dark:from-amber-950/60 dark:via-rose-950/50 dark:to-fuchsia-950/55 border-amber-300/90 dark:border-amber-500/40',
+    headerBadgeClass: 'bg-amber-600 text-white',
+    roadBorderHex: '#fcd34d',
+    roadFillHex: '#fffbeb',
+    roadDashHex: '#f59e0b',
+    completedStrokeHex: '#d97706',
+    accentTextClass: 'text-amber-700 dark:text-amber-300',
+  };
+}
+
+export interface WindingNodeCoord {
+  index: number;
+  xPct: number; // 0..100 horizontal percentage
+  xView: number; // 0..viewWidth in SVG coordinate space
+  yPx: number;
+}
+
+export interface WindingMapLayout {
+  viewWidth: number;
+  totalHeightPx: number;
+  nodes: WindingNodeCoord[];
+  fullPathD: string;
+  entryPathD: string;
+  exitPathD: string;
+  buildCompletedPathD: (upToIndex: number) => string;
+}
+
+/**
+ * Menghitung posisi node pada kurva S berkelok arah ATAS KE BAWAH ala Candy Crush Saga
+ * serta menghasilkan path SVG Cubic Bezier (C1-smooth) termasuk jembatan penghubung antar-zona.
+ */
+export function computeWindingMapLayout(
+  count: number,
+  options?: {
+    viewWidth?: number;
+    rowGapPx?: number;
+    topPadPx?: number;
+    bottomPadPx?: number;
+    phaseOffset?: number;
+    prevZoneLastXPct?: number | null;
+    nextZoneFirstXPct?: number | null;
+  }
+): WindingMapLayout {
+  const viewWidth = options?.viewWidth ?? 1000;
+  const rowGapPx = options?.rowGapPx ?? 108;
+  const topPadPx = options?.topPadPx ?? 88;
+  const bottomPadPx = options?.bottomPadPx ?? 96;
+  const phaseOffset = options?.phaseOffset ?? 0;
+
+  if (count <= 0) {
+    return {
+      viewWidth,
+      totalHeightPx: topPadPx + bottomPadPx,
+      nodes: [],
+      fullPathD: '',
+      entryPathD: '',
+      exitPathD: '',
+      buildCompletedPathD: () => '',
+    };
+  }
+
+  const nodes: WindingNodeCoord[] = [];
+  for (let i = 0; i < count; i++) {
+    // Organic S-curve across [23% .. 77%] horizontal span following global phaseOffset
+    const wave = Math.sin((phaseOffset + i) * 1.12 - 0.55);
+    const xPct = 50 + 27 * wave;
+    const xView = (xPct / 100) * viewWidth;
+    const yPx = topPadPx + i * rowGapPx;
+    nodes.push({ index: i, xPct, xView, yPx });
+  }
+
+  const totalHeightPx = topPadPx + Math.max(0, count - 1) * rowGapPx + bottomPadPx;
+
+  const buildPathSlice = (endIdx: number): string => {
+    const clampedEnd = Math.min(nodes.length - 1, Math.max(0, endIdx));
+    if (nodes.length === 0) return '';
+    if (clampedEnd === 0) {
+      const p0 = nodes[0]!;
+      return `M ${p0.xView.toFixed(1)} ${p0.yPx.toFixed(1)}`;
+    }
+    const parts: string[] = [`M ${nodes[0]!.xView.toFixed(1)} ${nodes[0]!.yPx.toFixed(1)}`];
+    for (let i = 0; i < clampedEnd; i++) {
+      const pPrev = nodes[Math.max(0, i - 1)]!;
+      const p0 = nodes[i]!;
+      const p1 = nodes[i + 1]!;
+      const pNext = nodes[Math.min(nodes.length - 1, i + 2)]!;
+
+      const cp1x = p0.xView + (p1.xView - pPrev.xView) / 6;
+      const cp1y = p0.yPx + (p1.yPx - pPrev.yPx) / 6;
+      const cp2x = p1.xView - (pNext.xView - p0.xView) / 6;
+      const cp2y = p1.yPx - (pNext.yPx - p0.yPx) / 6;
+
+      parts.push(
+        `C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p1.xView.toFixed(1)} ${p1.yPx.toFixed(1)}`
+      );
+    }
+    return parts.join(' ');
+  };
+
+  // C1-continuous inter-zone entry bridge (from y=0 boundary down to nodes[0])
+  let entryPathD = '';
+  if (typeof options?.prevZoneLastXPct === 'number' && nodes.length > 0) {
+    const prevX = (options.prevZoneLastXPct / 100) * viewWidth;
+    const first = nodes[0]!;
+    const midX = (prevX + first.xView) * 0.5;
+    const tanX = (first.xView - prevX) * 0.28;
+    const tanY = 34;
+    entryPathD = `M ${midX.toFixed(1)} 0 C ${(midX + tanX).toFixed(1)} ${tanY}, ${first.xView.toFixed(1)} ${Math.max(12, first.yPx - 44).toFixed(1)}, ${first.xView.toFixed(1)} ${first.yPx.toFixed(1)}`;
+  }
+
+  // C1-continuous inter-zone exit bridge (from nodes[last] down to y=totalHeightPx boundary)
+  let exitPathD = '';
+  if (typeof options?.nextZoneFirstXPct === 'number' && nodes.length > 0) {
+    const nextX = (options.nextZoneFirstXPct / 100) * viewWidth;
+    const last = nodes[nodes.length - 1]!;
+    const midX = (last.xView + nextX) * 0.5;
+    const tanX = (nextX - last.xView) * 0.28;
+    const tanY = 34;
+    exitPathD = `M ${last.xView.toFixed(1)} ${last.yPx.toFixed(1)} C ${last.xView.toFixed(1)} ${(last.yPx + 44).toFixed(1)}, ${(midX - tanX).toFixed(1)} ${(totalHeightPx - tanY).toFixed(1)}, ${midX.toFixed(1)} ${totalHeightPx.toFixed(1)}`;
+  }
+
+  return {
+    viewWidth,
+    totalHeightPx,
+    nodes,
+    fullPathD: buildPathSlice(count - 1),
+    entryPathD,
+    exitPathD,
+    buildCompletedPathD: (upToIndex: number) =>
+      upToIndex > 0 ? buildPathSlice(upToIndex) : '',
+  };
+}
