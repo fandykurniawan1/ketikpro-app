@@ -18,6 +18,7 @@ export const CURRICULUM_FILTER_OPTIONS: Array<{
 ];
 
 export type LessonProgressStatus = 'completed' | 'in_progress' | 'ready';
+export type LessonVisualCategory = 'intro' | 'practice' | 'game';
 
 export interface FingerBadgeInfo {
   fingerIndex: number;
@@ -27,20 +28,73 @@ export interface FingerBadgeInfo {
 }
 
 const FINGER_SHORT_NAMES = [
-  'Kelingking Ki',
-  'Manis Ki',
-  'Tengah Ki',
-  'Telunjuk Ki',
+  'Kelingking Kiri',
+  'Manis Kiri',
+  'Tengah Kiri',
+  'Telunjuk Kiri',
   'Ibu Jari',
-  'Telunjuk Ka',
-  'Tengah Ka',
-  'Manis Ka',
-  'Kelingking Ka',
+  'Telunjuk Kanan',
+  'Tengah Kanan',
+  'Manis Kanan',
+  'Kelingking Kanan',
 ];
 
 export function isPlayModule(lesson: Lesson): boolean {
   const lower = lesson.title.toLowerCase();
   return lesson.id === '1-8' || lower.includes('play') || lower.includes('game');
+}
+
+export function getLessonVisualCategory(lesson: Lesson): LessonVisualCategory {
+  if (isPlayModule(lesson)) return 'game';
+  const lower = lesson.title.toLowerCase();
+  if (
+    lower.includes('review') ||
+    lower.includes('practice') ||
+    lower.includes('travel') ||
+    lower.includes('break') ||
+    lower.includes('hand') ||
+    lower.includes('ulasan') ||
+    lower.includes('uji') ||
+    lower.includes('dynamic')
+  ) {
+    return 'practice';
+  }
+  return 'intro';
+}
+
+export function getMotivationalCopy(
+  completedCount: number,
+  totalCount: number,
+  streakDays: number
+): { headline: string; subline: string } {
+  if (totalCount > 0 && completedCount >= totalCount) {
+    return {
+      headline: 'Luar biasa! Kamu Juara 10 Jari!',
+      subline: 'Semua modul sudah tuntas. Terus asah kecepatanmu di Menu Game & Tes!',
+    };
+  }
+  if (completedCount === 0) {
+    return {
+      headline: 'Halo! Yuk mulai petualangan jarimu hari ini!',
+      subline: 'Pilih modul pertamamu dan kumpulkan bintang emas sebanyak-banyaknya!',
+    };
+  }
+  if (streakDays >= 3) {
+    return {
+      headline: `Keren banget! Streak ${streakDays} hari menyala!`,
+      subline: 'Semangat, jari kamu makin lincah — yuk selesaikan 1 modul lagi!',
+    };
+  }
+  if (completedCount >= 10) {
+    return {
+      headline: 'Semangat, jari kamu makin jago!',
+      subline: 'Sudah banyak modul selesai! Kejar modul Game berikutnya ya!',
+    };
+  }
+  return {
+    headline: 'Hebat! Yuk selesaikan 1 modul lagi hari ini!',
+    subline: 'Pelan-pelan yang penting akurat, bintang emas menunggumu!',
+  };
 }
 
 export function filterCurriculumLevels(

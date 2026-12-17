@@ -79,6 +79,8 @@ import {
   extractFocusKeyTokens,
   getLessonFingerBadges,
   getLessonStatus,
+  getLessonVisualCategory,
+  getMotivationalCopy,
   findNextIncompleteLesson,
   computeTotalEarnedStars,
 } from '../core/engine/curriculumViewHelpers';
@@ -2152,6 +2154,27 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(badges.length).toBe(4);
       expect(badges.map((b) => b.fingerIndex)).toEqual([3, 5, 6, 2]);
       expect(badges[0]!.cssVar).toBe('var(--finger-3)');
+      expect(badges.map((b) => b.shortLabel)).toEqual([
+        'Telunjuk Kiri',
+        'Telunjuk Kanan',
+        'Tengah Kanan',
+        'Tengah Kiri',
+      ]);
+    });
+
+    it('getLessonVisualCategory dan getMotivationalCopy membedakan kategori modul dan pesan penyemangat', () => {
+      const introLesson = curriculum[0]!.lessons.find((l) => l.id === '1-2')!;
+      const reviewLesson = curriculum[0]!.lessons.find((l) => l.id === '1-4')!;
+      const gameLesson = curriculum[0]!.lessons.find((l) => l.id === '1-8')!;
+
+      expect(getLessonVisualCategory(introLesson)).toBe('intro');
+      expect(getLessonVisualCategory(reviewLesson)).toBe('practice');
+      expect(getLessonVisualCategory(gameLesson)).toBe('game');
+
+      expect(getMotivationalCopy(0, 100, 0).headline).toContain('petualangan');
+      expect(getMotivationalCopy(3, 100, 1).headline).toContain('1 modul lagi');
+      expect(getMotivationalCopy(5, 100, 5).headline).toContain('Streak 5 hari');
+      expect(getMotivationalCopy(100, 100, 2).headline).toContain('Juara');
     });
 
     it('Menghitung status modul, modul Lanjutkan Latihan, dan total bintang 1-3', () => {

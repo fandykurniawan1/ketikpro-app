@@ -29,16 +29,16 @@ const KEYCAP_SPECS: Array<{
   pos: [number, number, number];
   scale: number;
 }> = [
-  { label: 'F', bgHex: '#fff7ed', borderHex: '#fb923c', textHex: '#c2410c', emissiveHex: 0xf97316, pos: [-7.4, 3.3, -3.2], scale: 1.05 },
-  { label: 'J', bgHex: '#eff6ff', borderHex: '#60a5fa', textHex: '#1d4ed8', emissiveHex: 0x3b82f6, pos: [7.6, 3.1, -3.0], scale: 1.05 },
-  { label: 'D', bgHex: '#f0fdf4', borderHex: '#4ade80', textHex: '#15803d', emissiveHex: 0x22c55e, pos: [-8.6, -0.4, -4.4], scale: 0.92 },
-  { label: 'K', bgHex: '#faf5ff', borderHex: '#c084fc', textHex: '#7e22ce', emissiveHex: 0xa855f7, pos: [8.4, -0.6, -4.2], scale: 0.92 },
-  { label: 'A', bgHex: '#fef2f2', borderHex: '#f87171', textHex: '#b91c1c', emissiveHex: 0xef4444, pos: [-6.4, -3.6, -2.8], scale: 0.95 },
-  { label: ';', bgHex: '#fdf2f8', borderHex: '#f472b6', textHex: '#be185d', emissiveHex: 0xec4899, pos: [6.7, -3.4, -2.6], scale: 0.95 },
-  { label: 'S', bgHex: '#fffbeb', borderHex: '#fbbf24', textHex: '#b45309', emissiveHex: 0xf59e0b, pos: [-3.2, 4.3, -5.5], scale: 0.85 },
-  { label: 'L', bgHex: '#fdf4ff', borderHex: '#e879f9', textHex: '#a21caf', emissiveHex: 0xd946ef, pos: [3.4, 4.2, -5.6], scale: 0.85 },
-  { label: 'R', bgHex: '#ecfeff', borderHex: '#22d3ee', textHex: '#0e7490', emissiveHex: 0x06b6d4, pos: [-3.6, -4.2, -5.2], scale: 0.82 },
-  { label: 'U', bgHex: '#fff7ed', borderHex: '#fdba74', textHex: '#ea580c', emissiveHex: 0xf97316, pos: [3.5, -4.1, -5.4], scale: 0.82 },
+  { label: 'F', bgHex: '#ffedd5', borderHex: '#fb923c', textHex: '#c2410c', emissiveHex: 0xf97316, pos: [-7.4, 3.3, -3.2], scale: 1.08 },
+  { label: 'J', bgHex: '#dbeafe', borderHex: '#38bdf8', textHex: '#0369a1', emissiveHex: 0x0ea5e9, pos: [7.6, 3.1, -3.0], scale: 1.08 },
+  { label: 'D', bgHex: '#dcfce7', borderHex: '#34d399', textHex: '#047857', emissiveHex: 0x10b981, pos: [-8.6, -0.4, -4.4], scale: 0.96 },
+  { label: 'K', bgHex: '#f3e8ff', borderHex: '#c084fc', textHex: '#7e22ce', emissiveHex: 0xa855f7, pos: [8.4, -0.6, -4.2], scale: 0.96 },
+  { label: 'A', bgHex: '#ffe4e6', borderHex: '#fb7185', textHex: '#be123c', emissiveHex: 0xf43f5e, pos: [-6.4, -3.6, -2.8], scale: 0.98 },
+  { label: ';', bgHex: '#fce7f3', borderHex: '#f472b6', textHex: '#be185d', emissiveHex: 0xec4899, pos: [6.7, -3.4, -2.6], scale: 0.98 },
+  { label: 'S', bgHex: '#fef3c7', borderHex: '#fbbf24', textHex: '#b45309', emissiveHex: 0xf59e0b, pos: [-3.2, 4.3, -5.5], scale: 0.88 },
+  { label: 'L', bgHex: '#fae8ff', borderHex: '#e879f9', textHex: '#a21caf', emissiveHex: 0xd946ef, pos: [3.4, 4.2, -5.6], scale: 0.88 },
+  { label: 'R', bgHex: '#cffafe', borderHex: '#22d3ee', textHex: '#0e7490', emissiveHex: 0x06b6d4, pos: [-3.6, -4.2, -5.2], scale: 0.85 },
+  { label: 'U', bgHex: '#ffedd5', borderHex: '#fdba74', textHex: '#ea580c', emissiveHex: 0xf97316, pos: [3.5, -4.1, -5.4], scale: 0.85 },
 ];
 
 function createKeycapTexture(label: string, bgHex: string, borderHex: string, textHex: string): THREE.CanvasTexture {
@@ -277,6 +277,43 @@ export const LearnThreeBackground: React.FC<LearnThreeBackgroundProps> = ({
     const particles = new THREE.Points(pGeo, pMat);
     scene.add(particles);
 
+    // Distant rotating colorful mini confetti & star gems
+    const confettiGeo = new THREE.OctahedronGeometry(0.16, 0);
+    const confettiPalette = [0xfb923c, 0xfbbf24, 0x38bdf8, 0x34d399, 0xe879f9, 0xfb7185];
+    const confettiItems: Array<{
+      mesh: THREE.Mesh;
+      baseY: number;
+      phase: number;
+      speedY: number;
+      spinX: number;
+      spinY: number;
+    }> = [];
+    for (let i = 0; i < 24; i++) {
+      const cMat = new THREE.MeshStandardMaterial({
+        color: confettiPalette[i % confettiPalette.length]!,
+        emissive: confettiPalette[i % confettiPalette.length]!,
+        emissiveIntensity: 0.25,
+        roughness: 0.3,
+        transparent: true,
+        opacity: 0.72,
+      });
+      const cMesh = new THREE.Mesh(confettiGeo, cMat);
+      const bx = (Math.random() - 0.5) * 20;
+      const by = (Math.random() - 0.5) * 12;
+      const bz = -5 - Math.random() * 5.5;
+      cMesh.position.set(bx, by, bz);
+      cMesh.scale.set(1, 1.35, 0.45);
+      worldGroup.add(cMesh);
+      confettiItems.push({
+        mesh: cMesh,
+        baseY: by,
+        phase: i * 0.7,
+        speedY: 0.45 + (i % 4) * 0.14,
+        spinX: (i % 2 === 0 ? 1 : -1) * (0.6 + (i % 3) * 0.25),
+        spinY: (i % 3 === 0 ? 1 : -1) * (0.8 + (i % 2) * 0.3),
+      });
+    }
+
     // Cursor parallax state
     const targetPointer = { x: 0, y: 0 };
     const currentPointer = { x: 0, y: 0 };
@@ -352,6 +389,13 @@ export const LearnThreeBackground: React.FC<LearnThreeBackgroundProps> = ({
       // Soft drift for pastel particles
       particles.rotation.y = elapsed * 0.025 + currentPointer.x * 0.04;
       particles.position.y = Math.sin(elapsed * 0.4) * 0.25;
+
+      // Gentle tumbling confetti & mini stars in the distance
+      for (const conf of confettiItems) {
+        conf.mesh.position.y = conf.baseY + Math.sin(elapsed * conf.speedY + conf.phase) * 0.45;
+        conf.mesh.rotation.x += dt * conf.spinX;
+        conf.mesh.rotation.y += dt * conf.spinY;
+      }
 
       renderer.render(scene, camera);
     };

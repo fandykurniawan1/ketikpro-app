@@ -17,6 +17,7 @@ import {
   Play,
   RotateCcw,
   Compass,
+  Hand,
 } from 'lucide-react';
 import {
   curriculum,
@@ -31,10 +32,12 @@ import {
   findNextIncompleteLesson,
   getLessonFingerBadges,
   getLessonStatus,
-  isPlayModule,
+  getLessonVisualCategory,
+  getMotivationalCopy,
   type CurriculumFilterId,
 } from '@/core/engine/curriculumViewHelpers';
 import { useUserProgress } from '@/hooks/useUserProgress';
+import { useSound } from '@/hooks/useSound';
 import {
   loadGamificationState,
   type GamificationState,
@@ -42,8 +45,42 @@ import {
 import { LevelOneGuide } from '@/components/keyboard/LevelOneGuide';
 import { LearnThreeBackground } from '@/components/curriculum/LearnThreeBackground';
 
+const KetikCatMascot: React.FC = () => (
+  <div
+    className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-200 via-orange-200 to-rose-200 dark:from-amber-500/30 dark:to-orange-500/30 border-2 border-amber-300/80 shadow-sm"
+    aria-hidden="true"
+  >
+    <svg viewBox="0 0 64 64" className="h-13 w-13 drop-shadow-xs animate-[bounce_3s_ease-in-out_infinite]">
+      {/* Ears */}
+      <polygon points="14,26 18,9 29,20" fill="#fb923c" stroke="#c2410c" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points="50,26 46,9 35,20" fill="#fb923c" stroke="#c2410c" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points="17,23 20,14 26,20" fill="#fed7aa" />
+      <polygon points="47,23 44,14 38,20" fill="#fed7aa" />
+      {/* Head */}
+      <ellipse cx="32" cy="34" rx="20" ry="17" fill="#fdba74" stroke="#c2410c" strokeWidth="2" />
+      {/* Tabby forehead stripes */}
+      <path d="M29 19 L32 24 L35 19" fill="none" stroke="#ea580c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Happy eyes */}
+      <circle cx="24" cy="33" r="3.2" fill="#1e293b" />
+      <circle cx="40" cy="33" r="3.2" fill="#1e293b" />
+      <circle cx="23" cy="31.8" r="1.1" fill="#ffffff" />
+      <circle cx="39" cy="31.8" r="1.1" fill="#ffffff" />
+      {/* Rosy cheeks */}
+      <ellipse cx="18.5" cy="37.5" rx="3" ry="1.8" fill="#fb7185" opacity="0.65" />
+      <ellipse cx="45.5" cy="37.5" rx="3" ry="1.8" fill="#fb7185" opacity="0.65" />
+      {/* Nose & cheerful smile */}
+      <polygon points="30,36 34,36 32,39" fill="#f43f5e" />
+      <path d="M27 40.5 Q32 45 37 40.5" fill="none" stroke="#7c2d12" strokeWidth="2" strokeLinecap="round" />
+      {/* Cute mini paws */}
+      <ellipse cx="22" cy="51" rx="5" ry="3.5" fill="#fff7ed" stroke="#c2410c" strokeWidth="1.6" />
+      <ellipse cx="42" cy="51" rx="5" ry="3.5" fill="#fff7ed" stroke="#c2410c" strokeWidth="1.6" />
+    </svg>
+  </div>
+);
+
 export const CurriculumPage: React.FC = () => {
   const { results, passed, getBestStars, criteria } = useUserProgress();
+  const { triggerBubblePopSound } = useSound();
   const [showLevelOneGuide, setShowLevelOneGuide] = useState(false);
   const [activeFilter, setActiveFilter] = useState<CurriculumFilterId>('all');
   const [gamification, setGamification] = useState<GamificationState>(() =>
@@ -104,6 +141,11 @@ export const CurriculumPage: React.FC = () => {
     CURRICULUM_FILTER_OPTIONS.find((opt) => opt.id === activeFilter) ??
     CURRICULUM_FILTER_OPTIONS[0]!;
 
+  const motivation = useMemo(
+    () => getMotivationalCopy(completedCount, allLessons.length, gamification.streakDays),
+    [completedCount, allLessons.length, gamification.streakDays]
+  );
+
   const handleCardHover = (keys: string[]) => {
     hoveredKeysRef.current = keys;
     hoverPulseRef.current += 1;
@@ -113,31 +155,37 @@ export const CurriculumPage: React.FC = () => {
     hoveredKeysRef.current = [];
   };
 
+  const playPopSfx = () => {
+    triggerBubblePopSound(2);
+  };
+
   return (
-    <div className="relative min-h-[calc(100vh-8rem)]">
-      {/* Subtle 60 FPS Three.js Floating Keycaps & Particles Backdrop */}
+    <div className="relative min-h-[calc(100vh-8rem)] overflow-x-hidden">
+      {/* Subtle 60 FPS Three.js Floating Keycaps & Confetti Backdrop */}
       <LearnThreeBackground
         hoveredKeysRef={hoveredKeysRef}
         hoverPulseRef={hoverPulseRef}
       />
 
       <div className="relative z-10 space-y-7 animate-in fade-in duration-300">
-        {/* Compact Glassmorphism Hero Banner */}
+        {/* Cheerful Playful Hero Banner */}
         <section
-          className="rounded-3xl border border-primary/25 bg-gradient-to-br from-orange-500/12 via-amber-400/10 to-card/85 backdrop-blur-xl p-5 sm:p-7 shadow-lg space-y-5"
+          className="rounded-3xl border-2 border-b-[5px] border-orange-300/80 dark:border-orange-500/40 bg-gradient-to-br from-amber-50/95 via-orange-50/90 to-sky-50/90 dark:from-slate-900/90 dark:via-orange-950/35 dark:to-slate-900/90 backdrop-blur-xl p-5 sm:p-7 shadow-lg space-y-5"
           data-testid="learn-hero-banner"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-primary/15 border border-primary/30 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-primary">
-                <BookOpen className="h-3.5 w-3.5" />
-                <span>Kurikulum 10 Jari Bertahap</span>
+              <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/25 border border-amber-400/50 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-orange-700 dark:text-amber-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Petualangan Mengetik 10 Jari</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
                 Peta Belajar Mengetik 10 Jari
               </h1>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Ikuti jalur latihan interaktif dari tombol beranda <span className="font-mono font-bold text-foreground">F &amp; J</span>, <span className="font-mono font-bold text-foreground">D &amp; K</span>, hingga menguasai seluruh papan ketik tanpa melihat keyboard.
+                Taklukkan misi demi misi dari tombol dasar{' '}
+                <span className="font-mono font-bold text-primary">F &amp; J</span>,{' '}
+                <span className="font-mono font-bold text-primary">D &amp; K</span>, hingga game seru agar jarimu makin lincah tanpa melihat keyboard!
               </p>
             </div>
 
@@ -145,8 +193,9 @@ export const CurriculumPage: React.FC = () => {
               {nextLesson && (
                 <Link
                   to={`/latihan/${nextLesson.id}`}
+                  onClick={playPopSfx}
                   data-testid="continue-learning-btn"
-                  className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-extrabold text-primary-foreground shadow-md hover:brightness-105 hover:-translate-y-0.5 active:scale-95 transition-all"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-4 border-orange-700 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-0 transition-all"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>Lanjutkan Latihan</span>
@@ -156,7 +205,8 @@ export const CurriculumPage: React.FC = () => {
 
               <Link
                 to="/pengaturan"
-                className="inline-flex items-center gap-2 rounded-2xl border border-border bg-card/80 backdrop-blur-md hover:bg-muted px-4 py-3 text-xs font-bold text-foreground transition-all shadow-2xs"
+                onClick={playPopSfx}
+                className="inline-flex items-center gap-2 rounded-2xl border-2 border-b-4 border-border bg-card/90 hover:bg-muted px-4 py-2.5 text-xs font-bold text-foreground active:translate-y-0.5 active:border-b-2 transition-all shadow-2xs"
               >
                 <Sliders className="h-4 w-4 text-primary" />
                 <span>Atur Kriteria</span>
@@ -164,71 +214,79 @@ export const CurriculumPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Progress Bar + Stars + XP + Daily Streak */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-center pt-1">
-            <div className="md:col-span-6 rounded-2xl border border-border/70 bg-background/70 backdrop-blur-md p-3.5 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-muted-foreground uppercase tracking-wider text-[11px]">
-                  Progres Keseluruhan
-                </span>
-                <span className="font-mono text-foreground" data-testid="learn-progress-text">
-                  {completedCount}/{allLessons.length} Modul ({progressPercent}%)
-                </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 transition-all duration-500"
-                  style={{ width: `${Math.max(progressPercent, completedCount > 0 ? 4 : 0)}%` }}
-                />
-              </div>
-              {nextLesson && (
-                <div className="text-[11px] text-muted-foreground truncate">
-                  Target berikutnya: <span className="font-bold text-foreground">{nextLesson.title}</span>
+          {/* Mascot Encouragement + Overall Progress + Stars / XP / Streak */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch pt-1">
+            {/* Mascot + Progress Bar */}
+            <div className="lg:col-span-7 rounded-2xl border-2 border-amber-200/80 dark:border-amber-500/25 bg-white/80 dark:bg-card/80 backdrop-blur-md p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-3.5 shadow-2xs">
+              <KetikCatMascot />
+
+              <div className="flex-1 w-full space-y-2">
+                {/* Cheerful Mascot Speech Bubble */}
+                <div className="rounded-xl bg-amber-100/80 dark:bg-amber-500/15 border border-amber-300/60 dark:border-amber-400/30 px-3 py-1.5 text-xs">
+                  <span className="font-extrabold text-orange-800 dark:text-amber-200">
+                    {motivation.headline}{' '}
+                  </span>
+                  <span className="text-orange-700/90 dark:text-amber-100/85 font-medium">
+                    {motivation.subline}
+                  </span>
                 </div>
-              )}
+
+                {/* Progress Bar */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-muted-foreground uppercase tracking-wider text-[11px]">
+                      Progres Keseluruhan
+                    </span>
+                    <span className="font-mono text-foreground" data-testid="learn-progress-text">
+                      {completedCount}/{allLessons.length} Modul ({progressPercent}%)
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-muted border border-amber-200/70 dark:border-border">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-all duration-500"
+                      style={{ width: `${Math.max(progressPercent, completedCount > 0 ? 5 : 0)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="md:col-span-6 grid grid-cols-3 gap-2.5">
-              <div className="rounded-2xl border border-amber-500/25 bg-background/70 backdrop-blur-md p-3 flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-500">
-                  <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+            {/* 3 Adventure Stat Tiles */}
+            <div className="lg:col-span-5 grid grid-cols-3 gap-2.5">
+              <div className="rounded-2xl border-2 border-b-4 border-amber-300/80 dark:border-amber-500/35 bg-white/85 dark:bg-card/85 backdrop-blur-md p-3 flex flex-col justify-center items-center text-center gap-1">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-400/20 text-amber-500">
+                  <Star className="h-4.5 w-4.5 fill-amber-400 text-amber-500" />
                 </span>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
-                    Bintang
-                  </div>
-                  <div className="font-mono text-sm sm:text-base font-black text-foreground">
-                    {earnedStars}
-                    <span className="text-[11px] font-semibold text-muted-foreground">/{maxStars}</span>
-                  </div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                  Bintang
+                </div>
+                <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                  {earnedStars}
+                  <span className="text-[11px] font-semibold text-muted-foreground">/{maxStars}</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-primary/25 bg-background/70 backdrop-blur-md p-3 flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
-                  <Zap className="h-4 w-4" />
+              <div className="rounded-2xl border-2 border-b-4 border-sky-300/80 dark:border-sky-500/35 bg-white/85 dark:bg-card/85 backdrop-blur-md p-3 flex flex-col justify-center items-center text-center gap-1">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-sky-400/20 text-sky-600 dark:text-sky-400">
+                  <Zap className="h-4.5 w-4.5" />
                 </span>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
-                    Total XP
-                  </div>
-                  <div className="font-mono text-sm sm:text-base font-black text-foreground">
-                    {gamification.totalXp}
-                  </div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                  Total XP
+                </div>
+                <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                  {gamification.totalXp}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-orange-500/25 bg-background/70 backdrop-blur-md p-3 flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-orange-500">
-                  <Flame className="h-4 w-4 fill-orange-500/80" />
+              <div className="rounded-2xl border-2 border-b-4 border-orange-300/80 dark:border-orange-500/35 bg-white/85 dark:bg-card/85 backdrop-blur-md p-3 flex flex-col justify-center items-center text-center gap-1">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-orange-400/20 text-orange-500">
+                  <Flame className="h-4.5 w-4.5 fill-orange-500/85" />
                 </span>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
-                    Streak
-                  </div>
-                  <div className="font-mono text-sm sm:text-base font-black text-foreground">
-                    {gamification.streakDays} Hari
-                  </div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                  Streak
+                </div>
+                <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                  {gamification.streakDays} Hari
                 </div>
               </div>
             </div>
@@ -237,12 +295,12 @@ export const CurriculumPage: React.FC = () => {
 
         {/* Master Completion Celebration Banner */}
         {isMasterPassed && (
-          <div className="rounded-3xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-primary/10 to-amber-500/15 backdrop-blur-md p-6 shadow-md flex flex-col sm:flex-row items-center gap-5">
-            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-amber-500/20 text-amber-500 shrink-0">
+          <div className="rounded-3xl border-2 border-b-[5px] border-amber-400 bg-gradient-to-r from-amber-100/90 via-orange-50/90 to-emerald-100/90 dark:from-amber-950/60 dark:to-emerald-950/60 backdrop-blur-md p-6 shadow-md flex flex-col sm:flex-row items-center gap-5">
+            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-amber-400/25 text-amber-500 shrink-0">
               <Trophy className="h-8 w-8" />
             </div>
             <div className="space-y-1 text-center sm:text-left">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-xs font-extrabold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
                 <Sparkles className="h-3 w-3" />
                 <span>Gelar Kehormatan</span>
               </div>
@@ -250,15 +308,15 @@ export const CurriculumPage: React.FC = () => {
                 Selamat! Kamu Adalah Master Touch Typing
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                Kamu telah menuntaskan seluruh {curriculum.length} level kurikulum 10 jari tanpa melihat keyboard. Pertahankan refleks jarimu lewat Tes Kecepatan dan Menu Game!
+                Kamu telah menuntaskan seluruh {curriculum.length} level kurikulum 10 jari tanpa melihat keyboard. Terus asah kecepatanmu lewat Tes Kecepatan dan Menu Game!
               </p>
             </div>
           </div>
         )}
 
-        {/* Filter Bar + Mini Preview + Level 1 Guide Toggle */}
+        {/* Tactile Filter Bar + Level 1 Guide Toggle */}
         <section className="space-y-3">
-          <div className="rounded-2xl border border-border/75 bg-card/75 backdrop-blur-md p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="rounded-2xl border-2 border-b-4 border-border/85 bg-card/85 backdrop-blur-md p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter baris modul">
               {CURRICULUM_FILTER_OPTIONS.map((opt) => {
                 const isActive = activeFilter === opt.id;
@@ -269,11 +327,14 @@ export const CurriculumPage: React.FC = () => {
                     role="tab"
                     aria-selected={isActive}
                     data-testid={`filter-chip-${opt.id}`}
-                    onClick={() => setActiveFilter(opt.id)}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    onClick={() => {
+                      playPopSfx();
+                      setActiveFilter(opt.id);
+                    }}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-primary text-primary-foreground shadow-sm scale-[1.02]'
-                        : 'border border-border/80 bg-background/70 text-muted-foreground hover:text-foreground hover:bg-muted/70'
+                        ? 'bg-primary text-primary-foreground border-b-[3px] border-orange-700 shadow-sm -translate-y-0.5'
+                        : 'border border-b-[3px] border-border bg-background/85 text-muted-foreground hover:text-foreground hover:bg-muted/80 active:translate-y-0.5 active:border-b'
                     }`}
                   >
                     {opt.label}
@@ -283,8 +344,8 @@ export const CurriculumPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Compass className="h-3.5 w-3.5 text-primary shrink-0" />
-              <span className="font-semibold text-foreground">{activeFilterMeta.label}:</span>
+              <Compass className="h-4 w-4 text-primary shrink-0" />
+              <span className="font-bold text-foreground">{activeFilterMeta.label}:</span>
               <span>{activeFilterMeta.desc}</span>
             </div>
           </div>
@@ -293,28 +354,31 @@ export const CurriculumPage: React.FC = () => {
           <div className="space-y-2.5">
             <button
               type="button"
-              onClick={() => setShowLevelOneGuide((prev) => !prev)}
-              className="w-full flex items-center justify-between rounded-2xl border border-border/75 bg-card/75 backdrop-blur-md px-4 py-3 text-xs sm:text-sm font-bold text-foreground hover:bg-muted/50 transition-colors shadow-2xs cursor-pointer"
+              onClick={() => {
+                playPopSfx();
+                setShowLevelOneGuide((prev) => !prev);
+              }}
+              className="w-full flex items-center justify-between rounded-2xl border-2 border-b-4 border-sky-200 dark:border-border bg-sky-50/80 dark:bg-card/85 backdrop-blur-md px-4 py-3 text-xs sm:text-sm font-extrabold text-foreground hover:bg-sky-100/80 dark:hover:bg-muted/60 transition-all shadow-2xs cursor-pointer"
             >
-              <span className="flex items-center gap-2 text-primary">
-                <Sparkles className="h-4 w-4" />
+              <span className="flex items-center gap-2 text-sky-700 dark:text-sky-300">
+                <Hand className="h-4 w-4" />
                 <span>Panduan Posisi Jari Level 1: Home Row, Postur, &amp; Penanda F / J</span>
               </span>
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-semibold">
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-bold">
                 {showLevelOneGuide ? 'Sembunyikan' : 'Lihat Panduan'}
                 {showLevelOneGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </span>
             </button>
 
             {showLevelOneGuide && (
-              <div className="rounded-2xl border border-border/75 bg-card/85 backdrop-blur-md p-2 shadow-sm">
+              <div className="rounded-2xl border-2 border-border/80 bg-card/90 backdrop-blur-md p-2 shadow-sm">
                 <LevelOneGuide />
               </div>
             )}
           </div>
         </section>
 
-        {/* Interactive Skill Path Levels & Glassmorphism Cards */}
+        {/* Interactive Skill Path Levels & Tactile Toy-like Cards */}
         <div className="space-y-8">
           {filteredLevels.map((lv) => {
             const levelCriteria = criteria[lv.level] ?? defaultPassCriteria[lv.level]!;
@@ -323,16 +387,16 @@ export const CurriculumPage: React.FC = () => {
             return (
               <section key={lv.level} className="space-y-4">
                 {/* Level Header Strip */}
-                <div className="rounded-2xl border border-border/75 bg-card/75 backdrop-blur-md px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+                <div className="rounded-2xl border-2 border-b-4 border-border/80 bg-card/85 backdrop-blur-md px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs">
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-lg bg-primary/15 border border-primary/30 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                      <span className="inline-flex items-center rounded-xl bg-primary text-primary-foreground px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
                         Level {lv.level}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground">
                         <Target className="h-3.5 w-3.5 text-emerald-500" />
                         <span>
-                          Syarat Lulus: Akurasi ≥ {levelCriteria.minAccuracy}%
+                          Target Lulus: Akurasi ≥ {levelCriteria.minAccuracy}%
                           {levelCriteria.minWpm > 0 ? ` · Kecepatan ≥ ${levelCriteria.minWpm} WPM` : ''}
                         </span>
                       </span>
@@ -343,16 +407,16 @@ export const CurriculumPage: React.FC = () => {
                     <p className="text-xs text-muted-foreground">{lv.desc}</p>
                   </div>
 
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/75 px-3 py-1.5 text-xs font-bold text-foreground shrink-0 self-start sm:self-center">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                  <div className="inline-flex items-center gap-2 rounded-xl border-2 border-emerald-300/70 dark:border-emerald-500/35 bg-emerald-50/90 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 shrink-0 self-start sm:self-center">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                     <span>
                       {doneInLevel}/{lv.lessons.length} Tuntas
                     </span>
                   </div>
                 </div>
 
-                {/* Skill Path Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
+                {/* Tactile Playful Cards Grid (4 cols desktop so badges never truncate) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {lv.lessons.map((lesson) => {
                     const globalIdx = lessonIndexMap.get(lesson.id) ?? 0;
                     const lessonNum = String(globalIdx + 1).padStart(2, '0');
@@ -367,112 +431,131 @@ export const CurriculumPage: React.FC = () => {
                       status === 'completed' ? Math.min(3, Math.max(1, rawStars)) : 0;
                     const fingerBadges = getLessonFingerBadges(lesson, 2);
                     const focusTokens = extractFocusKeyTokens(lesson);
-                    const isGameLesson = isPlayModule(lesson);
+                    const category = getLessonVisualCategory(lesson);
+
+                    const cardPaletteClass =
+                      status === 'completed'
+                        ? 'bg-gradient-to-br from-emerald-50/95 via-teal-50/85 to-lime-50/90 dark:from-emerald-950/75 dark:to-teal-950/70 border-emerald-400 border-b-emerald-500 shadow-emerald-500/10'
+                        : category === 'game'
+                          ? 'bg-gradient-to-br from-fuchsia-50/95 via-purple-50/85 to-pink-50/90 dark:from-fuchsia-950/65 dark:to-purple-950/60 border-purple-300 border-b-purple-400 dark:border-purple-500/60 dark:border-b-purple-600'
+                          : category === 'practice'
+                            ? 'bg-gradient-to-br from-amber-50/95 via-orange-50/85 to-yellow-50/90 dark:from-amber-950/60 dark:to-orange-950/55 border-amber-300 border-b-amber-400 dark:border-amber-500/60 dark:border-b-amber-600'
+                            : 'bg-gradient-to-br from-sky-50/95 via-cyan-50/85 to-emerald-50/90 dark:from-sky-950/65 dark:to-cyan-950/60 border-sky-300 border-b-sky-400 dark:border-sky-500/60 dark:border-b-sky-600';
+
+                    const categoryBadge =
+                      category === 'game' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-600 to-pink-500 px-2.5 py-0.5 text-[10px] font-black text-white shadow-xs tracking-wide">
+                          <Gamepad2 className="h-3 w-3" />
+                          <span>GAME</span>
+                        </span>
+                      ) : category === 'practice' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 border border-amber-400/60 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-200">
+                          <Zap className="h-3 w-3 text-amber-600 dark:text-amber-300" />
+                          <span>Latihan</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-400/20 border border-sky-400/50 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-800 dark:text-sky-200">
+                          <BookOpen className="h-3 w-3 text-sky-600 dark:text-sky-300" />
+                          <span>Materi</span>
+                        </span>
+                      );
+
+                    const ctaPaletteClass =
+                      status === 'completed'
+                        ? 'bg-emerald-500 text-white border-b-[3px] border-emerald-700 hover:bg-emerald-400'
+                        : category === 'game'
+                          ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white border-b-[3px] border-purple-800 hover:brightness-110'
+                          : category === 'practice'
+                            ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-b-[3px] border-orange-700 hover:brightness-105'
+                            : 'bg-gradient-to-r from-sky-500 to-teal-500 text-white border-b-[3px] border-sky-700 hover:brightness-105';
 
                     return (
                       <Link
                         key={lesson.id}
                         to={`/latihan/${lesson.id}`}
                         data-testid={`lesson-card-${lesson.id}`}
+                        onClick={playPopSfx}
                         onMouseEnter={() => handleCardHover(focusTokens)}
                         onMouseLeave={handleCardLeave}
-                        className={`group relative flex flex-col justify-between rounded-2xl border backdrop-blur-md p-4 transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl ${
+                        className={`group relative flex flex-col justify-between rounded-3xl border-2 border-b-[5px] backdrop-blur-md p-4 transition-all duration-200 hover:-translate-y-2 hover:scale-[1.015] hover:shadow-xl active:translate-y-0.5 active:border-b-2 ${cardPaletteClass} ${
                           status === 'in_progress'
-                            ? 'bg-gradient-to-br from-primary/12 via-amber-400/10 to-card/85 border-primary/60 ring-2 ring-primary/30 shadow-md'
-                            : status === 'completed'
-                              ? 'bg-card/80 border-emerald-500/35 hover:border-emerald-500/60 shadow-sm'
-                              : 'bg-card/75 border-border/75 hover:border-primary/50 shadow-xs'
+                            ? 'ring-2 ring-orange-400 ring-offset-2 ring-offset-background shadow-md'
+                            : 'shadow-sm'
                         }`}
                       >
-                        {/* Top Row: Lesson Number + Finger Color Badge(s) + Progress Status */}
                         <div className="space-y-2.5">
-                          <div className="flex items-center justify-between gap-1.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="inline-flex h-6 min-w-7 items-center justify-center rounded-lg bg-background/85 border border-border px-1.5 font-mono text-[11px] font-black text-foreground">
+                          {/* Row 1: Module Number + Category Icon Pill + Status/Stars */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-flex h-7 min-w-8 items-center justify-center rounded-xl bg-white/90 dark:bg-slate-900/90 border border-border px-2 font-mono text-xs font-black text-foreground shadow-2xs">
                                 {lessonNum}
                               </span>
-                              {fingerBadges.map((fb) => (
-                                <span
-                                  key={fb.fingerIndex}
-                                  title={fb.fullLabel}
-                                  className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-background/80 px-2 py-0.5 text-[10px] font-bold text-foreground truncate"
-                                >
-                                  <span
-                                    className="h-2 w-2 rounded-full shrink-0"
-                                    style={{ backgroundColor: fb.cssVar }}
-                                  />
-                                  <span className="truncate">{fb.shortLabel}</span>
-                                </span>
-                              ))}
+                              {categoryBadge}
                             </div>
 
-                            {isGameLesson && (
-                              <span
-                                className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-500"
-                                title="Modul Game Latihan"
-                              >
-                                <Gamepad2 className="h-3.5 w-3.5" />
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Status Row */}
-                          <div className="flex items-center justify-between gap-2">
                             {status === 'completed' ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
-                                <CheckCircle2 className="h-3 w-3" />
-                                <span>Selesai</span>
-                              </span>
-                            ) : status === 'in_progress' ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 border border-primary/35 px-2 py-0.5 text-[10px] font-extrabold text-primary">
-                                <Sparkles className="h-3 w-3" />
-                                <span>Sedang Berjalan</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center rounded-full bg-muted/80 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-                                Siap Dimulai
-                              </span>
-                            )}
-
-                            {/* 1-3 Gold Stars */}
-                            {status === 'completed' && (
                               <div
-                                className="flex items-center gap-0.5"
-                                title={`${earnedLessonStars}/3 Bintang`}
+                                className="flex items-center gap-0.5 rounded-full bg-white/85 dark:bg-slate-900/80 border border-emerald-300 px-2 py-0.5 shadow-2xs"
+                                title={`Selesai · ${earnedLessonStars}/3 Bintang`}
+                                data-testid={`lesson-stars-${lesson.id}`}
                               >
                                 {[1, 2, 3].map((s) => (
                                   <Star
                                     key={s}
-                                    className={`h-3.5 w-3.5 ${
+                                    className={`h-4 w-4 transition-transform duration-300 group-hover:scale-110 ${
                                       s <= earnedLessonStars
-                                        ? 'fill-amber-400 text-amber-400 drop-shadow-2xs'
-                                        : 'text-border'
+                                        ? 'fill-amber-400 text-amber-500 drop-shadow-[0_0_5px_rgba(251,191,36,0.7)]'
+                                        : 'text-slate-300 dark:text-slate-600'
                                     }`}
                                   />
                                 ))}
                               </div>
-                            )}
+                            ) : status === 'in_progress' ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2.5 py-0.5 text-[10px] font-extrabold shadow-2xs whitespace-nowrap">
+                                <Sparkles className="h-3 w-3" />
+                                <span>Berikutnya</span>
+                              </span>
+                            ) : null}
                           </div>
 
-                          {/* Title */}
-                          <h3 className="text-sm font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
+                          {/* Row 2: Unclipped Full Finger Badges */}
+                          {fingerBadges.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5" data-testid={`lesson-finger-badges-${lesson.id}`}>
+                              {fingerBadges.map((fb) => (
+                                <span
+                                  key={fb.fingerIndex}
+                                  title={fb.fullLabel}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-white/90 dark:bg-slate-900/85 px-2.5 py-0.5 text-[11px] font-bold text-foreground shadow-2xs whitespace-nowrap"
+                                >
+                                  <Hand
+                                    className="h-3 w-3 shrink-0"
+                                    style={{ color: fb.cssVar }}
+                                  />
+                                  <span>{fb.shortLabel}</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Row 3: Lesson Title */}
+                          <h3 className="text-sm sm:text-[15px] font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2 min-h-[2.4rem]">
                             {lesson.title}
                           </h3>
 
-                          {/* Focus Keys Chips */}
-                          <div className="flex flex-wrap items-center gap-1 min-h-[26px]">
+                          {/* Row 4: Focus Keycaps */}
+                          <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
                             {focusTokens.slice(0, 6).map((tok) => {
                               const lookup = tok === 'spasi' ? ' ' : tok;
                               const fIdx = fingerMap[lookup];
                               return (
                                 <span
                                   key={tok}
-                                  className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border px-1.5 font-mono text-[11px] font-black uppercase text-foreground bg-background/80"
+                                  className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border-2 border-b-[3px] px-1.5 font-mono text-xs font-black uppercase text-foreground bg-white/95 dark:bg-slate-900/90 shadow-2xs"
                                   style={
                                     typeof fIdx === 'number'
                                       ? {
                                           borderColor: `var(--finger-${fIdx})`,
-                                          backgroundColor: `color-mix(in oklab, var(--finger-${fIdx}) 14%, transparent)`,
+                                          backgroundColor: `color-mix(in oklab, var(--finger-${fIdx}) 18%, var(--card))`,
                                         }
                                       : undefined
                                   }
@@ -482,40 +565,45 @@ export const CurriculumPage: React.FC = () => {
                               );
                             })}
                             {focusTokens.length > 6 && (
-                              <span className="text-[10px] font-bold text-muted-foreground px-1">
+                              <span className="text-[11px] font-extrabold text-muted-foreground px-1">
                                 +{focusTokens.length - 6}
                               </span>
                             )}
                           </div>
                         </div>
 
-                        {/* Bottom Footer: Target WPM/Accuracy + CTA Button */}
-                        <div className="mt-3.5 pt-2.5 border-t border-border/60 flex items-center justify-between gap-2">
-                          <div className="text-[10px] font-semibold text-muted-foreground leading-tight">
-                            <div>Target: ≥{levelCriteria.minAccuracy}%</div>
-                            <div>
-                              {levelCriteria.minWpm > 0
-                                ? `≥${levelCriteria.minWpm} WPM`
-                                : 'Fokus Akurasi'}
-                            </div>
+                        {/* Bottom Footer: Target Criteria + 3D Game CTA Button */}
+                        <div className="mt-4 pt-2.5 border-t border-black/10 dark:border-white/10 flex items-center justify-between gap-2">
+                          <div className="text-[11px] font-bold text-muted-foreground leading-tight">
+                            {status === 'completed' ? (
+                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-extrabold">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>Selesai!</span>
+                              </span>
+                            ) : (
+                              <>
+                                <div>Akurasi ≥{levelCriteria.minAccuracy}%</div>
+                                <div>
+                                  {levelCriteria.minWpm > 0
+                                    ? `≥${levelCriteria.minWpm} WPM`
+                                    : 'Fokus Akurasi'}
+                                </div>
+                              </>
+                            )}
                           </div>
 
                           <span
-                            className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all group-hover:translate-x-0.5 ${
-                              status === 'completed'
-                                ? 'bg-muted text-foreground group-hover:bg-primary group-hover:text-primary-foreground'
-                                : 'bg-primary text-primary-foreground shadow-2xs group-hover:brightness-105'
-                            }`}
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold shadow-xs transition-all group-hover:scale-105 active:translate-y-0.5 active:border-b-0 ${ctaPaletteClass}`}
                           >
                             {status === 'completed' ? (
                               <>
-                                <RotateCcw className="h-3 w-3" />
+                                <RotateCcw className="h-3.5 w-3.5" />
                                 <span>Ulangi</span>
                               </>
                             ) : (
                               <>
                                 <span>Mulai</span>
-                                <ArrowRight className="h-3 w-3" />
+                                <ArrowRight className="h-3.5 w-3.5" />
                               </>
                             )}
                           </span>
