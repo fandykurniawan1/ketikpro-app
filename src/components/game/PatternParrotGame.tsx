@@ -44,6 +44,7 @@ export const PatternParrotGame: React.FC<CommonArcadeGameProps> = ({
   focusKeys,
   lockFocusKeys = false,
   autoStart = false,
+  moduleTitle,
   backLabel = 'Kembali ke Menu Game',
   onSessionComplete,
   onBackToMenu,
@@ -63,18 +64,19 @@ export const PatternParrotGame: React.FC<CommonArcadeGameProps> = ({
       .filter((k) => k.length === 1 && k !== ' ');
     if (cleanFocus.length === 0) return PARROT_KEY_PRESETS;
 
+    const moduleLabel = moduleTitle ?? 'Latihan Terkunci';
     const adaptivePreset: ParrotKeyPreset = {
       id: 'default-fj',
       label: lockFocusKeys
-        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        ? `${moduleLabel}: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
         : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
       desc: lockFocusKeys
-        ? 'Fokus terkunci pada tombol Latihan 08.'
+        ? `Fokus terkunci pada tombol ${moduleLabel}.`
         : 'Latihan memori pola untuk tombol yang paling sering keliru.',
       keys: cleanFocus,
     };
     return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...PARROT_KEY_PRESETS];
-  }, [focusKeys, lockFocusKeys]);
+  }, [focusKeys, lockFocusKeys, moduleTitle]);
 
   const [selectedPreset, setSelectedPreset] = useState<ParrotKeyPreset>(
     () => availablePresets[0]!

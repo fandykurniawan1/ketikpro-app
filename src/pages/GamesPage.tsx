@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Gamepad2, Sparkles, AlertTriangle, ArrowRight } from 'lucide-react';
+import { allLessons } from '@/core/constants/curriculum';
 import {
   GAME_CATALOG,
+  getPlayModuleConfig,
   parseKeysQueryParam,
   type GameCatalogItem,
 } from '@/core/constants/games';
@@ -61,22 +63,32 @@ export const GamesPage: React.FC = () => {
   const keysParam = searchParams.get('keys');
   const focusParam = searchParams.get('focus');
   const fromParam = searchParams.get('from');
-  const isFromLatihan08 = fromParam === 'latihan-1-8';
+  const lessonFromMatch = fromParam?.match(/^latihan-(.+)$/);
+  const fromLessonId = lessonFromMatch?.[1] ?? null;
+  const fromLessonObj = fromLessonId ? allLessons.find((l) => l.id === fromLessonId) : undefined;
+  const playConfig = fromLessonObj ? getPlayModuleConfig(fromLessonObj) : undefined;
+  const isFromPlayLesson = Boolean(fromLessonId && fromLessonObj);
 
   const parsedKeys = parseKeysQueryParam(keysParam);
   const parsedFocus = parseKeysQueryParam(focusParam);
   const focusKeys =
-    parsedKeys.length > 0 ? parsedKeys : parsedFocus.length > 0 ? parsedFocus : undefined;
+    parsedKeys.length > 0
+      ? parsedKeys
+      : playConfig
+        ? playConfig.keys
+        : parsedFocus.length > 0
+          ? parsedFocus
+          : undefined;
 
   const handleBackToMenu = useCallback(() => {
     setScores(loadGameScores());
     setWeakKeys(getTopWeakKeys(3));
-    navigate(isFromLatihan08 ? '/latihan/1-8' : '/game');
-  }, [isFromLatihan08, navigate]);
+    navigate(isFromPlayLesson && fromLessonId ? `/latihan/${fromLessonId}` : '/game');
+  }, [isFromPlayLesson, fromLessonId, navigate]);
 
   const handleLessonSessionComplete = useCallback(
     (payload: GameCompletionPayload) => {
-      if (!isFromLatihan08) return;
+      if (!isFromPlayLesson || !fromLessonId) return;
       const acc = Math.max(0, Math.min(100, payload.accuracy));
       const approxErrors =
         acc < 100 && payload.hitsCount > 0
@@ -84,7 +96,7 @@ export const GamesPage: React.FC = () => {
           : 0;
 
       saveResult({
-        lessonId: '1-8',
+        lessonId: fromLessonId,
         wpm: Math.max(1, payload.wpm),
         cpm: Math.max(5, payload.wpm * 5),
         accuracy: acc,
@@ -96,11 +108,12 @@ export const GamesPage: React.FC = () => {
         weakKeys: payload.weakKeys,
       });
     },
-    [isFromLatihan08]
+    [isFromPlayLesson, fromLessonId]
   );
 
   const ActiveGameComponent = gameId ? GAME_COMPONENTS[gameId] : undefined;
   if (ActiveGameComponent) {
+    const moduleLabel = playConfig ? `Latihan ${playConfig.lessonNumberLabel}` : undefined;
     return (
       <div
         className="h-screen w-screen overflow-hidden flex flex-col bg-background relative"
@@ -112,10 +125,11 @@ export const GamesPage: React.FC = () => {
         <div className="flex-1 min-h-0 h-full w-full flex flex-col overflow-hidden">
           <ActiveGameComponent
             focusKeys={focusKeys}
-            lockFocusKeys={isFromLatihan08}
-            autoStart={isFromLatihan08}
-            backLabel={isFromLatihan08 ? 'Kembali ke Latihan 08' : 'Kembali ke Menu Game'}
-            onSessionComplete={isFromLatihan08 ? handleLessonSessionComplete : undefined}
+            lockFocusKeys={isFromPlayLesson}
+            autoStart={isFromPlayLesson}
+            moduleTitle={moduleLabel}
+            backLabel={moduleLabel ? `Kembali ke ${moduleLabel}` : 'Kembali ke Menu Game'}
+            onSessionComplete={isFromPlayLesson ? handleLessonSessionComplete : undefined}
             onBackToMenu={handleBackToMenu}
           />
         </div>

@@ -30,6 +30,7 @@ export interface CommonArcadeGameProps {
   focusKeys?: string[];
   lockFocusKeys?: boolean;
   autoStart?: boolean;
+  moduleTitle?: string;
   backLabel?: string;
   onSessionComplete?: (payload: GameCompletionPayload) => void;
   onBackToMenu: () => void;

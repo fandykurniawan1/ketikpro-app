@@ -1,4 +1,6 @@
 import type { GameId } from '../storage/gameStorage';
+import type { Lesson } from '@/types/curriculum';
+import { allLessons } from './curriculum';
 
 export interface GameCatalogItem {
   id: GameId;
@@ -21,16 +23,38 @@ export const FJKD_DRILL_WORDS: string[] = [
 ];
 
 /**
- * Mengurai parameter query `?keys=fjdk` atau `?keys=f,j,d,k` menjadi array karakter unik terurut.
+ * Mengurai parameter query `?keys=fjdk`, `?keys=f,j,d,k`, atau `?keys=v|m|c|,` menjadi array karakter unik terurut.
  */
 export function parseKeysQueryParam(raw: string | null): string[] {
   if (!raw) return [];
   const trimmed = raw.trim().toLowerCase();
   if (!trimmed) return [];
-  const chars = trimmed.includes(',')
-    ? trimmed.split(',').map((s) => s.trim()).filter((s) => s.length === 1)
-    : trimmed.split('').filter((s) => s.trim().length === 1);
+  let chars: string[];
+  if (trimmed.includes('|')) {
+    chars = trimmed
+      .split('|')
+      .map((s) => s.trim())
+      .filter((s) => s.length === 1);
+  } else if (trimmed.includes(',') && !trimmed.endsWith(',') && !trimmed.includes(',,')) {
+    chars = trimmed
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length === 1);
+  } else {
+    chars = trimmed.split('').filter((s) => s.trim().length === 1);
+  }
   return Array.from(new Set(chars));
+}
+
+/**
+ * Mengenkode array kunci latihan menjadi query string yang aman (menggunakan pemisah `|` jika berisi tanda koma `,`).
+ */
+export function encodeKeysQueryParam(keys: string[]): string {
+  const clean = keys.map((k) => k.toLowerCase()).filter((k) => k.length === 1 && k !== ' ');
+  if (clean.includes(',')) {
+    return clean.join('|');
+  }
+  return clean.join('');
 }
 
 /** Memeriksa apakah sekumpulan huruf seluruhnya merupakan himpunan bagian dari F, J, D, K */
@@ -968,3 +992,180 @@ export const SPACE_TYPER_DIFFICULTIES: SpaceTyperDifficultyConfig[] = [
     waveSpeedBonus: 1.35,
   },
 ];
+
+export interface PlayModuleConfig {
+  lessonId: string;
+  lessonNumberLabel: string;
+  title: string;
+  desc: string;
+  keys: string[];
+  focusShortLabel: string;
+  preferWords: boolean;
+}
+
+const ALL_LETTERS_26 = 'abcdefghijklmnopqrstuvwxyz'.split('');
+const DIGITS_ROW = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
+const PLAY_MODULE_KEY_OVERRIDES: Record<string, { keys: string[]; preferWords?: boolean }> = {
+  '1-8': { keys: ['f', 'j', 'd', 'k'] },
+  '1-15': { keys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'] },
+  '1-23': { keys: ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';'] },
+  '2-11': { keys: ['r', 'u', 'e', 'i'] },
+  '2-15': { keys: ['r', 'u', 'e', 'i', 'w', 'o'] },
+  '2-28': { keys: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'] },
+  '3-11': { keys: ['v', 'm', 'c', ','] },
+  '3-23': { keys: ['z', 'x', 'c', 'v', 'm', ',', '.', '/'] },
+  '3-31': { keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/'] },
+  '3-32': { keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/'] },
+  '4-6': { keys: ALL_LETTERS_26, preferWords: true },
+  '4-12': { keys: DIGITS_ROW, preferWords: false },
+  '4-18': { keys: ALL_LETTERS_26, preferWords: true },
+  '4-24': { keys: ALL_LETTERS_26, preferWords: true },
+  '4-30': { keys: ALL_LETTERS_26, preferWords: true },
+  '4-36': { keys: ALL_LETTERS_26, preferWords: true },
+};
+
+/**
+ * Mengembalikan konfigurasi standar modul GAME (Play) untuk digunakan oleh LessonPage,
+ * GamesPage, dan ke-9 komponen mini-game.
+ */
+export function getPlayModuleConfig(lesson: Lesson): PlayModuleConfig {
+  const idx = allLessons.findIndex((l) => l.id === lesson.id);
+  const lessonNumberLabel = idx >= 0 ? String(idx + 1).padStart(2, '0') : lesson.id;
+
+  const override = PLAY_MODULE_KEY_OVERRIDES[lesson.id];
+  const rawKeys = override
+    ? override.keys
+    : Array.from(
+        new Set(
+          (lesson.keys || '')
+            .toLowerCase()
+            .split('')
+            .filter((k) => k.trim().length === 1)
+        )
+      );
+  const keys = rawKeys.length > 0 ? rawKeys : FJKD_DEFAULT_KEYS;
+
+  const isAllAlpha = keys.length === 26 && keys[0] === 'a' && keys[25] === 'z';
+  const isDigitsOnly = keys.every((k) => /^[0-9]$/.test(k));
+  const focusShortLabel = isAllAlpha
+    ? 'A–Z (Semua Huruf)'
+    : isDigitsOnly
+      ? keys.join(', ')
+      : keys.map((k) => k.toUpperCase()).join(', ');
+
+  return {
+    lessonId: lesson.id,
+    lessonNumberLabel,
+    title: lesson.title,
+    desc: lesson.desc,
+    keys,
+    focusShortLabel,
+    preferWords: Boolean(override?.preferWords || isAllAlpha),
+  };
+}
+
+/**
+ * Menghasilkan daftar kata / pola latihan 2–5 karakter yang 100% hanya terdiri dari
+ * karakter dalam `focusKeys` (tanpa menyelipkan huruf di luar cakupan modul).
+ */
+export function buildLockedModuleWordPool(
+  focusKeys: string[],
+  minLen = 2,
+  maxLen = 5
+): string[] {
+  const clean = Array.from(
+    new Set(
+      focusKeys
+        .map((k) => k.toLowerCase())
+        .filter((k) => k.length === 1 && k !== ' ')
+    )
+  );
+  if (clean.length === 0) return FJKD_DRILL_WORDS;
+
+  if (isFjdkSubset(clean)) {
+    const sizedFjdk = FJKD_DRILL_WORDS.filter(
+      (w) => w.length >= minLen && w.length <= maxLen
+    );
+    return sizedFjdk.length >= 4 ? sizedFjdk : FJKD_DRILL_WORDS;
+  }
+
+  const allowedSet = new Set(clean);
+  const allCurated = Array.from(
+    new Set([
+      ...BUBBLES_INDONESIAN_WORDS,
+      ...WORD_BUBBLES_WORDS_ID,
+      ...WORD_BUBBLES_WORDS_EN,
+      ...GAME_WORDS_ID_SHORT,
+      ...GAME_WORDS_EN_SHORT,
+    ])
+  );
+
+  // Filter kata nyata yang seluruh hurufnya termasuk ke dalam himpunan modul aktif
+  const validCuratedWords = allCurated.filter(
+    (w) =>
+      w.length >= minLen &&
+      w.length <= maxLen &&
+      w.split('').every((ch) => allowedSet.has(ch))
+  );
+
+  if (validCuratedWords.length >= 20) {
+    return validCuratedWords;
+  }
+
+  // Lengkapi dengan pola latihan terstruktur 2–5 huruf murni dari `clean`
+  const results = [...validCuratedWords];
+  const seen = new Set(results);
+  const pushUnique = (w: string) => {
+    if (w.length < minLen || w.length > maxLen) return;
+    if (!seen.has(w)) {
+      seen.add(w);
+      results.push(w);
+    }
+  };
+
+  const n = clean.length;
+  // 1. Pasangan berulang & berseberangan (2 huruf)
+  for (let i = 0; i < n; i++) {
+    const a = clean[i]!;
+    const b = clean[(i + 1) % n]!;
+    const c = clean[(i + 2) % n]!;
+    pushUnique(a + a);
+    pushUnique(a + b);
+    pushUnique(b + a);
+    if (n >= 3) pushUnique(a + c);
+  }
+
+  // 2. Kombinasi 3 huruf berirama
+  for (let i = 0; i < n; i++) {
+    const a = clean[i]!;
+    const b = clean[(i + 1) % n]!;
+    const c = clean[(i + 2) % n]!;
+    const d = clean[(i + 3) % n]!;
+    pushUnique(a + b + c);
+    pushUnique(c + b + a);
+    pushUnique(a + b + a);
+    pushUnique(b + d + c);
+  }
+
+  // 3. Kombinasi 4–5 huruf teratur untuk melatih transisi jari
+  for (let i = 0; i < n; i++) {
+    const a = clean[i]!;
+    const b = clean[(i + 1) % n]!;
+    const c = clean[(i + 2) % n]!;
+    const d = clean[(i + 3) % n]!;
+    const e = clean[(i + 4) % n]!;
+    pushUnique(a + b + c + d);
+    pushUnique(d + c + b + a);
+    pushUnique(a + b + a + b);
+    pushUnique(a + a + b + b);
+    pushUnique(a + c + b + d);
+    if (maxLen >= 5) {
+      pushUnique(a + b + c + d + e);
+      pushUnique(e + d + c + b + a);
+      pushUnique(a + b + c + b + a);
+    }
+  }
+
+  return results.length >= 4 ? results : [clean.join('').slice(0, maxLen) || 'ff'];
+}

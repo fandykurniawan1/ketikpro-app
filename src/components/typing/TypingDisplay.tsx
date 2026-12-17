@@ -21,6 +21,8 @@ interface TypingDisplayProps {
   correction: boolean;
   isBlind?: boolean;
   showHints: boolean;
+  compact?: boolean;
+  isWrongShake?: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onToggleHints: () => void;
   onReset: () => void;
@@ -39,6 +41,8 @@ export const TypingDisplay: React.FC<TypingDisplayProps> = ({
   correction,
   isBlind = false,
   showHints,
+  compact = false,
+  isWrongShake = false,
   inputRef,
   onToggleHints,
   onReset,
@@ -84,10 +88,14 @@ export const TypingDisplay: React.FC<TypingDisplayProps> = ({
   return (
     <div
       onClick={handleContainerClick}
-      className={`relative rounded-3xl border-2 p-6 sm:p-8 shadow-card transition-all duration-200 cursor-text select-none ${
-        isInputFocused
-          ? 'border-primary/50 bg-card ring-2 ring-primary/10'
-          : 'border-border bg-card/70 opacity-95'
+      className={`relative rounded-3xl border-2 shadow-card transition-all duration-150 cursor-text select-none ${
+        compact ? 'p-3.5 sm:p-4.5' : 'p-6 sm:p-8'
+      } ${
+        isWrongShake
+          ? 'animate-shake border-destructive bg-rose-50/70 dark:bg-rose-950/30 ring-2 ring-destructive/30'
+          : isInputFocused
+            ? 'border-primary/50 bg-card/95 backdrop-blur-md ring-2 ring-primary/10'
+            : 'border-border bg-card/80 opacity-95'
       }`}
     >
       {/* Hidden Focus Trap Input for 100% Mobile & Accessibility Stability */}
@@ -110,7 +118,11 @@ export const TypingDisplay: React.FC<TypingDisplayProps> = ({
       )}
 
       {/* Top Controls Toolbar: Mulai, Jeda, Ulangi, Keluar, dan Opsi Koreksi */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 pb-4 mb-5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-b border-border/50 ${
+          compact ? 'pb-2.5 mb-2.5' : 'pb-4 mb-5 gap-3'
+        }`}
+      >
         {/* Left: Session Control Buttons */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Mulai / Jeda / Lanjutkan Button */}
@@ -225,22 +237,29 @@ export const TypingDisplay: React.FC<TypingDisplayProps> = ({
 
       {/* Typing Text Box Area */}
       <div className="relative">
-        <p className="whitespace-pre-wrap font-mono text-2xl sm:text-3xl leading-relaxed tracking-wider select-none font-medium min-h-[90px]">
+        <p
+          className={`whitespace-pre-wrap font-mono tracking-wider select-none font-medium ${
+            compact
+              ? 'text-xl sm:text-2xl leading-relaxed min-h-[60px] max-h-[120px] overflow-hidden'
+              : 'text-2xl sm:text-3xl leading-relaxed min-h-[90px]'
+          }`}
+        >
           {text.slice(visibleStart, visibleEnd).split('').map((char, index) => {
             const absoluteIndex = visibleStart + index;
             const isTyped = absoluteIndex < typed.length;
             const isCurrentCaret = absoluteIndex === typed.length;
             const isWrong = isTyped && typed[absoluteIndex] !== char;
 
-            let charClassName = 'text-muted-foreground/40 transition-colors';
+            let charClassName = 'text-muted-foreground/45 transition-all duration-100';
             if (isWrong) {
               charClassName =
-                'rounded-md bg-destructive/25 text-destructive font-bold px-0.5 ring-1 ring-destructive/40';
+                'rounded-lg bg-destructive/25 text-destructive font-black px-0.5 ring-2 ring-destructive/45';
             } else if (isTyped) {
-              charClassName = 'text-success font-semibold';
+              charClassName =
+                'text-emerald-600 dark:text-emerald-400 font-bold transition-transform duration-100';
             } else if (isCurrentCaret) {
               charClassName =
-                'animated-caret rounded-md bg-primary/20 text-foreground font-bold px-0.5 shadow-xs';
+                'animated-caret rounded-lg bg-amber-300/45 dark:bg-amber-400/25 ring-2 ring-primary/65 text-foreground font-black px-1 shadow-2xs';
             }
 
             // Special representations for whitespace and newline

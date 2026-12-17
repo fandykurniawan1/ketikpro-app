@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import {
   curriculum,
+  allLessons,
   keyFor,
   fingerMap,
   fingerNames,
@@ -35,6 +37,9 @@ import {
   FJKD_DEFAULT_KEYS,
   FJKD_DRILL_WORDS,
   parseKeysQueryParam,
+  encodeKeysQueryParam,
+  getPlayModuleConfig,
+  buildLockedModuleWordPool,
   isFjdkSubset,
   BUBBLES_LEVELS,
   BUBBLES_INDONESIAN_WORDS,
@@ -74,6 +79,19 @@ import {
   resetKeyStats,
 } from '../core/storage/weakKeyStorage';
 import { analyzeGameRecommendation } from '../core/engine/recommendationEngine';
+import {
+  FINGER_SLOT_SPECS,
+  getFingerInstruction,
+  resolveFingerSlotForKey,
+} from '../core/engine/lessonKeyboardHelpers';
+import {
+  buildHumanHandSvgPaths,
+  buildProceduralHand,
+  projectHandToScreen,
+  updateProceduralHandRig,
+  type FingerChainName,
+  type FingerTargetInput,
+} from '../components/keyboard/proceduralHands3D';
 import {
   filterCurriculumLevels,
   extractFocusKeyTokens,
@@ -2125,6 +2143,63 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(isPassed(entry!)).toBe(true);
       resetAllProgress();
     });
+
+    it('Standardisasi seluruh modul GAME (15, 23, 34, 38, 51, vmc,, Numbers) mengikuti pola 08 dengan kunci terkunci & pool kata murni', () => {
+      const targetIds = ['1-8', '1-15', '1-23', '2-11', '2-15', '2-28', '3-11', '4-12'];
+      for (const id of targetIds) {
+        const lesson = allLessons.find((l) => l.id === id);
+        expect(lesson).toBeDefined();
+        const cfg = getPlayModuleConfig(lesson!);
+        expect(cfg.keys.length).toBeGreaterThanOrEqual(4);
+
+        // Round-trip query param encoding termasuk tanda koma & titik koma
+        const encoded = encodeKeysQueryParam(cfg.keys);
+        expect(parseKeysQueryParam(encoded)).toEqual(cfg.keys);
+
+        // Pool kata terkunci 100% hanya memakai karakter milik modul tersebut
+        const pool = buildLockedModuleWordPool(cfg.keys, 2, 5);
+        expect(pool.length).toBeGreaterThanOrEqual(4);
+        const allowed = new Set(cfg.keys);
+        for (const word of pool) {
+          for (const ch of word) {
+            expect(allowed.has(ch)).toBe(true);
+          }
+        }
+      }
+
+      // Cek label & cakupan spesifik sesuai spesifikasi kurikulum
+      expect(getPlayModuleConfig(allLessons.find((l) => l.id === '1-15')!).keys).toEqual([
+        'a', 's', 'd', 'f', 'j', 'k', 'l', ';',
+      ]);
+      expect(getPlayModuleConfig(allLessons.find((l) => l.id === '2-11')!).keys).toEqual([
+        'r', 'u', 'e', 'i',
+      ]);
+      expect(getPlayModuleConfig(allLessons.find((l) => l.id === '2-15')!).keys).toEqual([
+        'r', 'u', 'e', 'i', 'w', 'o',
+      ]);
+      expect(getPlayModuleConfig(allLessons.find((l) => l.id === '2-28')!).keys).toEqual([
+        'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
+      ]);
+
+      // Verifikasi penyimpanan progres untuk modul 15 (1-15), 34 (2-11), dan 51 (2-28)
+      resetAllProgress();
+      for (const id of ['1-15', '2-11', '2-28']) {
+        saveResult({
+          lessonId: id,
+          wpm: 26,
+          cpm: 130,
+          accuracy: 97,
+          errors: 1,
+          correctChars: 99,
+          keystrokes: 100,
+          seconds: 40,
+          date: Date.now(),
+        });
+      }
+      const savedIds = loadResults().map((r) => r.lessonId);
+      expect(savedIds).toEqual(expect.arrayContaining(['1-15', '2-11', '2-28']));
+      resetAllProgress();
+    });
   });
 
   describe('Redesign Halaman Belajar (/#/belajar): Filter Baris, Status Modul, & Bintang', () => {
@@ -2194,6 +2269,184 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       ]);
       expect(starTotals.maxStars).toBe(all.length * 3);
       expect(starTotals.earnedStars).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  describe('Panduan Jari Keyboard 3D Latihan (/#/latihan/1-1)', () => {
+    it('getFingerInstruction menghasilkan petunjuk jari ramah anak untuk F, J, Spasi, dan Shift', () => {
+      const instF = getFingerInstruction('f');
+      expect(instF.targetKeyId).toBe('f');
+      expect(instF.fingerIndex).toBe(3);
+      expect(instF.instructionText).toBe('Jari Telunjuk kiri → F');
+      expect(instF.needShift).toBe(false);
+
+      const instJ = getFingerInstruction('j');
+      expect(instJ.targetKeyId).toBe('j');
+      expect(instJ.fingerIndex).toBe(5);
+      expect(instJ.instructionText).toBe('Jari Telunjuk kanan → J');
+
+      const instSpace = getFingerInstruction(' ');
+      expect(instSpace.targetKeyId).toBe(' ');
+      expect(instSpace.fingerIndex).toBe(4);
+      expect(instSpace.instructionText).toBe('Ibu Jari → Spasi');
+
+      const instUpperF = getFingerInstruction('F');
+      expect(instUpperF.needShift).toBe(true);
+      expect(instUpperF.shiftSide).toBe('right');
+      expect(instUpperF.instructionText).toContain('+ Shift Kanan');
+    });
+
+    it('resolveFingerSlotForKey dan FINGER_SLOT_SPECS memetakan 10 jari pada home row, baris atas, dan baris bawah', () => {
+      expect(FINGER_SLOT_SPECS).toHaveLength(10);
+      expect(FINGER_SLOT_SPECS.map((s) => s.homeKeyId)).toEqual([
+        'a', 's', 'd', 'f', ' ', ' ', 'j', 'k', 'l', ';',
+      ]);
+
+      // Home row kiri & kanan
+      expect(resolveFingerSlotForKey('a')).toBe('L0');
+      expect(resolveFingerSlotForKey('d')).toBe('L2');
+      expect(resolveFingerSlotForKey('f')).toBe('L3');
+      expect(resolveFingerSlotForKey('j')).toBe('R5');
+      expect(resolveFingerSlotForKey('k')).toBe('R6');
+      expect(resolveFingerSlotForKey(';')).toBe('R8');
+
+      // Baris atas & bawah & spasi & modifier
+      expect(resolveFingerSlotForKey('r')).toBe('L3');
+      expect(resolveFingerSlotForKey('u')).toBe('R5');
+      expect(resolveFingerSlotForKey('z')).toBe('L0');
+      expect(resolveFingerSlotForKey('/')).toBe('R8');
+      expect(resolveFingerSlotForKey(' ')).toBe('R4');
+      expect(resolveFingerSlotForKey('ShiftL')).toBe('L0');
+      expect(resolveFingerSlotForKey('ShiftR')).toBe('R8');
+    });
+
+    it('buildProceduralHand membangun hierarki WristGroup -> PalmMesh -> 5 rantai jari (Proximal -> Middle -> Distal) beserta animasi jangkau & dispose()', () => {
+      const leftHand = buildProceduralHand('left');
+      const rightHand = buildProceduralHand('right');
+
+      for (const hand of [leftHand, rightHand]) {
+        expect(hand.wristGroup).toBe(hand.root);
+        expect(hand.palmMesh).toBeDefined();
+        expect(hand.fingerList).toHaveLength(5);
+        expect(hand.palmMesh.material).toMatchObject({
+          transparent: true,
+          depthWrite: false,
+        });
+
+        for (const chain of ['pinky', 'ring', 'middle', 'index', 'thumb'] as const) {
+          const rig = hand.fingers[chain];
+          expect(rig.proximalGroup.parent).toBe(rig.basePivot);
+          expect(rig.middleGroup.parent).toBe(rig.proximalGroup);
+          expect(rig.distalGroup.parent).toBe(rig.middleGroup);
+          expect(rig.nailMesh.parent).toBe(rig.distalGroup);
+          expect(rig.material.opacity).toBeGreaterThanOrEqual(0.3);
+          expect(rig.material.opacity).toBeLessThanOrEqual(0.65);
+          expect(rig.outlineMaterial.opacity).toBeGreaterThan(0.7);
+        }
+      }
+
+      const makeIdleTargets = (): Record<FingerChainName, FingerTargetInput> => ({
+        pinky: {
+          targetWorldX: -5.4, targetWorldY: 0.44, targetWorldZ: 0.04,
+          homeWorldX: -5.4, homeWorldY: 0.44, homeWorldZ: 0.04,
+          isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0,
+        },
+        ring: {
+          targetWorldX: -4.37, targetWorldY: 0.44, targetWorldZ: 0.04,
+          homeWorldX: -4.37, homeWorldY: 0.44, homeWorldZ: 0.04,
+          isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0,
+        },
+        middle: {
+          targetWorldX: -3.34, targetWorldY: 0.44, targetWorldZ: 0.04,
+          homeWorldX: -3.34, homeWorldY: 0.44, homeWorldZ: 0.04,
+          isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0,
+        },
+        index: {
+          targetWorldX: -2.31, targetWorldY: 0.44, targetWorldZ: 0.04,
+          homeWorldX: -2.31, homeWorldY: 0.44, homeWorldZ: 0.04,
+          isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0,
+        },
+        thumb: {
+          targetWorldX: -1.44, targetWorldY: 0.44, targetWorldZ: 2.1,
+          homeWorldX: -1.44, homeWorldY: 0.44, homeWorldZ: 2.1,
+          isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0,
+        },
+      });
+
+      const baseIndexRotX = leftHand.fingers.index.proximalGroup.rotation.x;
+
+      // Reach & tap top-row 'R' / 'T' with left index
+      const reachTargets = makeIdleTargets();
+      reachTargets.index.targetWorldX = -1.28;
+      reachTargets.index.targetWorldZ = -0.99;
+      reachTargets.index.isGuideTarget = true;
+      reachTargets.index.isPressing = true;
+      reachTargets.index.pressProgress = 0.5;
+
+      for (let step = 0; step < 12; step++) {
+        updateProceduralHandRig(leftHand, reachTargets, step * 0.016, 0.016);
+      }
+
+      expect(leftHand.fingers.index.proximalGroup.rotation.x).not.toBeCloseTo(baseIndexRotX, 3);
+      expect(leftHand.fingers.index.basePivot.rotation.y).not.toBeCloseTo(leftHand.fingers.index.restYaw, 3);
+      expect(leftHand.fingers.index.material.emissiveIntensity).toBeGreaterThan(0.1);
+
+      // Verify 3D spring skeleton projection -> smooth human anatomical SVG paths (no NaN, monotonic left/right order)
+      const cam = new THREE.PerspectiveCamera(36, 1280 / 460, 0.1, 100);
+      cam.position.set(0, 12.0, 10.0);
+      cam.lookAt(0, -0.05, 0.85);
+      cam.updateMatrixWorld();
+
+      leftHand.restWristPos.set(-3.95, 1.14, 2.14);
+      leftHand.curWristPos.copy(leftHand.restWristPos);
+      leftHand.fingers.index.reachTimer = 0;
+      leftHand.fingers.index.reachKeyId = null;
+      rightHand.restWristPos.set(2.42, 1.14, 2.14);
+      rightHand.curWristPos.copy(rightHand.restWristPos);
+
+      const leftHomeTargets = makeIdleTargets();
+      const rightYTargets: Record<FingerChainName, FingerTargetInput> = {
+        pinky: { targetWorldX: 3.87, targetWorldY: 0.44, targetWorldZ: 0.04, homeWorldX: 3.87, homeWorldY: 0.44, homeWorldZ: 0.04, isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0 },
+        ring: { targetWorldX: 2.84, targetWorldY: 0.44, targetWorldZ: 0.04, homeWorldX: 2.84, homeWorldY: 0.44, homeWorldZ: 0.04, isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0 },
+        middle: { targetWorldX: 1.81, targetWorldY: 0.44, targetWorldZ: 0.04, homeWorldX: 1.81, homeWorldY: 0.44, homeWorldZ: 0.04, isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0 },
+        index: { targetWorldX: -0.25, targetWorldY: 0.44, targetWorldZ: -0.99, homeWorldX: 0.78, homeWorldY: 0.44, homeWorldZ: 0.04, isGuideTarget: true, isErrorShake: false, isPressing: true, pressProgress: 0.35 },
+        thumb: { targetWorldX: -0.04, targetWorldY: 0.44, targetWorldZ: 2.1, homeWorldX: -0.04, homeWorldY: 0.44, homeWorldZ: 2.1, isGuideTarget: false, isErrorShake: false, isPressing: false, pressProgress: 0 },
+      };
+
+      for (let step = 0; step < 30; step++) {
+        updateProceduralHandRig(leftHand, leftHomeTargets, step * 0.016, 0.016);
+        updateProceduralHandRig(rightHand, rightYTargets, step * 0.016, 0.016);
+      }
+
+      const leftFrame = projectHandToScreen(leftHand, cam, 1280, 460, 58, 'index');
+      const rightFrame = projectHandToScreen(rightHand, cam, 1280, 460, 58, 'index');
+
+      // Non-crossing horizontal order: Left pinky < ring < middle < index < thumb; Right pinky > ring > middle > index > thumb
+      expect(leftFrame.fingers[0].tip.x).toBeLessThan(leftFrame.fingers[1].tip.x);
+      expect(leftFrame.fingers[1].tip.x).toBeLessThan(leftFrame.fingers[2].tip.x);
+      expect(leftFrame.fingers[2].tip.x).toBeLessThan(leftFrame.fingers[3].tip.x);
+      expect(leftFrame.fingers[3].tip.x).toBeLessThan(leftFrame.fingers[4].tip.x);
+
+      expect(rightFrame.fingers[0].tip.x).toBeGreaterThan(rightFrame.fingers[1].tip.x);
+      expect(rightFrame.fingers[1].tip.x).toBeGreaterThan(rightFrame.fingers[2].tip.x);
+      expect(rightFrame.fingers[2].tip.x).toBeGreaterThan(rightFrame.fingers[3].tip.x);
+      // When right index reaches across to 'Y', its knuckle base still stays strictly right of thumb base (no loop/twist)
+      expect(rightFrame.fingers[3].base.x).toBeGreaterThan(rightFrame.fingers[4].base.x);
+
+      for (const frame of [leftFrame, rightFrame]) {
+        const svg = buildHumanHandSvgPaths(frame);
+        expect(svg.silhouetteD).not.toContain('NaN');
+        expect(svg.silhouetteD).not.toContain('Infinity');
+        expect(svg.silhouetteD).not.toMatch(/\bA\b/);
+        expect(svg.silhouetteD).toContain('C ');
+        expect(svg.activeFingerD.length).toBeGreaterThan(40);
+        expect(svg.detailsD.length).toBeGreaterThan(20);
+      }
+
+      expect(() => {
+        leftHand.dispose();
+        rightHand.dispose();
+      }).not.toThrow();
     });
   });
 });

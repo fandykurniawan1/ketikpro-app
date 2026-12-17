@@ -70,6 +70,7 @@ export const RhythmKeysGame: React.FC<CommonArcadeGameProps> = ({
   focusKeys,
   lockFocusKeys = false,
   autoStart = false,
+  moduleTitle,
   backLabel = 'Kembali ke Menu Game',
   onSessionComplete,
   onBackToMenu,
@@ -89,18 +90,19 @@ export const RhythmKeysGame: React.FC<CommonArcadeGameProps> = ({
       .filter((k) => k.length === 1 && k !== ' ');
     if (cleanFocus.length === 0) return RHYTHM_KEY_PRESETS;
 
+    const moduleLabel = moduleTitle ?? 'Latihan Terkunci';
     const adaptivePreset: RhythmKeyPreset = {
       id: 'default-fjdk',
       label: lockFocusKeys
-        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        ? `${moduleLabel}: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
         : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
       desc: lockFocusKeys
-        ? 'Fokus terkunci pada tombol Latihan 08.'
+        ? `Fokus terkunci pada tombol ${moduleLabel}.`
         : 'Jalur khusus tombol yang paling membutuhkan ritme ketepatan.',
       keys: cleanFocus,
     };
     return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...RHYTHM_KEY_PRESETS];
-  }, [focusKeys, lockFocusKeys]);
+  }, [focusKeys, lockFocusKeys, moduleTitle]);
 
   const [selectedPreset, setSelectedPreset] = useState<RhythmKeyPreset>(
     () => availablePresets[0]!

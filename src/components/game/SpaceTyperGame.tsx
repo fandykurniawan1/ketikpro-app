@@ -8,7 +8,7 @@ import {
   SPACE_TYPER_DURATION_SECONDS,
   WORD_BUBBLES_WORDS_EN,
   WORD_BUBBLES_WORDS_ID,
-  isFjdkSubset,
+  buildLockedModuleWordPool,
   type SpaceTyperDifficultyConfig,
 } from '@/core/constants/games';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
@@ -59,6 +59,7 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
   focusKeys,
   lockFocusKeys = false,
   autoStart = false,
+  moduleTitle,
   backLabel = 'Kembali ke Menu Game',
   onSessionComplete,
   onBackToMenu,
@@ -97,7 +98,16 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
   const [savedBest, setSavedBest] = useState<number | null>(() => getGameBestScore('space-typer'));
 
   const wordPool = useMemo(() => {
-    if (langMode === 'fjkd' || (lockFocusKeys && isFjdkSubset(focusKeys))) {
+    const cleanFocus = (focusKeys ?? []).map((k) => k.toLowerCase()).filter((k) => k.length === 1 && k !== ' ');
+    if (lockFocusKeys && cleanFocus.length > 0) {
+      return buildLockedModuleWordPool(
+        cleanFocus,
+        selectedDifficulty.minWordLen,
+        selectedDifficulty.maxWordLen
+      );
+    }
+
+    if (langMode === 'fjkd') {
       const sized = FJKD_DRILL_WORDS.filter(
         (w) =>
           w.length >= selectedDifficulty.minWordLen && w.length <= selectedDifficulty.maxWordLen
@@ -118,7 +128,6 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
     );
     const base = sized.length >= 8 ? sized : raw;
 
-    const cleanFocus = (focusKeys ?? []).map((k) => k.toLowerCase()).filter((k) => k.length === 1);
     if (cleanFocus.length === 0) return base;
     const focused = base.filter((w) => cleanFocus.some((k) => w.includes(k)));
     return focused.length >= 4 ? focused : base;
@@ -598,7 +607,11 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
                 </p>
                 <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-cyan-400/20 border border-cyan-300/40 px-3 py-0.5 text-xs font-extrabold text-cyan-100">
                   <span>
-                    {langMode === 'fjkd' ? 'Tombol: F, J, K, D' : 'Tombol: Semua Huruf (Kata)'}
+                    {lockFocusKeys && focusKeys && focusKeys.length > 0
+                      ? `${moduleTitle ?? 'Terkunci'}: ${focusKeys.map((k) => k.toUpperCase()).join(', ')}`
+                      : langMode === 'fjkd'
+                        ? 'Tombol: F, J, K, D'
+                        : 'Tombol: Semua Huruf (Kata)'}
                   </span>
                 </div>
               </div>

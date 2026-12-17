@@ -1,19 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Sparkles, ChevronDown, ChevronUp, Gamepad2, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Sparkles,
+  Gamepad2,
+  CheckCircle2,
+  Volume2,
+  VolumeX,
+  Flame,
+  Target,
+  Zap,
+  Eye,
+  EyeOff,
+  Hand,
+  X,
+} from 'lucide-react';
 import { allLessons, levelOf, defaultPassCriteria } from '@/core/constants/curriculum';
-import { GAME_CATALOG } from '@/core/constants/games';
+import {
+  GAME_CATALOG,
+  encodeKeysQueryParam,
+  getPlayModuleConfig,
+} from '@/core/constants/games';
+import { isPlayModule } from '@/core/engine/curriculumViewHelpers';
+import { getFingerInstruction } from '@/core/engine/lessonKeyboardHelpers';
 import { loadGameScores, type GameScoresMap } from '@/core/storage/gameStorage';
 import { useUserProgress } from '@/hooks/useUserProgress';
 import { useTypingSession } from '@/hooks/useTypingSession';
 import { useSound } from '@/hooks/useSound';
 import { HomeRowGuide } from '@/components/keyboard/HomeRowGuide';
-import { VirtualKeyboard } from '@/components/keyboard/VirtualKeyboard';
-import { MetricsBar } from '@/components/typing/MetricsBar';
+import { KeyboardThree3D } from '@/components/keyboard/KeyboardThree3D';
 import { TypingDisplay } from '@/components/typing/TypingDisplay';
 import { ResultDialog } from '@/components/typing/ResultDialog';
 import { LevelOneGuide } from '@/components/keyboard/LevelOneGuide';
-import { BalloonNinjaGame } from '@/components/game/BalloonNinjaGame';
 import { GameCatalogGrid } from '@/components/game/GameCatalogGrid';
 import { NewKeyIntroGuide } from '@/components/keyboard/NewKeyIntroGuide';
 import { ReviewKeyGuide } from '@/components/keyboard/ReviewKeyGuide';
@@ -59,7 +78,7 @@ export const LessonPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { saveSessionResult, stars, isPassed, criteria, results } = useUserProgress();
-  const { triggerKeySound, triggerErrorSound, triggerSuccessSound } = useSound();
+  const { soundTheme, changeSoundTheme, triggerKeySound, triggerErrorSound, triggerSuccessSound } = useSound();
 
   const lesson = allLessons.find((l) => l.id === id);
   const lessonIndex = allLessons.findIndex((l) => l.id === id);
@@ -71,8 +90,19 @@ export const LessonPage: React.FC = () => {
   const [finishedStats, setFinishedStats] = useState<Stats | null>(null);
   const [sessionWeakKeys, setSessionWeakKeys] = useState<Record<string, number>>({});
   const [showHints, setShowHints] = useState(!lesson?.blind);
+  const [showHands, setShowHands] = useState<boolean>(() => {
+    if (typeof localStorage === 'undefined') return true;
+    try {
+      const saved = localStorage.getItem('ketikpro-show-hands');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [sessionKey, setSessionKey] = useState(0);
-  const [showLevelOneReference, setShowLevelOneReference] = useState(false);
+  const [showGuideModal, setShowGuideModal] = useState(false);
+  const [typingStreak, setTypingStreak] = useState(0);
+  const [isWrongShake, setIsWrongShake] = useState(false);
   const [gameScores, setGameScores] = useState<GameScoresMap>(() => loadGameScores());
 
   useEffect(() => {
@@ -85,8 +115,11 @@ export const LessonPage: React.FC = () => {
     };
   }, []);
 
-  const isLatihan08Arcade = lesson?.id === '1-8';
-  const isPlayLesson = lesson?.title.toLowerCase().includes('play') || false;
+  const isPlayLesson = Boolean(lesson && isPlayModule(lesson));
+  const playConfig = useMemo(
+    () => (lesson && isPlayLesson ? getPlayModuleConfig(lesson) : null),
+    [lesson, isPlayLesson]
+  );
   const isGHLesson =
     lesson?.id === '1-19' ||
     (Boolean(lesson?.title.toLowerCase().includes('keys g & h')) && !isPlayLesson);
@@ -394,6 +427,7 @@ export const LessonPage: React.FC = () => {
   const handleRetry = () => {
     setFinishedStats(null);
     setSessionWeakKeys({});
+    setTypingStreak(0);
     setSessionKey((prev) => prev + 1);
   };
 
@@ -401,6 +435,7 @@ export const LessonPage: React.FC = () => {
     if (nextLesson) {
       setFinishedStats(null);
       setSessionWeakKeys({});
+      setTypingStreak(0);
       setSessionKey(0);
       navigate(`/latihan/${nextLesson.id}`);
     }
@@ -411,11 +446,9 @@ export const LessonPage: React.FC = () => {
     typed,
     firstWrong,
     wpm,
-    cpm,
     accuracy,
     errors,
     correctCount,
-    elapsedSeconds,
     progress,
     nextRequiredKey,
     hit,
@@ -438,6 +471,72 @@ export const LessonPage: React.FC = () => {
     triggerSuccessSound,
     disabled: isPlayLesson && useGameMode,
   });
+
+  useEffect(() => {
+    if (!hit) return;
+    if (hit.ok) {
+      setTypingStreak((s) => s + 1);
+      return;
+    }
+    setTypingStreak(0);
+    setIsWrongShake(true);
+    const t = window.setTimeout(() => setIsWrongShake(false), 260);
+    return () => window.clearTimeout(t);
+  }, [hit]);
+
+  const fingerInstruction = useMemo(
+    () => getFingerInstruction(nextRequiredKey),
+    [nextRequiredKey]
+  );
+
+  const highlightNewKeys = useMemo(() => {
+    if (isBNPracticeLesson) return ['b', 'n'];
+    if (isBNReviewLesson) return ['f', 'b', 'n', 'j'];
+    if (isBNLesson) return ['b', 'n'];
+    if (isZSlashPracticeLesson) return ['z', '/'];
+    if (isZSlashReviewLesson) return ['a', 'z', '/', ';'];
+    if (isZSlashLesson) return ['z', '/'];
+    if (isXDotPracticeLesson) return ['x', '.'];
+    if (isXDotReviewLesson) return ['s', 'x', '.', 'l'];
+    if (isXDotLesson) return ['x', '.'];
+    if (isCCommaPracticeLesson) return ['c', ','];
+    if (isCCommaReviewLesson) return ['d', 'c', ',', 'k'];
+    if (isCCommaLesson) return ['c', ','];
+    if (isVMPracticeLesson) return ['v', 'm'];
+    if (isVMReviewLesson) return ['f', 'v', 'm', 'j'];
+    if (isVMLesson) return ['v', 'm'];
+    if (isTPPracticeLesson) return ['t', 'p'];
+    if (isTPReviewLesson) return ['f', 't', 'p', ';'];
+    if (isTPLesson) return ['t', 'p'];
+    if (isQYPracticeLesson) return ['q', 'y'];
+    if (isQYReviewLesson) return ['a', 'q', 'y', 'j'];
+    if (isQYLesson) return ['q', 'y'];
+    if (isWOPracticeLesson) return ['w', 'o'];
+    if (isWOReviewLesson) return ['s', 'w', 'o', 'l'];
+    if (isWOLesson) return ['w', 'o'];
+    if (isEIPracticeLesson) return ['e', 'i'];
+    if (isEIReviewLesson) return ['d', 'e', 'i', 'k'];
+    if (isEILesson) return ['e', 'i'];
+    if (isRULesson) return ['r', 'u'];
+    if (isRUReviewLesson) return ['f', 'r', 'u', 'j'];
+    if (isRUPracticeLesson) return ['r', 'u'];
+    if (isGHLesson) return ['g', 'h'];
+    if (isNewKeyLesson) return newKeysList;
+    if (isReviewLesson) return reviewKeysList;
+    return undefined;
+  }, [
+    isBNPracticeLesson, isBNReviewLesson, isBNLesson,
+    isZSlashPracticeLesson, isZSlashReviewLesson, isZSlashLesson,
+    isXDotPracticeLesson, isXDotReviewLesson, isXDotLesson,
+    isCCommaPracticeLesson, isCCommaReviewLesson, isCCommaLesson,
+    isVMPracticeLesson, isVMReviewLesson, isVMLesson,
+    isTPPracticeLesson, isTPReviewLesson, isTPLesson,
+    isQYPracticeLesson, isQYReviewLesson, isQYLesson,
+    isWOPracticeLesson, isWOReviewLesson, isWOLesson,
+    isEIPracticeLesson, isEIReviewLesson, isEILesson,
+    isRULesson, isRUReviewLesson, isRUPracticeLesson,
+    isGHLesson, isNewKeyLesson, isReviewLesson, newKeysList, reviewKeysList,
+  ]);
 
   if (!lesson) {
     return (
@@ -464,815 +563,907 @@ export const LessonPage: React.FC = () => {
     : false;
   const lessonPassedBefore = lessonResults.some((r) => isPassed(r));
 
-  return (
-    <div
-      className={`mx-auto space-y-6 animate-in fade-in duration-300 ${
-        isLatihan08Arcade && useGameMode ? 'max-w-6xl' : 'max-w-4xl'
-      }`}
-    >
-      <MobileKeyboardGuard />
-      {/* Header bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/belajar"
-            className="rounded-xl border border-border bg-card p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shadow-sm"
-            title="Kembali ke Kurikulum"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <div className="font-mono text-xs font-semibold text-primary uppercase">
-              Pelajaran {lesson.id} · Level {currentLevel}
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {lesson.title}
-            </h1>
-          </div>
-        </div>
+  const hasAnyGuide =
+    currentLevel === 1 ||
+    Boolean(lesson.guide) ||
+    isNewKeyLesson ||
+    isReviewLesson ||
+    isFirstEightKeysLesson ||
+    isLeftHandLesson ||
+    isRightHandLesson ||
+    isGHLesson ||
+    isRULesson ||
+    isRUReviewLesson ||
+    isRUPracticeLesson ||
+    isEILesson ||
+    isEIReviewLesson ||
+    isEIPracticeLesson ||
+    isWOLesson ||
+    isWOReviewLesson ||
+    isWOPracticeLesson ||
+    isQYLesson ||
+    isQYReviewLesson ||
+    isQYPracticeLesson ||
+    isTPLesson ||
+    isTPReviewLesson ||
+    isTPPracticeLesson ||
+    isVMLesson ||
+    isVMReviewLesson ||
+    isVMPracticeLesson ||
+    isCCommaLesson ||
+    isCCommaReviewLesson ||
+    isCCommaPracticeLesson ||
+    isXDotLesson ||
+    isXDotReviewLesson ||
+    isXDotPracticeLesson ||
+    isZSlashLesson ||
+    isZSlashReviewLesson ||
+    isZSlashPracticeLesson ||
+    isBNLesson ||
+    isBNReviewLesson ||
+    isBNPracticeLesson;
 
-        <div className="flex items-center gap-3">
-          {isPlayLesson && (
+  // ==========================================
+  // VIEW A: MENU GAME TERSTANDAR UNTUK SEMUA MODUL PLAY (08, 15, 23, 34, 38, 51, DLL.)
+  // ==========================================
+  if (isPlayLesson && playConfig && useGameMode && !finishedStats) {
+    const encodedKeys = encodeKeysQueryParam(playConfig.keys);
+    return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
+        <div className="max-w-6xl mx-auto space-y-6 animate-in fade-in duration-300">
+          <MobileKeyboardGuard />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Link
+                to="/belajar"
+                data-testid="lesson-back-btn"
+                className="rounded-xl border border-border bg-card p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shadow-sm"
+                title="Kembali ke Kurikulum"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+              <div>
+                <div className="font-mono text-xs font-semibold text-primary uppercase">
+                  Pelajaran {lesson.id} · Level {currentLevel}
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                  {lesson.title}
+                </h1>
+              </div>
+            </div>
+
             <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border text-xs font-semibold">
               <button
+                type="button"
                 onClick={() => setUseGameMode(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${useGameMode
-                  ? 'bg-primary text-primary-foreground shadow-xs font-bold'
-                  : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                title="Mainkan game balon ninja interaktif"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground shadow-xs font-bold cursor-pointer"
               >
-                <span>🎈 Mode Game</span>
+                <span>🎮 Mode Game</span>
               </button>
               <button
+                type="button"
                 onClick={() => setUseGameMode(false)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${!useGameMode
-                  ? 'bg-primary text-primary-foreground shadow-xs font-bold'
-                  : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                title="Beralih ke mode pengetikan teks klasik"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <span>⌨️ Mode Teks</span>
               </button>
             </div>
-          )}
-
-          <div className="hidden sm:block text-right">
-            <div className="text-xs text-muted-foreground">Target Kelulusan:</div>
-            <div className="text-xs font-semibold text-foreground">
-              Akurasi ≥ {currentCriteria.minAccuracy}%{currentCriteria.minWpm > 0 ? ` · ≥ ${currentCriteria.minWpm} WPM` : ''}
-            </div>
           </div>
-        </div>
-      </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground max-w-2xl">
-          {lesson.desc}
-        </p>
-
-        {currentLevel === 1 && (
-          <button
-            onClick={() => setShowLevelOneReference((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors self-start shrink-0"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{showLevelOneReference ? 'Tutup Panduan Ergonomi' : 'Buka Panduan Ergonomi'}</span>
-            {showLevelOneReference ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          </button>
-        )}
-      </div>
-
-      {/* Level 1 Quick Reference Accordion if toggled */}
-      {currentLevel === 1 && showLevelOneReference && (
-        <div className="animate-in fade-in zoom-in-98 duration-200">
-          <LevelOneGuide />
-        </div>
-      )}
-
-      {/* Screen Content: Finished OR Active Session */}
-      {finishedStats ? (
-        <ResultDialog
-          stats={finishedStats}
-          starsCount={sessionStars}
-          isPassed={passedThisSession}
-          minWpm={currentCriteria.minWpm}
-          minAccuracy={currentCriteria.minAccuracy}
-          personalBestWpm={personalBestWpm}
-          weakKeys={sessionWeakKeys}
-          onRetry={handleRetry}
-          onNext={nextLesson ? handleNext : undefined}
-          onBackToCurriculum={() => navigate('/belajar')}
-        />
-      ) : isLatihan08Arcade && useGameMode ? (
-        <div className="space-y-6" data-testid="latihan-08-game-menu">
-          <div className="rounded-3xl border border-primary/30 bg-gradient-to-r from-primary/15 via-amber-500/10 to-card p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground">
-                  <Gamepad2 className="h-3 w-3" />
-                  <span>Latihan 08 · Fokus Tombol F, J, D, K</span>
-                </span>
-                {lessonPassedBefore && (
-                  <span
-                    data-testid="latihan-08-completed-badge"
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-3 py-0.5 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300"
-                  >
-                    <CheckCircle2 className="h-3 w-3" />
-                    <span>Terselesaikan ({lessonResults.length}×)</span>
+          <div className="space-y-6" data-testid="play-module-game-menu">
+            <div className="rounded-3xl border border-primary/30 bg-gradient-to-r from-primary/15 via-amber-500/10 to-card p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground">
+                    <Gamepad2 className="h-3 w-3" />
+                    <span>
+                      Latihan {playConfig.lessonNumberLabel} · Fokus Tombol {playConfig.focusShortLabel}
+                    </span>
                   </span>
-                )}
+                  {lessonPassedBefore && (
+                    <span
+                      data-testid="play-module-completed-badge"
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-3 py-0.5 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      <span>Terselesaikan ({lessonResults.length}×)</span>
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">
+                  Pilih Permainan untuk Menguji Tombol {playConfig.focusShortLabel}
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Seluruh permainan di bawah ini otomatis dikunci khusus untuk melatih tombol{' '}
+                  <strong className="text-foreground">{playConfig.focusShortLabel}</strong>. Klik{' '}
+                  <strong>Play</strong> pada game mana saja untuk langsung berlatih!
+                </p>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">
-                Pilih Permainan untuk Menguji Tombol F, J, D, K
-              </h2>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Seluruh permainan di bawah ini otomatis dikunci khusus untuk melatih koordinasi tombol{' '}
-                <strong className="text-foreground">F, J, D, K</strong> (telunjuk &amp; jari tengah kiri-kanan). Klik <strong>Play</strong> pada game mana saja untuk langsung berlatih!
-              </p>
+              {nextLesson && (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="shrink-0 inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted cursor-pointer"
+                >
+                  <span>Lanjut ke Materi Berikutnya →</span>
+                </button>
+              )}
             </div>
-            {nextLesson && (
-              <button
-                type="button"
-                onClick={handleNext}
-                className="shrink-0 inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted cursor-pointer"
-              >
-                <span>Lanjut ke Materi Berikutnya →</span>
-              </button>
-            )}
+
+            <GameCatalogGrid
+              items={GAME_CATALOG}
+              scores={gameScores}
+              focusTagOverride={`Fokus: ${playConfig.focusShortLabel}`}
+              ctaLabel="Play"
+              onSelectGame={(item) =>
+                navigate(`/game/${item.id}?keys=${encodeURIComponent(encodedKeys)}&from=latihan-${lesson.id}`)
+              }
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==========================================
+  // VIEW B: RESULT DIALOG (SCROLLABLE CENTRED)
+  // ==========================================
+  if (finishedStats) {
+    return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6 bg-gradient-to-b from-amber-50/50 via-background to-orange-50/40 dark:from-slate-950 dark:via-background dark:to-slate-950">
+        <div className="max-w-4xl mx-auto py-2">
+          <ResultDialog
+            stats={finishedStats}
+            starsCount={sessionStars}
+            isPassed={passedThisSession}
+            minWpm={currentCriteria.minWpm}
+            minAccuracy={currentCriteria.minAccuracy}
+            personalBestWpm={personalBestWpm}
+            weakKeys={sessionWeakKeys}
+            onRetry={handleRetry}
+            onNext={nextLesson ? handleNext : undefined}
+            onBackToCurriculum={() => navigate('/belajar')}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // ==========================================
+  // VIEW D: FULL-VIEWPORT 3D TYPING LESSON
+  // ==========================================
+  return (
+    <div
+      key={sessionKey}
+      data-testid="lesson-full-viewport"
+      className="h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden relative bg-gradient-to-b from-amber-50/65 via-background to-orange-50/50 dark:from-slate-950 dark:via-background dark:to-slate-950"
+    >
+      {/* Floating Mobile Keyboard Warning (only visible on <768px) */}
+      <div className="pointer-events-auto absolute top-14 inset-x-3 z-50">
+        <MobileKeyboardGuard />
+      </div>
+
+      {/* 1. Compact Floating Top HUD */}
+      <header className="shrink-0 max-w-6xl w-full mx-auto rounded-2xl border border-border/80 bg-card/90 backdrop-blur-md px-3 py-2 sm:px-4 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+        {/* Left: Back + Title + Session Progress Bar */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <Link
+            to="/belajar"
+            data-testid="lesson-back-btn"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/90 px-2.5 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+            title="Kembali ke Peta Belajar"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Kembali</span>
+          </Link>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-primary">
+              <span>Pelajaran {lesson.id}</span>
+              <span className="text-muted-foreground font-semibold hidden sm:inline">
+                · Target ≥{currentCriteria.minAccuracy}%
+                {currentCriteria.minWpm > 0 ? ` · ≥${currentCriteria.minWpm} WPM` : ''}
+              </span>
+            </div>
+            <h1 className="text-sm sm:text-base font-extrabold text-foreground truncate max-w-[200px] sm:max-w-[260px]">
+              {lesson.title}
+            </h1>
           </div>
 
-          <GameCatalogGrid
-            items={GAME_CATALOG}
-            scores={gameScores}
-            focusTagOverride="Fokus: F, J, D, K"
-            ctaLabel="Play"
-            onSelectGame={(item) => navigate(`/game/${item.id}?keys=fjdk&from=latihan-1-8`)}
-          />
+          {/* Progress Bar */}
+          <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-border/70">
+            <div className="w-28 space-y-0.5">
+              <div className="flex items-center justify-between text-[10px] font-bold">
+                <span className="text-muted-foreground">Progres</span>
+                <span className="font-mono text-foreground">{Math.round(progress)}%</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-500 transition-all duration-200"
+                  style={{ width: `${Math.min(100, Math.round(progress))}%` }}
+                />
+              </div>
+            </div>
+            <span className="text-[11px] font-mono font-bold text-muted-foreground">
+              {correctCount}/{lesson.text.length}
+            </span>
+          </div>
         </div>
-      ) : isPlayLesson && useGameMode ? (
-        <div key={sessionKey} className="space-y-6">
-          <BalloonNinjaGame
-            lesson={lesson}
-            onFinish={handleFinish}
-            onExit={() => navigate('/belajar')}
-            onSwitchToClassic={() => setUseGameMode(false)}
-          />
 
-          {/* Virtual Keyboard visual guide below the game */}
-          {showHints && !lesson.blind && (
-            <VirtualKeyboard
-              nextChar=""
-              hit={null}
-              initialMode="keyboard-only"
-            />
+        {/* Center: Live Accuracy, WPM, Streak */}
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="text-center">
+            <div className="text-[9px] font-extrabold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
+              <Target className="h-2.5 w-2.5 text-emerald-500" />
+              <span>Akurasi</span>
+            </div>
+            <div
+              className={`font-mono text-sm sm:text-base font-black leading-tight ${
+                accuracy < 90 && errors > 0
+                  ? 'text-rose-500'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              }`}
+            >
+              {accuracy}%
+            </div>
+          </div>
+
+          <div className="text-center">
+            <div className="text-[9px] font-extrabold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
+              <Zap className="h-2.5 w-2.5 text-amber-500" />
+              <span>WPM</span>
+            </div>
+            <div className="font-mono text-sm sm:text-base font-black text-primary leading-tight">
+              {wpm}
+            </div>
+          </div>
+
+          <div
+            className={`rounded-xl border px-2.5 py-0.5 text-center transition-all ${
+              typingStreak >= 5
+                ? 'border-amber-400 bg-amber-400/15 text-amber-600 dark:text-amber-300'
+                : 'border-border bg-muted/40 text-muted-foreground'
+            }`}
+            title="Ketukan benar beruntun"
+          >
+            <div className="text-[9px] font-extrabold uppercase tracking-wider leading-none flex items-center justify-center gap-0.5">
+              <Flame className="h-2.5 w-2.5 text-orange-500" />
+              <span>Streak</span>
+            </div>
+            <div className="font-mono text-xs sm:text-sm font-black leading-tight">
+              {typingStreak}×
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Mode Toggle, Guide Drawer, Mute */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isPlayLesson && (
+            <button
+              type="button"
+              onClick={() => setUseGameMode(true)}
+              className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-purple-400/40 bg-purple-500/10 px-2.5 py-1.5 text-xs font-extrabold text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 cursor-pointer"
+            >
+              <Gamepad2 className="h-3.5 w-3.5" />
+              <span>Mode Game</span>
+            </button>
+          )}
+
+          {!lesson.blind && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowHands((prev) => {
+                  const next = !prev;
+                  if (typeof localStorage !== 'undefined') {
+                    try {
+                      localStorage.setItem('ketikpro-show-hands', String(next));
+                    } catch {
+                      // ignore storage error
+                    }
+                  }
+                  return next;
+                });
+                inputRef.current?.focus();
+              }}
+              data-testid="lesson-hands-toggle-btn"
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                showHands
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                  : 'border-border bg-background/90 text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`}
+              title={showHands ? 'Sembunyikan Panduan Tangan 3D' : 'Tampilkan Panduan Tangan 3D'}
+            >
+              <Hand className="h-3.5 w-3.5" />
+              <span>Tangan: {showHands ? 'ON' : 'OFF'}</span>
+            </button>
+          )}
+
+          {hasAnyGuide && (
+            <button
+              type="button"
+              onClick={() => setShowGuideModal(true)}
+              data-testid="lesson-guide-btn"
+              className="inline-flex items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+              title="Buka Panduan Jari & Materi"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Panduan</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => changeSoundTheme(soundTheme === 'off' ? 'mechanical' : 'off')}
+            data-testid="lesson-mute-btn"
+            className="rounded-xl border border-border bg-background/90 p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            title={soundTheme === 'off' ? 'Nyalakan Audio' : 'Bisukan Audio'}
+            aria-label={soundTheme === 'off' ? 'Nyalakan Audio' : 'Bisukan Audio'}
+          >
+            {soundTheme === 'off' ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* 2. Middle Interactive Typing Text Area */}
+      <section className="shrink-0 max-w-5xl w-full mx-auto">
+        <TypingDisplay
+          compact
+          isWrongShake={isWrongShake}
+          text={lesson.text}
+          typed={typed}
+          firstWrong={firstWrong}
+          isStarted={isStarted}
+          isPaused={isPaused}
+          isDone={isDone}
+          correction={correction}
+          isBlind={lesson.blind}
+          showHints={showHints}
+          inputRef={inputRef}
+          onToggleHints={() => setShowHints((prev) => !prev)}
+          onReset={() => {
+            setTypingStreak(0);
+            resetSession();
+          }}
+          onTogglePause={togglePause}
+          onToggleCorrection={toggleCorrection}
+          onExit={() => navigate('/belajar')}
+        />
+      </section>
+
+      {/* 3. Kid-Friendly Finger Guide Pill + Three.js 3D Interactive QWERTY Keyboard */}
+      <section className="flex-1 min-h-0 max-w-6xl w-full mx-auto flex flex-col gap-1.5">
+        {/* Finger Instruction Strip Above 3D Keyboard */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div
+            data-testid="finger-guide-pill"
+            className="inline-flex items-center gap-2 rounded-full border-2 px-3.5 py-1 text-xs sm:text-sm font-extrabold text-foreground shadow-2xs transition-all"
+            style={{
+              borderColor: fingerInstruction.borderHex,
+              backgroundColor: `color-mix(in oklab, ${fingerInstruction.cssVar} 22%, var(--card))`,
+            }}
+          >
+            <Hand className="h-4 w-4 shrink-0" style={{ color: fingerInstruction.borderHex }} />
+            <span>{fingerInstruction.instructionText}</span>
+          </div>
+
+          {!lesson.blind && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowHints((prev) => !prev);
+                inputRef.current?.focus();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/85 px-3 py-1 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              {showHints ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              <span>{showHints ? 'Sembunyikan Keyboard 3D' : 'Tampilkan Keyboard 3D'}</span>
+            </button>
           )}
         </div>
-      ) : (
-        <div key={sessionKey} className="space-y-6">
-          {/* New Key Introduction Guide for 1-12 (Keys a & ;) and other new keys lessons */}
-          {isNewKeyLesson && (
-            <NewKeyIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              keys={newKeysList}
-              isOpen={showNewKeyIntro}
-              onToggleOpen={() => setShowNewKeyIntro((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
 
-          {/* Review Guide for 1-13 (Review: a & ;) */}
-          {isReviewLesson && (
-            <ReviewKeyGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showReviewGuide}
-              onToggleOpen={() => setShowReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* First 8 Keys Word Practice Guide for 1-14 */}
-          {isFirstEightKeysLesson && (
-            <FirstEightKeysGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showFirstEightKeysGuide}
-              onToggleOpen={() => setShowFirstEightKeysGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Left Hand Isolation Guide for 1-17 */}
-          {isLeftHandLesson && (
-            <LeftHandGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showLeftHandGuide}
-              onToggleOpen={() => setShowLeftHandGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Right Hand Isolation Guide for 1-18 */}
-          {isRightHandLesson && (
-            <RightHandGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showRightHandGuide}
-              onToggleOpen={() => setShowRightHandGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* G & H Inward Reach Introduction Guide for 1-19 */}
-          {isGHLesson && (
-            <GHIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showGHGuide}
-              onToggleOpen={() => setShowGHGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* R & U Upward Reach Introduction Guide for 2-1 (Keys r & u) */}
-          {isRULesson && (
-            <RUIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showRUGuide}
-              onToggleOpen={() => setShowRUGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* R & U Review Guide for 2-2 (Review: r & u) */}
-          {isRUReviewLesson && (
-            <RUReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showRUReviewGuide}
-              onToggleOpen={() => setShowRUReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* R & U Word Practice Guide for 2-3 (Practice: r & u) */}
-          {isRUPracticeLesson && (
-            <RUPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showRUPracticeGuide}
-              onToggleOpen={() => setShowRUPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* E & I Upward Reach Introduction Guide for 2-4 (Keys e & i) */}
-          {isEILesson && (
-            <EIIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showEIGuide}
-              onToggleOpen={() => setShowEIGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* E & I Review Guide for 2-5 (Review: e & i) */}
-          {isEIReviewLesson && (
-            <EIReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showEIReviewGuide}
-              onToggleOpen={() => setShowEIReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* E & I Word Practice Guide for 2-6 (Practice: e & i) */}
-          {isEIPracticeLesson && (
-            <EIPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showEIPracticeGuide}
-              onToggleOpen={() => setShowEIPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* W & O Upward Reach Introduction Guide for 2-12 (Keys w & o) */}
-          {isWOLesson && (
-            <WOIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showWOGuide}
-              onToggleOpen={() => setShowWOGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* W & O Review Guide for 2-13 (Review: w & o) */}
-          {isWOReviewLesson && (
-            <WOReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showWOReviewGuide}
-              onToggleOpen={() => setShowWOReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* W & O Word Practice Guide for 2-14 (Practice: w & o) */}
-          {isWOPracticeLesson && (
-            <WOPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showWOPracticeGuide}
-              onToggleOpen={() => setShowWOPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Q & Y Upward Reach Introduction Guide for 2-16 (Keys q & y) */}
-          {isQYLesson && (
-            <QYIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showQYGuide}
-              onToggleOpen={() => setShowQYGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Q & Y Review Guide for 2-17 (Review: q & y) */}
-          {isQYReviewLesson && (
-            <QYReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showQYReviewGuide}
-              onToggleOpen={() => setShowQYReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Q & Y Word Practice Guide for 2-18 (Practice: q & y) */}
-          {isQYPracticeLesson && (
-            <QYPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showQYPracticeGuide}
-              onToggleOpen={() => setShowQYPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* T & P Upward Reach Introduction Guide for 2-19 (Keys t & p / Keys p & t) */}
-          {isTPLesson && (
-            <TPIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showTPGuide}
-              onToggleOpen={() => setShowTPGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* T & P Review Guide for 2-20 (Review: t & p / Review: p & t) */}
-          {isTPReviewLesson && (
-            <TPReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showTPReviewGuide}
-              onToggleOpen={() => setShowTPReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* T & P Word Practice Guide for 2-21 (Practice: t & p / Practice: p & t) */}
-          {isTPPracticeLesson && (
-            <TPPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showTPPracticeGuide}
-              onToggleOpen={() => setShowTPPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* V & M Downward Reach Introduction Guide for 3-1 (Keys v & m) */}
-          {isVMLesson && (
-            <VMIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showVMGuide}
-              onToggleOpen={() => setShowVMGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* V & M Downward Reach Review Guide for 3-2 (Review: v & m) */}
-          {isVMReviewLesson && (
-            <VMReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showVMReviewGuide}
-              onToggleOpen={() => setShowVMReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* V & M Downward Reach Practice Guide for 3-3 (Practice: v & m) */}
-          {isVMPracticeLesson && (
-            <VMPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showVMPracticeGuide}
-              onToggleOpen={() => setShowVMPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* C & Comma Downward Reach Introduction Guide for 3-6 (Keys c & ,) */}
-          {isCCommaLesson && (
-            <CCommaIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showCCommaGuide}
-              onToggleOpen={() => setShowCCommaGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* C & Comma Downward Reach Review Guide for 3-7 (Review: c & ,) */}
-          {isCCommaReviewLesson && (
-            <CCommaReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showCCommaReviewGuide}
-              onToggleOpen={() => setShowCCommaReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* C & Comma Downward Reach Practice Guide for 3-8 (Practice: c & ,) */}
-          {isCCommaPracticeLesson && (
-            <CCommaPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showCCommaPracticeGuide}
-              onToggleOpen={() => setShowCCommaPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* X & Dot Downward Reach Introduction Guide for 3-13 (Keys x & .) */}
-          {isXDotLesson && (
-            <XDotIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showXDotGuide}
-              onToggleOpen={() => setShowXDotGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* X & Dot Downward Reach Review Guide for 3-14 (Review: x & .) */}
-          {isXDotReviewLesson && (
-            <XDotReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showXDotReviewGuide}
-              onToggleOpen={() => setShowXDotReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* X & Dot Downward Reach Practice Guide for 3-15 (Practice: x & .) */}
-          {isXDotPracticeLesson && (
-            <XDotPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showXDotPracticeGuide}
-              onToggleOpen={() => setShowXDotPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Z & Slash Downward Reach Introduction Guide for 3-18 (Keys z & /) */}
-          {isZSlashLesson && (
-            <ZSlashIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showZSlashGuide}
-              onToggleOpen={() => setShowZSlashGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Z & Slash Downward Reach Review Guide for 3-19 (Review: z & /) */}
-          {isZSlashReviewLesson && (
-            <ZSlashReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showZSlashReviewGuide}
-              onToggleOpen={() => setShowZSlashReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Z & Slash Downward Reach Practice Guide for 3-20 (Practice: z & /) */}
-          {isZSlashPracticeLesson && (
-            <ZSlashPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showZSlashPracticeGuide}
-              onToggleOpen={() => setShowZSlashPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* B & N Downward Reach Introduction Guide for 3-24 (Keys b & n) */}
-          {isBNLesson && (
-            <BNIntroGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showBNGuide}
-              onToggleOpen={() => setShowBNGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* B & N Downward Reach Review Guide for 3-25 (Review: b & n) */}
-          {isBNReviewLesson && (
-            <BNReviewGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showBNReviewGuide}
-              onToggleOpen={() => setShowBNReviewGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* B & N Word & Sentence Practice Guide for 3-26 (Practice: b & n) */}
-          {isBNPracticeLesson && (
-            <BNPracticeGuide
-              lessonId={lesson.id}
-              lessonTitle={lesson.title}
-              isOpen={showBNPracticeGuide}
-              onToggleOpen={() => setShowBNPracticeGuide((prev) => !prev)}
-              onWarmupComplete={() => {
-                inputRef.current?.focus();
-              }}
-            />
-          )}
-
-          {/* Home row guide if specified */}
-          {lesson.guide && (
-            <HomeRowGuide
-              activeChar={nextRequiredKey}
-              highlightNewKeys={
-                isBNPracticeLesson
-                  ? ['b', 'n']
-                  : isBNReviewLesson
-                    ? ['f', 'b', 'n', 'j']
-                    : isBNLesson
-                      ? ['b', 'n']
-                      : isZSlashPracticeLesson
-                        ? ['z', '/']
-                        : isZSlashReviewLesson
-                          ? ['a', 'z', '/', ';']
-                          : isZSlashLesson
-                            ? ['z', '/']
-                            : isXDotPracticeLesson
-                              ? ['x', '.']
-                              : isXDotReviewLesson
-                                ? ['s', 'x', '.', 'l']
-                                : isXDotLesson
-                                  ? ['x', '.']
-                                  : isCCommaPracticeLesson
-                                    ? ['c', ',']
-                                    : isCCommaReviewLesson
-                                      ? ['d', 'c', ',', 'k']
-                                      : isCCommaLesson
-                                        ? ['c', ',']
-                                        : isVMPracticeLesson
-                                          ? ['v', 'm']
-                                          : isVMReviewLesson
-                                            ? ['f', 'v', 'm', 'j']
-                                            : isVMLesson
-                                              ? ['v', 'm']
-                                              : isTPPracticeLesson
-                                                ? ['t', 'p']
-                                                : isTPReviewLesson
-                                                  ? ['f', 't', 'p', ';']
-                                                  : isTPLesson
-                                                    ? ['t', 'p']
-                                                    : isQYPracticeLesson
-                                                      ? ['q', 'y']
-                                                      : isQYReviewLesson
-                                                        ? ['a', 'q', 'y', 'j']
-                                                        : isQYLesson
-                                                          ? ['q', 'y']
-                                                          : isWOPracticeLesson
-                                                            ? ['w', 'o']
-                                                            : isWOReviewLesson
-                                                              ? ['s', 'w', 'o', 'l']
-                                                              : isWOLesson
-                                                                ? ['w', 'o']
-                                                                : isEIPracticeLesson
-                                                                  ? ['e', 'i']
-                                                                  : isEIReviewLesson
-                                                                    ? ['d', 'e', 'i', 'k']
-                                                                    : isEILesson
-                                                                      ? ['e', 'i']
-                                                                      : isRULesson
-                                                                        ? ['r', 'u']
-                                                                        : isRUReviewLesson
-                                                                          ? ['f', 'r', 'u', 'j']
-                                                                          : isRUPracticeLesson
-                                                                            ? ['r', 'u']
-                                                                            : isGHLesson
-                                                                              ? ['g', 'h']
-                                                                              : isNewKeyLesson
-                                                                                ? newKeysList
-                                                                                : isReviewLesson
-                                                                                  ? reviewKeysList
-                                                                                  : undefined
-              }
-              focusHand={isLeftHandLesson ? 'left' : isRightHandLesson ? 'right' : 'both'}
-            />
-          )}
-
-          {/* Real-time Metrics bar */}
-          <MetricsBar
-            wpm={wpm}
-            cpm={cpm}
-            accuracy={accuracy}
-            errors={errors}
-            correctCount={correctCount}
-            totalChars={lesson.text.length}
-            elapsedSeconds={elapsedSeconds}
-            timeLimit={lesson.timeLimit}
-            progress={progress}
-            isPaused={isPaused}
-            personalBestWpm={personalBestWpm}
-          />
-
-          {/* Typing Area Display with full controls: Mulai, Jeda, Ulangi, Keluar, dan Koreksi */}
-          <TypingDisplay
-            text={lesson.text}
-            typed={typed}
-            firstWrong={firstWrong}
-            isStarted={isStarted}
-            isPaused={isPaused}
-            isDone={isDone}
-            correction={correction}
-            isBlind={lesson.blind}
-            showHints={showHints}
-            inputRef={inputRef}
-            onToggleHints={() => setShowHints((prev) => !prev)}
-            onReset={resetSession}
-            onTogglePause={togglePause}
-            onToggleCorrection={toggleCorrection}
-            onExit={() => navigate('/belajar')}
-          />
-
-          {/* Virtual Keyboard */}
+        {/* 3D Interactive QWERTY Canvas Container */}
+        <div className="flex-1 min-h-0 relative rounded-3xl border-2 border-amber-200/80 dark:border-amber-500/30 shadow-lg overflow-hidden">
           {showHints && !lesson.blind ? (
-            <VirtualKeyboard
+            <KeyboardThree3D
               nextChar={nextRequiredKey}
               hit={hit}
-              initialMode={lesson.blind ? 'blind' : 'full'}
-              newKeys={
-                isBNPracticeLesson
-                  ? ['b', 'n']
-                  : isBNReviewLesson
-                    ? ['f', 'b', 'n', 'j']
-                    : isBNLesson
-                      ? ['b', 'n']
-                      : isZSlashPracticeLesson
-                        ? ['z', '/']
-                        : isZSlashReviewLesson
-                          ? ['a', 'z', '/', ';']
-                          : isZSlashLesson
-                            ? ['z', '/']
-                            : isXDotPracticeLesson
-                              ? ['x', '.']
-                              : isXDotReviewLesson
-                                ? ['s', 'x', '.', 'l']
-                                : isXDotLesson
-                                  ? ['x', '.']
-                                  : isCCommaPracticeLesson
-                                    ? ['c', ',']
-                                    : isCCommaReviewLesson
-                                      ? ['d', 'c', ',', 'k']
-                                      : isCCommaLesson
-                                        ? ['c', ',']
-                                        : isVMPracticeLesson
-                                          ? ['v', 'm']
-                                          : isVMReviewLesson
-                                            ? ['f', 'v', 'm', 'j']
-                                            : isVMLesson
-                                              ? ['v', 'm']
-                                              : isTPLesson
-                                                ? ['t', 'p']
-                                                : isQYLesson
-                                                  ? ['q', 'y']
-                                                  : isWOLesson
-                                                    ? ['w', 'o']
-                                                    : isEILesson
-                                                      ? ['e', 'i']
-                                                      : isRULesson
-                                                        ? ['r', 'u']
-                                                        : isGHLesson
-                                                          ? ['g', 'h']
-                                                          : isNewKeyLesson
-                                                            ? newKeysList
-                                                            : isReviewLesson
-                                                              ? reviewKeysList
-                                                              : undefined
-              }
+              isDone={isDone}
+              showHints={true}
+              showHands={showHands}
+              newKeys={highlightNewKeys}
             />
           ) : (
-            <p className="text-center text-xs sm:text-sm text-muted-foreground py-4">
-              {lesson.blind
-                ? 'Mode Tanpa Petunjuk — Percaya sepenuhnya pada memori jari Anda tanpa melihat keyboard.'
-                : 'Keyboard visual disembunyikan. Klik ikon mata untuk memunculkannya kembali.'}
-            </p>
+            <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-amber-50/60 to-sky-50/60 dark:from-slate-900 dark:to-slate-950 space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3.5 py-1 text-xs font-extrabold text-primary">
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Mode Tanpa Petunjuk</span>
+              </div>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
+                {lesson.blind
+                  ? 'Percaya sepenuhnya pada memori jari Anda tanpa melihat keyboard.'
+                  : 'Keyboard 3D disembunyikan. Klik "Tampilkan Keyboard 3D" di atas kanan untuk memunculkannya kembali.'}
+              </p>
+            </div>
           )}
+        </div>
+      </section>
+
+      {/* Floating Guide Modal Overlay (keeps main workspace scrollbar-free) */}
+      {showGuideModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => {
+            setShowGuideModal(false);
+            inputRef.current?.focus();
+          }}
+        >
+          <div
+            className="max-w-4xl w-full max-h-[88vh] overflow-y-auto rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-2 text-base font-extrabold text-foreground">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <span>Panduan Jari · {lesson.title}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Siap Mengetik!</span>
+              </button>
+            </div>
+
+            {currentLevel === 1 && <LevelOneGuide />}
+
+            {lesson.guide && (
+              <HomeRowGuide
+                activeChar={nextRequiredKey}
+                highlightNewKeys={highlightNewKeys}
+                focusHand={isLeftHandLesson ? 'left' : isRightHandLesson ? 'right' : 'both'}
+              />
+            )}
+
+            {isNewKeyLesson && (
+              <NewKeyIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                keys={newKeysList}
+                isOpen={showNewKeyIntro}
+                onToggleOpen={() => setShowNewKeyIntro((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isReviewLesson && (
+              <ReviewKeyGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showReviewGuide}
+                onToggleOpen={() => setShowReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isFirstEightKeysLesson && (
+              <FirstEightKeysGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showFirstEightKeysGuide}
+                onToggleOpen={() => setShowFirstEightKeysGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isLeftHandLesson && (
+              <LeftHandGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showLeftHandGuide}
+                onToggleOpen={() => setShowLeftHandGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isRightHandLesson && (
+              <RightHandGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showRightHandGuide}
+                onToggleOpen={() => setShowRightHandGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isGHLesson && (
+              <GHIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showGHGuide}
+                onToggleOpen={() => setShowGHGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isRULesson && (
+              <RUIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showRUGuide}
+                onToggleOpen={() => setShowRUGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isRUReviewLesson && (
+              <RUReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showRUReviewGuide}
+                onToggleOpen={() => setShowRUReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isRUPracticeLesson && (
+              <RUPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showRUPracticeGuide}
+                onToggleOpen={() => setShowRUPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isEILesson && (
+              <EIIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showEIGuide}
+                onToggleOpen={() => setShowEIGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isEIReviewLesson && (
+              <EIReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showEIReviewGuide}
+                onToggleOpen={() => setShowEIReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isEIPracticeLesson && (
+              <EIPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showEIPracticeGuide}
+                onToggleOpen={() => setShowEIPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isWOLesson && (
+              <WOIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showWOGuide}
+                onToggleOpen={() => setShowWOGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isWOReviewLesson && (
+              <WOReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showWOReviewGuide}
+                onToggleOpen={() => setShowWOReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isWOPracticeLesson && (
+              <WOPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showWOPracticeGuide}
+                onToggleOpen={() => setShowWOPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isQYLesson && (
+              <QYIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showQYGuide}
+                onToggleOpen={() => setShowQYGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isQYReviewLesson && (
+              <QYReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showQYReviewGuide}
+                onToggleOpen={() => setShowQYReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isQYPracticeLesson && (
+              <QYPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showQYPracticeGuide}
+                onToggleOpen={() => setShowQYPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isTPLesson && (
+              <TPIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showTPGuide}
+                onToggleOpen={() => setShowTPGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isTPReviewLesson && (
+              <TPReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showTPReviewGuide}
+                onToggleOpen={() => setShowTPReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isTPPracticeLesson && (
+              <TPPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showTPPracticeGuide}
+                onToggleOpen={() => setShowTPPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isVMLesson && (
+              <VMIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showVMGuide}
+                onToggleOpen={() => setShowVMGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isVMReviewLesson && (
+              <VMReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showVMReviewGuide}
+                onToggleOpen={() => setShowVMReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isVMPracticeLesson && (
+              <VMPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showVMPracticeGuide}
+                onToggleOpen={() => setShowVMPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isCCommaLesson && (
+              <CCommaIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showCCommaGuide}
+                onToggleOpen={() => setShowCCommaGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isCCommaReviewLesson && (
+              <CCommaReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showCCommaReviewGuide}
+                onToggleOpen={() => setShowCCommaReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isCCommaPracticeLesson && (
+              <CCommaPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showCCommaPracticeGuide}
+                onToggleOpen={() => setShowCCommaPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isXDotLesson && (
+              <XDotIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showXDotGuide}
+                onToggleOpen={() => setShowXDotGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isXDotReviewLesson && (
+              <XDotReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showXDotReviewGuide}
+                onToggleOpen={() => setShowXDotReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isXDotPracticeLesson && (
+              <XDotPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showXDotPracticeGuide}
+                onToggleOpen={() => setShowXDotPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isZSlashLesson && (
+              <ZSlashIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showZSlashGuide}
+                onToggleOpen={() => setShowZSlashGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isZSlashReviewLesson && (
+              <ZSlashReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showZSlashReviewGuide}
+                onToggleOpen={() => setShowZSlashReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isZSlashPracticeLesson && (
+              <ZSlashPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showZSlashPracticeGuide}
+                onToggleOpen={() => setShowZSlashPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isBNLesson && (
+              <BNIntroGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showBNGuide}
+                onToggleOpen={() => setShowBNGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isBNReviewLesson && (
+              <BNReviewGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showBNReviewGuide}
+                onToggleOpen={() => setShowBNReviewGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+            {isBNPracticeLesson && (
+              <BNPracticeGuide
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                isOpen={showBNPracticeGuide}
+                onToggleOpen={() => setShowBNPracticeGuide((prev) => !prev)}
+                onWarmupComplete={() => {
+                  setShowGuideModal(false);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

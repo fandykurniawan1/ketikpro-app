@@ -11,10 +11,9 @@ import {
 import confetti from 'canvas-confetti';
 import {
   BUBBLES_MAX_HP,
-  FJKD_DRILL_WORDS,
   RAIN_LEVELS,
   buildFocusedWordPool,
-  isFjdkSubset,
+  buildLockedModuleWordPool,
   type RainLevelConfig,
 } from '@/core/constants/games';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
@@ -72,6 +71,7 @@ export const RainGame: React.FC<CommonArcadeGameProps> = ({
   focusKeys,
   lockFocusKeys = false,
   autoStart = false,
+  moduleTitle,
   backLabel = 'Kembali ke Menu Game',
   onSessionComplete,
   onBackToMenu,
@@ -92,29 +92,33 @@ export const RainGame: React.FC<CommonArcadeGameProps> = ({
       .filter((k) => k.length === 1 && k !== ' ');
     if (cleanFocus.length === 0) return RAIN_LEVELS;
 
-    const usePureFjdk = lockFocusKeys && isFjdkSubset(cleanFocus);
-    const words = usePureFjdk ? FJKD_DRILL_WORDS : buildFocusedWordPool(cleanFocus);
+    const moduleLabel = moduleTitle ?? 'Latihan Terkunci';
+    const isAllAlpha = cleanFocus.length >= 20;
+    const focusPreview = isAllAlpha ? 'A–Z' : cleanFocus.map((k) => k.toUpperCase()).join(', ');
+    const words = lockFocusKeys
+      ? buildLockedModuleWordPool(cleanFocus, 2, 5)
+      : buildFocusedWordPool(cleanFocus);
 
     const adaptiveLevel: RainLevelConfig = {
       level: 1,
-      title: usePureFjdk
-        ? `Latihan 08: Fokus [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+      title: lockFocusKeys
+        ? `${moduleLabel}: Fokus [${focusPreview}]`
         : `Mode Adaptif: Fokus Tombol [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      shortTitle: usePureFjdk ? 'Latihan 08 · FJDK' : 'Fokus Weak Keys',
-      desc: usePureFjdk
-        ? 'Pola 2–4 huruf murni menggunakan tombol F, J, D, K.'
+      shortTitle: lockFocusKeys ? `${moduleLabel}` : 'Fokus Weak Keys',
+      desc: lockFocusKeys
+        ? `Kata & pola 2–5 karakter khusus menggunakan tombol ${focusPreview}.`
         : `Memprioritaskan kata yang memuat tombol lemahmu (${cleanFocus
             .map((k) => k.toUpperCase())
             .join(', ')}).`,
-      keyScopeLabel: usePureFjdk ? 'Terkunci · Tombol F, J, D, K' : 'Rekomendasi Weak Keys',
+      keyScopeLabel: lockFocusKeys ? `Terkunci · ${focusPreview}` : 'Rekomendasi Weak Keys',
       baseSpeed: 6.4,
       spawnIntervalMs: 2100,
       maxActive: 4,
       wordsId: words,
-      wordsEn: usePureFjdk ? words : undefined,
+      wordsEn: lockFocusKeys ? words : undefined,
     };
     return lockFocusKeys ? [adaptiveLevel] : [adaptiveLevel, ...RAIN_LEVELS];
-  }, [focusKeys, lockFocusKeys]);
+  }, [focusKeys, lockFocusKeys, moduleTitle]);
 
   const [selectedLevel, setSelectedLevel] = useState<RainLevelConfig>(() => availableLevels[0]!);
   const [langOption, setLangOption] = useState<RainLangOption>('id');

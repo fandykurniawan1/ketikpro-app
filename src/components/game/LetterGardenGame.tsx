@@ -57,6 +57,7 @@ export const LetterGardenGame: React.FC<CommonArcadeGameProps> = ({
   focusKeys,
   lockFocusKeys = false,
   autoStart = false,
+  moduleTitle,
   backLabel = 'Kembali ke Menu Game',
   onSessionComplete,
   onBackToMenu,
@@ -76,18 +77,19 @@ export const LetterGardenGame: React.FC<CommonArcadeGameProps> = ({
       .filter((k) => k.length === 1 && k !== ' ');
     if (cleanFocus.length === 0) return LETTER_GARDEN_KEY_PRESETS;
 
+    const moduleLabel = moduleTitle ?? 'Latihan Terkunci';
     const adaptivePreset: LetterGardenKeyPreset = {
       id: 'default-fj',
       label: lockFocusKeys
-        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        ? `${moduleLabel}: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
         : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
       desc: lockFocusKeys
-        ? 'Fokus terkunci pada tombol Latihan 08.'
+        ? `Fokus terkunci pada tombol ${moduleLabel}.`
         : 'Preset khusus tombol lemah yang paling butuh latihan ketepatan.',
       keys: cleanFocus,
     };
     return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...LETTER_GARDEN_KEY_PRESETS];
-  }, [focusKeys, lockFocusKeys]);
+  }, [focusKeys, lockFocusKeys, moduleTitle]);
 
   const [selectedPreset, setSelectedPreset] = useState<LetterGardenKeyPreset>(
     () => availablePresets[0]!

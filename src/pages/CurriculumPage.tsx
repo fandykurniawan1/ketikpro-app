@@ -415,8 +415,8 @@ export const CurriculumPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Tactile Playful Cards Grid (4 cols desktop so badges never truncate) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {/* Tactile Playful Cards Grid (full-width responsive without truncation) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                   {lv.lessons.map((lesson) => {
                     const globalIdx = lessonIndexMap.get(lesson.id) ?? 0;
                     const lessonNum = String(globalIdx + 1).padStart(2, '0');

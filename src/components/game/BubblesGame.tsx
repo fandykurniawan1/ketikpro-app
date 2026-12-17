@@ -11,6 +11,7 @@ import {
 import confetti from 'canvas-confetti';
 import {
   BUBBLES_DURATION_SECONDS,
+  BUBBLES_INDONESIAN_WORDS,
   BUBBLES_LEVELS,
   BUBBLES_MAX_HP,
   type BubblesLevelConfig,
@@ -80,6 +81,7 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
   focusKeys,
   lockFocusKeys = false,
   autoStart = false,
+  moduleTitle,
   backLabel = 'Kembali ke Menu Game',
   onSessionComplete,
   onBackToMenu,
@@ -99,28 +101,34 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
       .filter((k) => k.length === 1 && k !== ' ');
     if (cleanFocus.length === 0) return BUBBLES_LEVELS;
 
+    const moduleLabel = moduleTitle ?? 'Latihan Terkunci';
+    const isAllAlphaLocked = lockFocusKeys && cleanFocus.length >= 20;
+    const focusPreview = isAllAlphaLocked
+      ? 'A–Z (Kata Pendek)'
+      : cleanFocus.map((k) => k.toUpperCase()).join(', ');
+
     const adaptiveLevel: BubblesLevelConfig = {
       level: 1,
       title: lockFocusKeys
-        ? `Latihan 08: Fokus [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        ? `${moduleLabel}: Fokus [${focusPreview}]`
         : `Mode Adaptif: Fokus Tombol [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      shortTitle: lockFocusKeys ? 'Latihan 08' : 'Fokus Weak Keys',
-      focusZoneLabel: lockFocusKeys ? 'Terkunci · Latihan 08' : 'Rekomendasi Cerdas · Weak Keys',
+      shortTitle: lockFocusKeys ? moduleLabel : 'Fokus Weak Keys',
+      focusZoneLabel: lockFocusKeys ? `Terkunci · ${moduleLabel}` : 'Rekomendasi Cerdas · Weak Keys',
       description: lockFocusKeys
-        ? `Fokus terkunci pada tombol Latihan 08 (${cleanFocus.map((k) => k.toUpperCase()).join(', ')}).`
+        ? `Fokus terkunci pada tombol ${moduleLabel} (${focusPreview}).`
         : `Latihan khusus memprioritaskan tombol lemah (${cleanFocus
             .map((k) => k.toUpperCase())
             .join(', ')}) yang paling sering meleset.`,
-      spawnXRange: [26, 74],
-      items: cleanFocus,
-      mode: 'letters',
-      baseSpeed: 10.8,
-      spawnIntervalMs: 1350,
-      maxActive: 6,
-      basePoints: 20,
+      spawnXRange: cleanFocus.length > 6 ? [14, 86] : [26, 74],
+      items: isAllAlphaLocked ? BUBBLES_INDONESIAN_WORDS : cleanFocus,
+      mode: isAllAlphaLocked ? 'words' : 'letters',
+      baseSpeed: isAllAlphaLocked ? 8.2 : 10.8,
+      spawnIntervalMs: isAllAlphaLocked ? 2100 : 1350,
+      maxActive: isAllAlphaLocked ? 5 : 6,
+      basePoints: isAllAlphaLocked ? 30 : 20,
     };
     return lockFocusKeys ? [adaptiveLevel] : [adaptiveLevel, ...BUBBLES_LEVELS];
-  }, [focusKeys, lockFocusKeys]);
+  }, [focusKeys, lockFocusKeys, moduleTitle]);
 
   const [selectedLevel, setSelectedLevel] = useState<BubblesLevelConfig>(
     () => availableLevels[0]!
