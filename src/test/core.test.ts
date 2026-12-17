@@ -74,6 +74,14 @@ import {
   resetKeyStats,
 } from '../core/storage/weakKeyStorage';
 import { analyzeGameRecommendation } from '../core/engine/recommendationEngine';
+import {
+  filterCurriculumLevels,
+  extractFocusKeyTokens,
+  getLessonFingerBadges,
+  getLessonStatus,
+  findNextIncompleteLesson,
+  computeTotalEarnedStars,
+} from '../core/engine/curriculumViewHelpers';
 import { BADGE_DEFINITIONS } from '../core/constants/badges';
 import {
   DAILY_XP_TARGET,
@@ -2114,6 +2122,55 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(entry!.accuracy).toBe(96);
       expect(isPassed(entry!)).toBe(true);
       resetAllProgress();
+    });
+  });
+
+  describe('Redesign Halaman Belajar (/#/belajar): Filter Baris, Status Modul, & Bintang', () => {
+    it('filterCurriculumLevels menyaring Home Row, Top Row, Bottom Row, dan Game Latihan dengan akurat', () => {
+      expect(filterCurriculumLevels(curriculum, 'all').length).toBe(curriculum.length);
+
+      const homeLevels = filterCurriculumLevels(curriculum, 'home-row');
+      expect(homeLevels.map((l) => l.level)).toEqual([1]);
+
+      const topLevels = filterCurriculumLevels(curriculum, 'top-row');
+      expect(topLevels.map((l) => l.level)).toEqual([2]);
+
+      const bottomLevels = filterCurriculumLevels(curriculum, 'bottom-row');
+      expect(bottomLevels.map((l) => l.level)).toEqual([3]);
+
+      const gameLevels = filterCurriculumLevels(curriculum, 'game');
+      const allGameLessons = gameLevels.flatMap((l) => l.lessons);
+      expect(allGameLessons.length).toBeGreaterThanOrEqual(5);
+      expect(allGameLessons.some((l) => l.id === '1-8')).toBe(true);
+    });
+
+    it('extractFocusKeyTokens dan getLessonFingerBadges memetakan huruf fokus serta warna jari dengan benar', () => {
+      const fjkdLesson = curriculum[0]!.lessons.find((l) => l.id === '1-8')!;
+      expect(extractFocusKeyTokens(fjkdLesson)).toEqual(['f', 'j', 'k', 'd']);
+
+      const badges = getLessonFingerBadges(fjkdLesson, 4);
+      expect(badges.length).toBe(4);
+      expect(badges.map((b) => b.fingerIndex)).toEqual([3, 5, 6, 2]);
+      expect(badges[0]!.cssVar).toBe('var(--finger-3)');
+    });
+
+    it('Menghitung status modul, modul Lanjutkan Latihan, dan total bintang 1-3', () => {
+      const all = curriculum.flatMap((l) => l.lessons);
+      const passed = new Set<string>(['1-1', '1-2']);
+      const attempted = new Set<string>(['1-1', '1-2', '1-3']);
+      const next = findNextIncompleteLesson(curriculum, passed);
+
+      expect(next?.id).toBe('1-3');
+      expect(getLessonStatus('1-1', passed, attempted, next?.id ?? null)).toBe('completed');
+      expect(getLessonStatus('1-3', passed, attempted, next?.id ?? null)).toBe('in_progress');
+      expect(getLessonStatus('1-4', passed, attempted, next?.id ?? null)).toBe('ready');
+
+      const starTotals = computeTotalEarnedStars(all, [
+        createResult('1-1', 99, 45),
+        createResult('1-2', 93, 15),
+      ]);
+      expect(starTotals.maxStars).toBe(all.length * 3);
+      expect(starTotals.earnedStars).toBeGreaterThanOrEqual(2);
     });
   });
 });

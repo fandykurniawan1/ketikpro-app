@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Check,
+  CheckCircle2,
   Star,
   BookOpen,
   Sliders,
@@ -9,391 +9,525 @@ import {
   Trophy,
   ChevronDown,
   ChevronUp,
-  Monitor,
-  PackageOpen,
-  Search,
-  Timer,
   Gamepad2,
-  Home,
-  Hand,
-  Keyboard,
-  Maximize2,
-  Coffee,
-  Film,
-  Shuffle,
+  ArrowRight,
+  Flame,
+  Zap,
+  Target,
+  Play,
+  RotateCcw,
+  Compass,
 } from 'lucide-react';
-import { curriculum, defaultPassCriteria } from '@/core/constants/curriculum';
+import {
+  curriculum,
+  defaultPassCriteria,
+  fingerMap,
+} from '@/core/constants/curriculum';
+import {
+  CURRICULUM_FILTER_OPTIONS,
+  computeTotalEarnedStars,
+  extractFocusKeyTokens,
+  filterCurriculumLevels,
+  findNextIncompleteLesson,
+  getLessonFingerBadges,
+  getLessonStatus,
+  isPlayModule,
+  type CurriculumFilterId,
+} from '@/core/engine/curriculumViewHelpers';
 import { useUserProgress } from '@/hooks/useUserProgress';
+import {
+  loadGamificationState,
+  type GamificationState,
+} from '@/core/storage/gamificationStorage';
 import { LevelOneGuide } from '@/components/keyboard/LevelOneGuide';
-
-type LessonVisual =
-  | { type: 'intro' }
-  | { type: 'space' }
-  | { type: 'keys'; display: string }
-  | { type: 'review'; display?: string }
-  | { type: 'practice' }
-  | { type: 'play' }
-  | { type: 'home' }
-  | { type: 'first8' }
-  | { type: 'hand-left' }
-  | { type: 'hand-right' }
-  | { type: 'travel' }
-  | { type: 'break' }
-  | { type: 'story' }
-  | { type: 'dynamic' }
-  | { type: 'default' };
-
-function getLessonVisual(title: string, keys: string): LessonVisual {
-  const lower = title.toLowerCase();
-  if (
-    lower.includes('intro') ||
-    lower.includes('qwerty') ||
-    lower.includes('posisi duduk') ||
-    lower.includes('sit straight') ||
-    lower.includes('healthy')
-  ) {
-    return { type: 'intro' as const };
-  }
-  if (lower.includes('travel')) {
-    return { type: 'travel' as const };
-  }
-  if (lower.includes('break')) {
-    return { type: 'break' as const };
-  }
-  if (lower.includes('history') || lower.includes('giant leap') || lower.includes('small space')) {
-    return { type: 'story' as const };
-  }
-  if (lower.includes('dynamic')) {
-    return { type: 'dynamic' as const };
-  }
-  if (lower.includes('space') || lower.includes('spasi')) {
-    return { type: 'space' as const };
-  }
-  if (lower.includes('l hand') || lower.includes('left hand') || lower.includes('tangan kiri')) {
-    return { type: 'hand-left' as const };
-  }
-  if (lower.includes('r hand') || lower.includes('right hand') || lower.includes('tangan kanan')) {
-    return { type: 'hand-right' as const };
-  }
-  if (lower.includes('play') || lower.includes('game') || lower.includes('tantangan')) {
-    return { type: 'play' as const };
-  }
-  if (lower.includes('sweet home') || lower.includes('rumah')) {
-    return { type: 'home' as const };
-  }
-  if (lower.includes('first 8') || lower.includes('8 keys') || lower.includes('8 tuts')) {
-    return { type: 'first8' as const };
-  }
-  if (lower.includes('review: home')) {
-    return { type: 'practice' as const };
-  }
-  if (lower.includes('review') || lower.includes('ulasan') || lower.includes('uji')) {
-    return { type: 'review' as const };
-  }
-  if (lower.includes('practice') || lower.includes('latihan') || lower.includes('tes')) {
-    return { type: 'practice' as const };
-  }
-  if (lower.startsWith('keys') || lower.includes('tombol') || keys) {
-    const cleanKeys = (keys || '').replace(/\s+/g, '');
-    const displayKeys = cleanKeys ? cleanKeys.slice(0, 4) : 'Abc';
-    return { type: 'keys' as const, display: displayKeys };
-  }
-  return { type: 'default' as const };
-}
-
-function renderVisual(v: ReturnType<typeof getLessonVisual>) {
-  switch (v.type) {
-    case 'intro':
-      return (
-        <div className="relative flex items-center justify-center h-11 w-11 rounded-xl bg-primary/10 text-primary">
-          <Monitor className="h-5 w-5 stroke-[1.8]" />
-          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary text-[8px] font-black text-primary-foreground shadow-xs">
-            T
-          </span>
-        </div>
-      );
-    case 'space':
-      return (
-        <div className="flex flex-col items-center justify-center h-11">
-          <div className="h-1.5 w-6 rounded-xs border-2 border-foreground/70 bg-muted/40 mb-1 shadow-xs" />
-          <PackageOpen className="h-6 w-6 text-muted-foreground/60 stroke-[1.5]" />
-        </div>
-      );
-    case 'keys':
-      return (
-        <div className="flex flex-col items-center justify-center h-11">
-          <span className="font-mono text-xs font-black tracking-wide text-foreground -mb-0.5">
-            {v.display}
-          </span>
-          <PackageOpen className="h-6 w-6 text-muted-foreground/60 stroke-[1.5]" />
-        </div>
-      );
-    case 'review':
-      return (
-        <div className="relative flex flex-col items-center justify-center h-11 w-11 text-muted-foreground/70">
-          <Search className="h-5 w-5 stroke-[1.8]" />
-          {v.display && (
-            <span className="font-mono text-[9px] font-black text-amber-600 dark:text-amber-400 -mt-0.5 uppercase tracking-tighter">
-              {v.display}
-            </span>
-          )}
-        </div>
-      );
-    case 'practice':
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-muted-foreground/70">
-          <Timer className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-    case 'play':
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-amber-500">
-          <Gamepad2 className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-    case 'home':
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-primary">
-          <Home className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-    case 'first8':
-      return (
-        <div className="relative flex flex-col items-center justify-center h-11 w-11 text-emerald-600 dark:text-emerald-400">
-          <BookOpen className="h-5 w-5 stroke-[1.8]" />
-          <span className="font-mono text-[9px] font-black uppercase tracking-tighter -mt-0.5">
-            8 KATA
-          </span>
-        </div>
-      );
-    case 'hand-left':
-      return (
-        <div className="relative flex flex-col items-center justify-center h-11 w-11 text-primary">
-          <Hand className="h-5 w-5 stroke-[1.8]" />
-          <span className="font-mono text-[9px] font-black uppercase tracking-tighter -mt-0.5">
-            L HAND
-          </span>
-        </div>
-      );
-    case 'hand-right':
-      return (
-        <div className="relative flex flex-col items-center justify-center h-11 w-11 text-amber-500">
-          <Hand className="h-5 w-5 stroke-[1.8]" />
-          <span className="font-mono text-[9px] font-black uppercase tracking-tighter -mt-0.5">
-            R HAND
-          </span>
-        </div>
-      );
-    case 'travel':
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-muted-foreground/70">
-          <Maximize2 className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-    case 'break':
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-amber-500">
-          <Coffee className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-    case 'story':
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-muted-foreground/70">
-          <Film className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-    case 'dynamic':
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-primary">
-          <Shuffle className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-    default:
-      return (
-        <div className="flex items-center justify-center h-11 w-11 text-muted-foreground/70">
-          <Keyboard className="h-6 w-6 stroke-[1.8]" />
-        </div>
-      );
-  }
-}
+import { LearnThreeBackground } from '@/components/curriculum/LearnThreeBackground';
 
 export const CurriculumPage: React.FC = () => {
-  const { passed, getBestStars, criteria } = useUserProgress();
-  const [showLevelOneGuide, setShowLevelOneGuide] = useState(true);
+  const { results, passed, getBestStars, criteria } = useUserProgress();
+  const [showLevelOneGuide, setShowLevelOneGuide] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<CurriculumFilterId>('all');
+  const [gamification, setGamification] = useState<GamificationState>(() =>
+    loadGamificationState()
+  );
 
-  const allLessons = curriculum.flatMap((c) => c.lessons);
+  // Refs for Three.js hover reactivity without re-mounting canvas
+  const hoveredKeysRef = useRef<string[]>([]);
+  const hoverPulseRef = useRef<number>(0);
 
-  // Check if Master Level (last level) is completed
+  useEffect(() => {
+    const syncGamification = () => setGamification(loadGamificationState());
+    window.addEventListener('ketikpro-gamification-update', syncGamification);
+    window.addEventListener('storage', syncGamification);
+    return () => {
+      window.removeEventListener('ketikpro-gamification-update', syncGamification);
+      window.removeEventListener('storage', syncGamification);
+    };
+  }, []);
+
+  const allLessons = useMemo(() => curriculum.flatMap((c) => c.lessons), []);
+  const lessonIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    allLessons.forEach((l, i) => map.set(l.id, i));
+    return map;
+  }, [allLessons]);
+
+  const attemptedSet = useMemo(
+    () => new Set(results.map((r) => r.lessonId)),
+    [results]
+  );
+
+  const completedCount = allLessons.filter((l) => passed.has(l.id)).length;
+  const progressPercent =
+    allLessons.length > 0 ? Math.round((completedCount / allLessons.length) * 100) : 0;
+
+  const { earnedStars, maxStars } = useMemo(
+    () => computeTotalEarnedStars(allLessons, results),
+    [allLessons, results]
+  );
+
+  const nextLesson = useMemo(
+    () => findNextIncompleteLesson(curriculum, passed),
+    [passed]
+  );
+
+  const filteredLevels = useMemo(
+    () => filterCurriculumLevels(curriculum, activeFilter),
+    [activeFilter]
+  );
+
   const lastLevel = curriculum[curriculum.length - 1];
-  const isMasterPassed = lastLevel ? lastLevel.lessons.every((l) => passed.has(l.id)) : false;
+  const isMasterPassed = lastLevel
+    ? lastLevel.lessons.every((l) => passed.has(l.id))
+    : false;
+
+  const activeFilterMeta =
+    CURRICULUM_FILTER_OPTIONS.find((opt) => opt.id === activeFilter) ??
+    CURRICULUM_FILTER_OPTIONS[0]!;
+
+  const handleCardHover = (keys: string[]) => {
+    hoveredKeysRef.current = keys;
+    hoverPulseRef.current += 1;
+  };
+
+  const handleCardLeave = () => {
+    hoveredKeysRef.current = [];
+  };
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-300">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider">
-            <BookOpen className="h-4 w-4" />
-            <span>Kurikulum Lengkap 10 Jari</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground mt-1">
-            Tahapan Belajar
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Selesaikan setiap pelajaran bertahap untuk membuka level tantangan berikutnya.
-          </p>
-        </div>
+    <div className="relative min-h-[calc(100vh-8rem)]">
+      {/* Subtle 60 FPS Three.js Floating Keycaps & Particles Backdrop */}
+      <LearnThreeBackground
+        hoveredKeysRef={hoveredKeysRef}
+        hoverPulseRef={hoverPulseRef}
+      />
 
-        {/* Link to Configurable Criteria */}
-        <Link
-          to="/pengaturan"
-          className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 hover:bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary transition-all self-start sm:self-center shadow-xs"
+      <div className="relative z-10 space-y-7 animate-in fade-in duration-300">
+        {/* Compact Glassmorphism Hero Banner */}
+        <section
+          className="rounded-3xl border border-primary/25 bg-gradient-to-br from-orange-500/12 via-amber-400/10 to-card/85 backdrop-blur-xl p-5 sm:p-7 shadow-lg space-y-5"
+          data-testid="learn-hero-banner"
         >
-          <Sliders className="h-4 w-4" />
-          <span>Atur Kriteria Kelulusan</span>
-        </Link>
-      </div>
-
-      {/* Master Completion Celebration Banner */}
-      {isMasterPassed && (
-        <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-primary/10 to-amber-500/15 p-6 shadow-card flex flex-col sm:flex-row items-center gap-5 animate-in zoom-in-95 duration-300">
-          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-amber-500/20 text-amber-500 shrink-0">
-            <Trophy className="h-9 w-9" />
-          </div>
-          <div className="space-y-1 text-center sm:text-left">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-              <Sparkles className="h-3 w-3" />
-              Gelar Kehormatan
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary/15 border border-primary/30 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-primary">
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Kurikulum 10 Jari Bertahap</span>
+              </div>
+              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+                Peta Belajar Mengetik 10 Jari
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Ikuti jalur latihan interaktif dari tombol beranda <span className="font-mono font-bold text-foreground">F &amp; J</span>, <span className="font-mono font-bold text-foreground">D &amp; K</span>, hingga menguasai seluruh papan ketik tanpa melihat keyboard.
+              </p>
             </div>
-            <h2 className="text-2xl font-extrabold text-foreground">
-              Selamat! Anda Adalah Master Touch Typing 🏆
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Anda telah menuntaskan seluruh {curriculum.length} level kurikulum pengetikan sepuluh jari tanpa melihat keyboard. Pertahankan refleks memori otot Anda dengan tes kecepatan rutin!
-            </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {nextLesson && (
+                <Link
+                  to={`/latihan/${nextLesson.id}`}
+                  data-testid="continue-learning-btn"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-extrabold text-primary-foreground shadow-md hover:brightness-105 hover:-translate-y-0.5 active:scale-95 transition-all"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  <span>Lanjutkan Latihan</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+
+              <Link
+                to="/pengaturan"
+                className="inline-flex items-center gap-2 rounded-2xl border border-border bg-card/80 backdrop-blur-md hover:bg-muted px-4 py-3 text-xs font-bold text-foreground transition-all shadow-2xs"
+              >
+                <Sliders className="h-4 w-4 text-primary" />
+                <span>Atur Kriteria</span>
+              </Link>
+            </div>
           </div>
-        </div>
-      )}
 
-      {/* Level 1 Orientation Guide Accordion */}
-      <div className="space-y-3">
-        <button
-          onClick={() => setShowLevelOneGuide((prev) => !prev)}
-          className="w-full flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm font-bold text-foreground hover:bg-muted/40 transition-colors shadow-xs"
-        >
-          <span className="flex items-center gap-2 text-primary">
-            <Sparkles className="h-4 w-4" />
-            <span>Panduan Level 1: Home Row, Postur, & Penanda F/J</span>
-          </span>
-          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-normal">
-            {showLevelOneGuide ? 'Sembunyikan Panduan' : 'Tampilkan Panduan'}
-            {showLevelOneGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </span>
-        </button>
+          {/* Progress Bar + Stars + XP + Daily Streak */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-center pt-1">
+            <div className="md:col-span-6 rounded-2xl border border-border/70 bg-background/70 backdrop-blur-md p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span className="text-muted-foreground uppercase tracking-wider text-[11px]">
+                  Progres Keseluruhan
+                </span>
+                <span className="font-mono text-foreground" data-testid="learn-progress-text">
+                  {completedCount}/{allLessons.length} Modul ({progressPercent}%)
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 transition-all duration-500"
+                  style={{ width: `${Math.max(progressPercent, completedCount > 0 ? 4 : 0)}%` }}
+                />
+              </div>
+              {nextLesson && (
+                <div className="text-[11px] text-muted-foreground truncate">
+                  Target berikutnya: <span className="font-bold text-foreground">{nextLesson.title}</span>
+                </div>
+              )}
+            </div>
 
-        {showLevelOneGuide && <LevelOneGuide />}
-      </div>
-
-      {/* Levels List */}
-      <div className="space-y-10">
-        {curriculum.map((lv) => {
-          const levelCriteria = criteria[lv.level] ?? defaultPassCriteria[lv.level]!;
-
-          return (
-            <section key={lv.level} className="space-y-4">
-              {/* Level Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-border pb-3">
-                <div>
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-                    <span>Level {lv.level}</span>
-                    <span className="font-normal normal-case text-muted-foreground tracking-normal">
-                      · Syarat lulus: Akurasi ≥ {levelCriteria.minAccuracy}%
-                      {levelCriteria.minWpm > 0 ? `, Kecepatan ≥ ${levelCriteria.minWpm} WPM` : ''}
-                    </span>
+            <div className="md:col-span-6 grid grid-cols-3 gap-2.5">
+              <div className="rounded-2xl border border-amber-500/25 bg-background/70 backdrop-blur-md p-3 flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-500">
+                  <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                    Bintang
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-foreground mt-0.5">
-                    {lv.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground">{lv.desc}</p>
+                  <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                    {earnedStars}
+                    <span className="text-[11px] font-semibold text-muted-foreground">/{maxStars}</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Lessons Grid (Semua Menu Bebas Diakses) */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
-                {lv.lessons.map((lesson, idx) => {
-                  const isDone = passed.has(lesson.id);
-                  const stars = getBestStars(lesson.id);
-                  const globalIdx = allLessons.findIndex((l) => l.id === lesson.id);
-                  const lessonNum = String(globalIdx + 1).padStart(2, '0');
-                  const visual = getLessonVisual(lesson.title, lesson.keys);
+              <div className="rounded-2xl border border-primary/25 bg-background/70 backdrop-blur-md p-3 flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                  <Zap className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                    Total XP
+                  </div>
+                  <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                    {gamification.totalXp}
+                  </div>
+                </div>
+              </div>
 
-                  const isFirstUnfinished =
-                    !isDone &&
-                    (idx === 0 || passed.has(lv.lessons[idx - 1]!.id));
+              <div className="rounded-2xl border border-orange-500/25 bg-background/70 backdrop-blur-md p-3 flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-orange-500">
+                  <Flame className="h-4 w-4 fill-orange-500/80" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                    Streak
+                  </div>
+                  <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                    {gamification.streakDays} Hari
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-                  return (
-                    <Link
-                      key={lesson.id}
-                      to={`/latihan/${lesson.id}`}
-                      title={`${lesson.title}\n${lesson.desc}`}
-                      className={`group relative flex flex-col justify-between rounded-2xl border bg-card p-3.5 shadow-card hover:-translate-y-1 hover:border-primary/60 transition-all duration-200 min-h-[148px] ${
-                        isFirstUnfinished
-                          ? 'ring-2 ring-foreground/90 dark:ring-primary border-foreground/80 dark:border-primary/80 shadow-md'
-                          : 'border-border'
-                      }`}
-                    >
-                      {/* Top Bar: Global Sequential Lesson Number */}
-                      <div className="flex items-center justify-between w-full">
-                        <span className="font-mono text-xs font-black text-muted-foreground group-hover:text-primary transition-colors">
-                          {lessonNum}
+        {/* Master Completion Celebration Banner */}
+        {isMasterPassed && (
+          <div className="rounded-3xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-primary/10 to-amber-500/15 backdrop-blur-md p-6 shadow-md flex flex-col sm:flex-row items-center gap-5">
+            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-amber-500/20 text-amber-500 shrink-0">
+              <Trophy className="h-8 w-8" />
+            </div>
+            <div className="space-y-1 text-center sm:text-left">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                <Sparkles className="h-3 w-3" />
+                <span>Gelar Kehormatan</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">
+                Selamat! Kamu Adalah Master Touch Typing
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                Kamu telah menuntaskan seluruh {curriculum.length} level kurikulum 10 jari tanpa melihat keyboard. Pertahankan refleks jarimu lewat Tes Kecepatan dan Menu Game!
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Filter Bar + Mini Preview + Level 1 Guide Toggle */}
+        <section className="space-y-3">
+          <div className="rounded-2xl border border-border/75 bg-card/75 backdrop-blur-md p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter baris modul">
+              {CURRICULUM_FILTER_OPTIONS.map((opt) => {
+                const isActive = activeFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    data-testid={`filter-chip-${opt.id}`}
+                    onClick={() => setActiveFilter(opt.id)}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-primary text-primary-foreground shadow-sm scale-[1.02]'
+                        : 'border border-border/80 bg-background/70 text-muted-foreground hover:text-foreground hover:bg-muted/70'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Compass className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span className="font-semibold text-foreground">{activeFilterMeta.label}:</span>
+              <span>{activeFilterMeta.desc}</span>
+            </div>
+          </div>
+
+          {/* Collapsible Level 1 Orientation Guide */}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowLevelOneGuide((prev) => !prev)}
+              className="w-full flex items-center justify-between rounded-2xl border border-border/75 bg-card/75 backdrop-blur-md px-4 py-3 text-xs sm:text-sm font-bold text-foreground hover:bg-muted/50 transition-colors shadow-2xs cursor-pointer"
+            >
+              <span className="flex items-center gap-2 text-primary">
+                <Sparkles className="h-4 w-4" />
+                <span>Panduan Posisi Jari Level 1: Home Row, Postur, &amp; Penanda F / J</span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-semibold">
+                {showLevelOneGuide ? 'Sembunyikan' : 'Lihat Panduan'}
+                {showLevelOneGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </span>
+            </button>
+
+            {showLevelOneGuide && (
+              <div className="rounded-2xl border border-border/75 bg-card/85 backdrop-blur-md p-2 shadow-sm">
+                <LevelOneGuide />
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Interactive Skill Path Levels & Glassmorphism Cards */}
+        <div className="space-y-8">
+          {filteredLevels.map((lv) => {
+            const levelCriteria = criteria[lv.level] ?? defaultPassCriteria[lv.level]!;
+            const doneInLevel = lv.lessons.filter((l) => passed.has(l.id)).length;
+
+            return (
+              <section key={lv.level} className="space-y-4">
+                {/* Level Header Strip */}
+                <div className="rounded-2xl border border-border/75 bg-card/75 backdrop-blur-md px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-lg bg-primary/15 border border-primary/30 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                        Level {lv.level}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                        <Target className="h-3.5 w-3.5 text-emerald-500" />
+                        <span>
+                          Syarat Lulus: Akurasi ≥ {levelCriteria.minAccuracy}%
+                          {levelCriteria.minWpm > 0 ? ` · Kecepatan ≥ ${levelCriteria.minWpm} WPM` : ''}
                         </span>
-                      </div>
+                      </span>
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-extrabold text-foreground">
+                      {lv.title}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">{lv.desc}</p>
+                  </div>
 
-                      {/* Center Illustration */}
-                      <div className="flex flex-col items-center justify-center my-1.5 flex-1">
-                        {renderVisual(visual)}
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/75 px-3 py-1.5 text-xs font-bold text-foreground shrink-0 self-start sm:self-center">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                    <span>
+                      {doneInLevel}/{lv.lessons.length} Tuntas
+                    </span>
+                  </div>
+                </div>
 
-                        {/* Status Checkmark or Stars */}
-                        <div className="mt-1 flex items-center justify-center min-h-[18px]">
-                          {isDone ? (
-                            stars > 0 ? (
-                              <div className="flex items-center gap-0.5">
-                                {[1, 2, 3, 4, 5].map((s) => (
+                {/* Skill Path Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
+                  {lv.lessons.map((lesson) => {
+                    const globalIdx = lessonIndexMap.get(lesson.id) ?? 0;
+                    const lessonNum = String(globalIdx + 1).padStart(2, '0');
+                    const status = getLessonStatus(
+                      lesson.id,
+                      passed,
+                      attemptedSet,
+                      nextLesson?.id ?? null
+                    );
+                    const rawStars = getBestStars(lesson.id);
+                    const earnedLessonStars =
+                      status === 'completed' ? Math.min(3, Math.max(1, rawStars)) : 0;
+                    const fingerBadges = getLessonFingerBadges(lesson, 2);
+                    const focusTokens = extractFocusKeyTokens(lesson);
+                    const isGameLesson = isPlayModule(lesson);
+
+                    return (
+                      <Link
+                        key={lesson.id}
+                        to={`/latihan/${lesson.id}`}
+                        data-testid={`lesson-card-${lesson.id}`}
+                        onMouseEnter={() => handleCardHover(focusTokens)}
+                        onMouseLeave={handleCardLeave}
+                        className={`group relative flex flex-col justify-between rounded-2xl border backdrop-blur-md p-4 transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl ${
+                          status === 'in_progress'
+                            ? 'bg-gradient-to-br from-primary/12 via-amber-400/10 to-card/85 border-primary/60 ring-2 ring-primary/30 shadow-md'
+                            : status === 'completed'
+                              ? 'bg-card/80 border-emerald-500/35 hover:border-emerald-500/60 shadow-sm'
+                              : 'bg-card/75 border-border/75 hover:border-primary/50 shadow-xs'
+                        }`}
+                      >
+                        {/* Top Row: Lesson Number + Finger Color Badge(s) + Progress Status */}
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="inline-flex h-6 min-w-7 items-center justify-center rounded-lg bg-background/85 border border-border px-1.5 font-mono text-[11px] font-black text-foreground">
+                                {lessonNum}
+                              </span>
+                              {fingerBadges.map((fb) => (
+                                <span
+                                  key={fb.fingerIndex}
+                                  title={fb.fullLabel}
+                                  className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-background/80 px-2 py-0.5 text-[10px] font-bold text-foreground truncate"
+                                >
+                                  <span
+                                    className="h-2 w-2 rounded-full shrink-0"
+                                    style={{ backgroundColor: fb.cssVar }}
+                                  />
+                                  <span className="truncate">{fb.shortLabel}</span>
+                                </span>
+                              ))}
+                            </div>
+
+                            {isGameLesson && (
+                              <span
+                                className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-500"
+                                title="Modul Game Latihan"
+                              >
+                                <Gamepad2 className="h-3.5 w-3.5" />
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Status Row */}
+                          <div className="flex items-center justify-between gap-2">
+                            {status === 'completed' ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                                <CheckCircle2 className="h-3 w-3" />
+                                <span>Selesai</span>
+                              </span>
+                            ) : status === 'in_progress' ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 border border-primary/35 px-2 py-0.5 text-[10px] font-extrabold text-primary">
+                                <Sparkles className="h-3 w-3" />
+                                <span>Sedang Berjalan</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full bg-muted/80 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                                Siap Dimulai
+                              </span>
+                            )}
+
+                            {/* 1-3 Gold Stars */}
+                            {status === 'completed' && (
+                              <div
+                                className="flex items-center gap-0.5"
+                                title={`${earnedLessonStars}/3 Bintang`}
+                              >
+                                {[1, 2, 3].map((s) => (
                                   <Star
                                     key={s}
-                                    className={`h-2.5 w-2.5 ${
-                                      s <= (stars > 2 ? 5 : stars * 2)
-                                        ? 'fill-amber-400 text-amber-400'
-                                        : 'text-border stroke-1'
+                                    className={`h-3.5 w-3.5 ${
+                                      s <= earnedLessonStars
+                                        ? 'fill-amber-400 text-amber-400 drop-shadow-2xs'
+                                        : 'text-border'
                                     }`}
                                   />
                                 ))}
                               </div>
-                            ) : (
-                              <div className="grid h-4.5 w-4.5 place-items-center rounded-full bg-emerald-500 text-white shadow-xs">
-                                <Check className="h-3 w-3 stroke-[3]" />
-                              </div>
-                            )
-                          ) : null}
-                        </div>
-                      </div>
+                            )}
+                          </div>
 
-                      {/* Bottom Title */}
-                      <div className="pt-2 border-t border-border/50 w-full text-center">
-                        <h4
-                          className="text-[11px] sm:text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate"
-                          title={lesson.title}
-                        >
-                          {lesson.title}
-                        </h4>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
+                          {/* Title */}
+                          <h3 className="text-sm font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
+                            {lesson.title}
+                          </h3>
+
+                          {/* Focus Keys Chips */}
+                          <div className="flex flex-wrap items-center gap-1 min-h-[26px]">
+                            {focusTokens.slice(0, 6).map((tok) => {
+                              const lookup = tok === 'spasi' ? ' ' : tok;
+                              const fIdx = fingerMap[lookup];
+                              return (
+                                <span
+                                  key={tok}
+                                  className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border px-1.5 font-mono text-[11px] font-black uppercase text-foreground bg-background/80"
+                                  style={
+                                    typeof fIdx === 'number'
+                                      ? {
+                                          borderColor: `var(--finger-${fIdx})`,
+                                          backgroundColor: `color-mix(in oklab, var(--finger-${fIdx}) 14%, transparent)`,
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  {tok}
+                                </span>
+                              );
+                            })}
+                            {focusTokens.length > 6 && (
+                              <span className="text-[10px] font-bold text-muted-foreground px-1">
+                                +{focusTokens.length - 6}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Bottom Footer: Target WPM/Accuracy + CTA Button */}
+                        <div className="mt-3.5 pt-2.5 border-t border-border/60 flex items-center justify-between gap-2">
+                          <div className="text-[10px] font-semibold text-muted-foreground leading-tight">
+                            <div>Target: ≥{levelCriteria.minAccuracy}%</div>
+                            <div>
+                              {levelCriteria.minWpm > 0
+                                ? `≥${levelCriteria.minWpm} WPM`
+                                : 'Fokus Akurasi'}
+                            </div>
+                          </div>
+
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all group-hover:translate-x-0.5 ${
+                              status === 'completed'
+                                ? 'bg-muted text-foreground group-hover:bg-primary group-hover:text-primary-foreground'
+                                : 'bg-primary text-primary-foreground shadow-2xs group-hover:brightness-105'
+                            }`}
+                          >
+                            {status === 'completed' ? (
+                              <>
+                                <RotateCcw className="h-3 w-3" />
+                                <span>Ulangi</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>Mulai</span>
+                                <ArrowRight className="h-3 w-3" />
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
