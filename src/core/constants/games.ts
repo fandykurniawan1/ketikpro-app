@@ -351,3 +351,584 @@ export const RAIN_LEVELS: RainLevelConfig[] = [
     ],
   },
 ];
+
+export interface WhackKeyPreset {
+  id: 'default-fjdk' | 'home-full' | 'top-row' | 'bottom-row' | 'all-letters';
+  label: string;
+  desc: string;
+  keys: string[];
+}
+
+export const WHACK_KEY_PRESETS: WhackKeyPreset[] = [
+  {
+    id: 'default-fjdk',
+    label: 'F, J, D, K (Default)',
+    desc: 'Empat tuts poros utama telunjuk & jari tengah.',
+    keys: ['f', 'j', 'd', 'k'],
+  },
+  {
+    id: 'home-full',
+    label: 'Home Row Penuh (A–;)',
+    desc: 'Seluruh 8 tuts baris beranda (A S D F J K L ;).',
+    keys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
+  },
+  {
+    id: 'top-row',
+    label: 'Top Row (Q–P)',
+    desc: 'Baris atas Q W E R T Y U I O P.',
+    keys: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  },
+  {
+    id: 'bottom-row',
+    label: 'Bottom Row (Z–M)',
+    desc: 'Baris bawah Z X C V B N M.',
+    keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  },
+  {
+    id: 'all-letters',
+    label: 'Semua Huruf (A–Z)',
+    desc: 'Tantangan seluruh 26 huruf alfabet QWERTY.',
+    keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+  },
+];
+
+export type WhackDifficultyId = 'easy' | 'medium' | 'hard';
+
+export interface WhackDifficultyConfig {
+  id: WhackDifficultyId;
+  label: string;
+  desc: string;
+  stayDurationMs: number;
+  maxConcurrent: number;
+  spawnIntervalMs: number;
+  basePoints: number;
+}
+
+export const WHACK_DIFFICULTIES: WhackDifficultyConfig[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    desc: 'Waktu muncul lama, maks. 1–2 lubang aktif bersamaan.',
+    stayDurationMs: 3200,
+    maxConcurrent: 2,
+    spawnIntervalMs: 1050,
+    basePoints: 15,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    desc: 'Kecepatan seimbang, 2–3 lubang aktif bersamaan.',
+    stayDurationMs: 2250,
+    maxConcurrent: 3,
+    spawnIntervalMs: 820,
+    basePoints: 25,
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    desc: 'Kecepatan tinggi & ritme refleks cepat (3–4 lubang).',
+    stayDurationMs: 1450,
+    maxConcurrent: 4,
+    spawnIntervalMs: 560,
+    basePoints: 40,
+  },
+];
+
+export const LETTER_GARDEN_DURATION_SECONDS = 120;
+
+export interface LetterGardenKeyPreset {
+  id: 'default-fj' | 'home-full' | 'top-row' | 'bottom-row' | 'all-letters';
+  label: string;
+  desc: string;
+  keys: string[];
+}
+
+export const LETTER_GARDEN_KEY_PRESETS: LetterGardenKeyPreset[] = [
+  {
+    id: 'default-fj',
+    label: 'F, J (Default)',
+    desc: 'Fokus santai pada dua tuts jangkar utama jari telunjuk F dan J.',
+    keys: ['f', 'j'],
+  },
+  {
+    id: 'home-full',
+    label: 'Home Row Penuh (A–;)',
+    desc: 'Melatih ketepatan 8 tuts baris beranda (A S D F J K L ;).',
+    keys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
+  },
+  {
+    id: 'top-row',
+    label: 'Top Row (Q–P)',
+    desc: 'Jangkauan baris atas Q W E R T Y U I O P.',
+    keys: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  },
+  {
+    id: 'bottom-row',
+    label: 'Bottom Row (Z–M)',
+    desc: 'Jangkauan baris bawah Z X C V B N M.',
+    keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  },
+  {
+    id: 'all-letters',
+    label: 'Semua Huruf (A–Z)',
+    desc: 'Variasi penuh seluruh 26 huruf alfabet QWERTY.',
+    keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+  },
+];
+
+export type LetterGardenDifficultyId = 'easy' | 'medium' | 'hard';
+
+export interface LetterGardenDifficultyConfig {
+  id: LetterGardenDifficultyId;
+  label: string;
+  desc: string;
+  potCount: 3 | 5;
+  /** Jika true, 1 pot disorot berurutan; jika false, ketik pot mana saja */
+  guidedSequential: boolean;
+  /** Jumlah ketikan benar agar bunga mekar penuh */
+  stepsToBloom: 2 | 3 | 4;
+  /** Apakah salah ketik melayukan tahap tumbuh sedikit (tanpa game over) */
+  wiltOnTypo: boolean;
+  stepPoints: number;
+  bloomBonusPoints: number;
+}
+
+export const LETTER_GARDEN_DIFFICULTIES: LetterGardenDifficultyConfig[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    desc: '3 pot terarah satu per satu, bunga cepat mekar (2 siraman). Cocok pemula.',
+    potCount: 3,
+    guidedSequential: true,
+    stepsToBloom: 2,
+    wiltOnTypo: false,
+    stepPoints: 15,
+    bloomBonusPoints: 40,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    desc: '3 pot aktif seimbang (Biji → Tunas → Kuncup → Mekar dalam 3 siraman).',
+    potCount: 3,
+    guidedSequential: false,
+    stepsToBloom: 3,
+    wiltOnTypo: false,
+    stepPoints: 20,
+    bloomBonusPoints: 60,
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    desc: '5 pot sekaligus & butuh 4 ketikan presisi. Salah ketik membuat daun sedikit layu.',
+    potCount: 5,
+    guidedSequential: false,
+    stepsToBloom: 4,
+    wiltOnTypo: true,
+    stepPoints: 25,
+    bloomBonusPoints: 90,
+  },
+];
+
+export const RHYTHM_DURATION_SECONDS = 90;
+
+export interface RhythmKeyPreset {
+  id: 'default-fjdk' | 'home-full' | 'top-row' | 'bottom-row' | 'all-letters';
+  label: string;
+  desc: string;
+  keys: string[];
+}
+
+export const RHYTHM_KEY_PRESETS: RhythmKeyPreset[] = [
+  {
+    id: 'default-fjdk',
+    label: 'F, J, D, K (Default)',
+    desc: 'Empat jalur utama jari tengah & telunjuk (D, F, J, K).',
+    keys: ['d', 'f', 'j', 'k'],
+  },
+  {
+    id: 'home-full',
+    label: 'Home Row Penuh (A–;)',
+    desc: 'Delapan jalur baris beranda (A S D F J K L ;).',
+    keys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
+  },
+  {
+    id: 'top-row',
+    label: 'Top Row (Q–P)',
+    desc: 'Sepuluh jalur baris atas Q hingga P.',
+    keys: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  },
+  {
+    id: 'bottom-row',
+    label: 'Bottom Row (Z–M)',
+    desc: 'Tujuh jalur baris bawah Z hingga M.',
+    keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  },
+  {
+    id: 'all-letters',
+    label: 'Semua Huruf (A–Z)',
+    desc: 'Seluruh 26 huruf alfabet dipetakan ke 8 jalur warna jari.',
+    keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+  },
+];
+
+export type RhythmDifficultyId = 'easy' | 'medium' | 'hard';
+
+export interface RhythmDifficultyConfig {
+  id: RhythmDifficultyId;
+  label: string;
+  desc: string;
+  bpm: number;
+  /** Durasi not meluncur dari ujung cakrawala (y=0) menuju Hit Line (y=1.0) */
+  travelTimeSec: number;
+  /** Munculkan not setiap N ketukan beat */
+  spawnEveryBeats: number;
+  /** Peluang muncul pola not ganda berurutan cepat */
+  doubleChance: number;
+  maxActive: number;
+}
+
+export const RHYTHM_DIFFICULTIES: RhythmDifficultyConfig[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    desc: 'Tempo santai 72 BPM dengan jarak antar not yang lega.',
+    bpm: 72,
+    travelTimeSec: 2.8,
+    spawnEveryBeats: 2,
+    doubleChance: 0,
+    maxActive: 5,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    desc: 'Tempo sedang 96 BPM dengan pola ritme musikal berulang.',
+    bpm: 96,
+    travelTimeSec: 2.2,
+    spawnEveryBeats: 1,
+    doubleChance: 0.14,
+    maxActive: 7,
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    desc: 'Tempo cepat 124 BPM dengan kombinasi pola not cepat & ganda.',
+    bpm: 124,
+    travelTimeSec: 1.7,
+    spawnEveryBeats: 1,
+    doubleChance: 0.34,
+    maxActive: 9,
+  },
+];
+
+export const CAT_CHASE_DURATION_SECONDS = 90;
+
+export interface CatChaseKeyPreset {
+  id: 'default-fj' | 'home-full' | 'top-row' | 'bottom-row' | 'all-letters';
+  label: string;
+  desc: string;
+  keys: string[];
+}
+
+export const CAT_CHASE_KEY_PRESETS: CatChaseKeyPreset[] = [
+  {
+    id: 'default-fj',
+    label: 'F, J (Default)',
+    desc: 'Kejar bola cepat khusus dua tuts jangkar utama F dan J.',
+    keys: ['f', 'j'],
+  },
+  {
+    id: 'home-full',
+    label: 'Home Row Penuh (A–;)',
+    desc: 'Latihan refleks pada 8 tuts baris beranda (A S D F J K L ;).',
+    keys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
+  },
+  {
+    id: 'top-row',
+    label: 'Top Row (Q–P)',
+    desc: 'Kejar bola baris atas Q W E R T Y U I O P.',
+    keys: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  },
+  {
+    id: 'bottom-row',
+    label: 'Bottom Row (Z–M)',
+    desc: 'Kejar bola baris bawah Z X C V B N M.',
+    keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  },
+  {
+    id: 'all-letters',
+    label: 'Semua Huruf (A–Z)',
+    desc: 'Tantangan seluruh 26 huruf alfabet QWERTY.',
+    keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+  },
+];
+
+export type CatChaseDifficultyId = 'easy' | 'medium' | 'hard';
+
+export interface CatChaseDifficultyConfig {
+  id: CatChaseDifficultyId;
+  label: string;
+  desc: string;
+  maxBalls: 1 | 2 | 3;
+  ballLimitMs: number;
+  spawnIntervalMs: number;
+  bounceFreq: number;
+  basePoints: number;
+}
+
+export const CAT_CHASE_DIFFICULTIES: CatChaseDifficultyConfig[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    desc: '1 bola aktif dengan pantulan santai & durasi di layar lebih lama.',
+    maxBalls: 1,
+    ballLimitMs: 3600,
+    spawnIntervalMs: 600,
+    bounceFreq: 2.3,
+    basePoints: 15,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    desc: 'Ritme cepat seimbang dengan hingga 2 bola memantul bersamaan.',
+    maxBalls: 2,
+    ballLimitMs: 2800,
+    spawnIntervalMs: 1100,
+    bounceFreq: 2.9,
+    basePoints: 25,
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    desc: 'Lari kencang & pantulan tinggi hingga 3 bola aktif untuk refleks kilat.',
+    maxBalls: 3,
+    ballLimitMs: 2050,
+    spawnIntervalMs: 850,
+    bounceFreq: 3.6,
+    basePoints: 40,
+  },
+];
+
+export const WORD_BUBBLES_DURATION_SECONDS = 90;
+
+export const WORD_BUBBLES_WORDS_ID: string[] = [
+  // 3–4 huruf ramah anak
+  'aku', 'ibu', 'dua', 'tiga', 'lima', 'satu', 'pagi', 'hari', 'buku', 'bina',
+  'kata', 'jari', 'kota', 'rasa', 'alam', 'aman', 'sari', 'roda', 'padi', 'kaca',
+  'madu', 'vila', 'nusa', 'baca', 'laut', 'biru', 'daun', 'kopi', 'roti', 'ikan',
+  'ayam', 'soto', 'nasi', 'apel', 'jamu', 'meja', 'bola', 'topi', 'kado', 'pita',
+  // 5 huruf
+  'tulis', 'karya', 'sinar', 'indah', 'sejuk', 'damai', 'fokus', 'tekun', 'cepat',
+  'tepat', 'suara', 'angin', 'ombak', 'pohon', 'mekar', 'bunga', 'benih', 'subur',
+  'tanah', 'hujan', 'bulan', 'fajar', 'senja', 'malam', 'lampu', 'pintu', 'kursi',
+  'buah', 'melon', 'nanas', 'jeruk', 'cerah', 'taman', 'roket', 'hebat', 'semua',
+  // 6–7 huruf
+  'bintang', 'pelangi', 'mentari', 'sahabat', 'lincah', 'kertas', 'pensil', 'kucing',
+  'burung', 'planet', 'pintar', 'mantap', 'harmoni', 'cahaya', 'belajar', 'prestasi',
+  'mandiri', 'terbang', 'bahagia', 'kualitas',
+];
+
+export const WORD_BUBBLES_WORDS_EN: string[] = [
+  // 3–4 letters
+  'cat', 'fun', 'top', 'pen', 'sit', 'jam', 'sun', 'sky', 'key', 'run',
+  'fast', 'jump', 'play', 'star', 'moon', 'ship', 'blue', 'glow', 'type', 'word',
+  'code', 'game', 'note', 'tree', 'wind', 'rain', 'seed', 'book', 'desk', 'hand',
+  'bird', 'cake', 'kite', 'leaf', 'fish', 'lamp', 'milk', 'song',
+  // 5–7 letters
+  'quick', 'smart', 'space', 'laser', 'orbit', 'light', 'spark', 'focus', 'happy',
+  'magic', 'cloud', 'bubble', 'garden', 'pastel', 'silver', 'bright', 'rainbow',
+  'dolphin', 'freedom', 'imagine', 'journey',
+];
+
+export type WordBubblesDifficultyId = 'easy' | 'medium' | 'hard';
+
+export interface WordBubblesDifficultyConfig {
+  id: WordBubblesDifficultyId;
+  label: string;
+  desc: string;
+  minWordLen: number;
+  maxWordLen: number;
+  baseSpeed: number;
+  spawnIntervalMs: number;
+  maxActive: number;
+  /** Tambahan kecepatan progresif per 100 poin skor */
+  progressiveSpeedBonus: number;
+}
+
+export const WORD_BUBBLES_DIFFICULTIES: WordBubblesDifficultyConfig[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    desc: 'Kata pendek 3–4 huruf dengan laju apung santai (gentle float).',
+    minWordLen: 3,
+    maxWordLen: 4,
+    baseSpeed: 5.8,
+    spawnIntervalMs: 2300,
+    maxActive: 4,
+    progressiveSpeedBonus: 0.25,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    desc: 'Kata 3–5 huruf dengan kecepatan & jumlah gelembung seimbang.',
+    minWordLen: 3,
+    maxWordLen: 5,
+    baseSpeed: 7.4,
+    spawnIntervalMs: 1850,
+    maxActive: 5,
+    progressiveSpeedBonus: 0.55,
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    desc: 'Kata 4–7 huruf dengan tempo naik progresif seiring bertambahnya skor.',
+    minWordLen: 4,
+    maxWordLen: 7,
+    baseSpeed: 8.4,
+    spawnIntervalMs: 1550,
+    maxActive: 6,
+    progressiveSpeedBonus: 0.95,
+  },
+];
+
+export const PARROT_DURATION_SECONDS = 105;
+export const PARROT_MAX_HP = 3;
+
+export interface ParrotKeyPreset {
+  id: 'default-fj' | 'home-full' | 'top-row' | 'bottom-row' | 'all-letters';
+  label: string;
+  desc: string;
+  keys: string[];
+}
+
+export const PARROT_KEY_PRESETS: ParrotKeyPreset[] = [
+  {
+    id: 'default-fj',
+    label: 'F, J (Default)',
+    desc: 'Latih memori urutan pola dua tuts jangkar utama F dan J.',
+    keys: ['f', 'j'],
+  },
+  {
+    id: 'home-full',
+    label: 'Home Row Penuh (A–;)',
+    desc: 'Urutan pola memori 8 tuts baris beranda (A S D F J K L ;).',
+    keys: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';'],
+  },
+  {
+    id: 'top-row',
+    label: 'Top Row (Q–P)',
+    desc: 'Memori pola huruf baris atas Q hingga P.',
+    keys: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  },
+  {
+    id: 'bottom-row',
+    label: 'Bottom Row (Z–M)',
+    desc: 'Memori pola huruf baris bawah Z hingga M.',
+    keys: ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  },
+  {
+    id: 'all-letters',
+    label: 'Semua Huruf (A–Z)',
+    desc: 'Tantangan daya ingat seluruh 26 huruf alfabet QWERTY.',
+    keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+  },
+];
+
+export type ParrotDifficultyId = 'easy' | 'medium' | 'hard';
+
+export interface ParrotDifficultyConfig {
+  id: ParrotDifficultyId;
+  label: string;
+  desc: string;
+  startLength: number;
+  maxLength: number;
+  stepDelayMs: number;
+  /** Batas waktu berpikir per ronde pada fase Giliranmu (null = tanpa batas per ronde) */
+  recallTimeLimitMs: number | null;
+  allowEasyHint: boolean;
+}
+
+export const PARROT_DIFFICULTIES: ParrotDifficultyConfig[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    desc: 'Peragaan pola lambat (2 huruf awal), jeda lega, dan opsi Hint Warna Jari.',
+    startLength: 2,
+    maxLength: 6,
+    stepDelayMs: 780,
+    recallTimeLimitMs: null,
+    allowEasyHint: true,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    desc: 'Kecepatan peragaan seimbang (3 huruf awal) dengan memori otot murni.',
+    startLength: 3,
+    maxLength: 7,
+    stepDelayMs: 560,
+    recallTimeLimitMs: null,
+    allowEasyHint: false,
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    desc: 'Peragaan cepat (3–8 huruf) dengan batas waktu berpikir 10 detik per ronde.',
+    startLength: 3,
+    maxLength: 8,
+    stepDelayMs: 400,
+    recallTimeLimitMs: 10000,
+    allowEasyHint: false,
+  },
+];
+
+export const SPACE_TYPER_DURATION_SECONDS = 90;
+
+export type SpaceTyperDifficultyId = 'easy' | 'medium' | 'hard';
+
+export interface SpaceTyperDifficultyConfig {
+  id: SpaceTyperDifficultyId;
+  label: string;
+  desc: string;
+  minWordLen: number;
+  maxWordLen: number;
+  baseSpeed: number;
+  spawnIntervalMs: number;
+  maxActive: number;
+  /** Tambahan kecepatan asteroid per kenaikan gelombang (Wave) */
+  waveSpeedBonus: number;
+}
+
+export const SPACE_TYPER_DIFFICULTIES: SpaceTyperDifficultyConfig[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    desc: 'Kata pendek 3–4 huruf dengan laju asteroid santai.',
+    minWordLen: 3,
+    maxWordLen: 4,
+    baseSpeed: 6.4,
+    spawnIntervalMs: 2250,
+    maxActive: 4,
+    waveSpeedBonus: 0.7,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    desc: 'Kata 3–5 huruf dengan kecepatan sedang & gelombang bertahap.',
+    minWordLen: 3,
+    maxWordLen: 5,
+    baseSpeed: 7.8,
+    spawnIntervalMs: 1850,
+    maxActive: 5,
+    waveSpeedBonus: 1.0,
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    desc: 'Kata 4–7 huruf; jumlah & kecepatan asteroid meningkat progresif per wave.',
+    minWordLen: 4,
+    maxWordLen: 7,
+    baseSpeed: 8.8,
+    spawnIntervalMs: 1500,
+    maxActive: 6,
+    waveSpeedBonus: 1.35,
+  },
+];

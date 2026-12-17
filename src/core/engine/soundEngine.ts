@@ -276,23 +276,58 @@ export function playRainDropSound(combo = 1): void {
   osc.stop(now + 0.08);
 }
 
-/** Efek suara ketukan palu lembut untuk game Whack-a-Key */
-export function playWhackHitSound(): void {
+/** Efek suara ketukan palu kayu lembut + nada ceria naik sesuai Combo untuk game Whack-a-Key */
+export function playWhackHitSound(combo = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // 1. Wooden mallet bonk body
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(340, now);
+  osc.frequency.exponentialRampToValueAtTime(105, now + 0.075);
+  gain.gain.setValueAtTime(0.24, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.08);
+
+  // 2. Cheerful upward reward chime rising with combo
+  const step = Math.min(16, Math.max(0, combo - 1));
+  const chimeFreq = 523.25 * Math.pow(1.055, step);
+  const chime = ctx.createOscillator();
+  const chimeGain = ctx.createGain();
+  chime.type = 'sine';
+  chime.frequency.setValueAtTime(chimeFreq, now + 0.015);
+  chime.frequency.exponentialRampToValueAtTime(chimeFreq * 1.25, now + 0.11);
+  chimeGain.gain.setValueAtTime(0.11, now + 0.015);
+  chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  chime.connect(chimeGain);
+  chimeGain.connect(ctx.destination);
+  chime.start(now + 0.015);
+  chime.stop(now + 0.13);
+}
+
+/** Efek suara pop naik saat karakter rubah/tikus tanah muncul dari lubang */
+export function playWhackPopUpSound(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   const now = ctx.currentTime;
 
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(320, now);
-  osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
-  gain.gain.setValueAtTime(0.22, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(240, now);
+  osc.frequency.exponentialRampToValueAtTime(540, now + 0.07);
+  gain.gain.setValueAtTime(0.08, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
-  osc.stop(now + 0.075);
+  osc.stop(now + 0.08);
 }
 
 /** Efek suara kelopak bunga mekar untuk game Letter Garden */
@@ -481,4 +516,370 @@ export function playRainSplashSound(): void {
   bloopGain.connect(ctx.destination);
   bloop.start(now);
   bloop.stop(now + 0.11);
+}
+
+/** Efek gemericik air penyiram & chime lembut saat mengetik benar di Letter Garden */
+export function playGardenWaterChimeSound(stage = 1, streak = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Soft water sprinkle noise
+  const bufferSize = Math.floor(ctx.sampleRate * 0.1);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(1400, now);
+  filter.Q.value = 2.0;
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.055, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+  noise.start(now);
+
+  // Soothing pentatonic harp chime rising with growth & streak
+  const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+  const idx = (Math.max(0, stage) + Math.min(8, Math.max(0, streak))) % pentatonic.length;
+  const freq = pentatonic[idx]!;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.13, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.24);
+}
+
+/** Akor arpeggio ceria saat bunga mekar sempurna di Letter Garden */
+export function playGardenBloomArpeggioSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const chord = [523.25, 659.25, 783.99, 1046.5];
+
+  chord.forEach((freq, i) => {
+    const t = now + i * 0.055;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.11, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.34);
+  });
+}
+
+/** Suara ketukan kayu lembut saat salah ketik di Letter Garden */
+export function playGardenWoodTapSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(240, now);
+  osc.frequency.exponentialRampToValueAtTime(140, now + 0.075);
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.085);
+}
+
+/** Ketukan ritme synth bass & hi-hat sinkron dengan BPM di Rhythm Keys */
+export function playRhythmBeatPulseSound(beatStep = 0): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  if (beatStep % 2 === 0) {
+    // Soft punchy synth bass kick on downbeat
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(115, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } else {
+    // Crisp soft hi-hat pulse on offbeat
+    const bufferSize = Math.floor(ctx.sampleRate * 0.045);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(5200, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  }
+}
+
+/** Nada melodi pentatonik harmonis saat memukul not di Rhythm Keys */
+export function playRhythmMelodyHitSound(laneIndex = 0, isPerfect = true, combo = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const notes = [392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 783.99, 880.0];
+  const baseFreq = notes[Math.abs(laneIndex) % notes.length]!;
+  const freq = combo >= 12 ? baseFreq * 1.25 : baseFreq;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(isPerfect ? 0.17 : 0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+
+  if (isPerfect) {
+    const overtone = ctx.createOscillator();
+    const oGain = ctx.createGain();
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(freq * 1.5, now + 0.015);
+    oGain.gain.setValueAtTime(0.075, now + 0.015);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    overtone.connect(oGain);
+    oGain.connect(ctx.destination);
+    overtone.start(now + 0.015);
+    overtone.stop(now + 0.17);
+  }
+}
+
+/** Suara buzz halus saat MISS atau salah tekan di Rhythm Keys */
+export function playRhythmMissBuzzSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(140, now);
+  osc.frequency.exponentialRampToValueAtTime(82, now + 0.14);
+  gain.gain.setValueAtTime(0.085, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.15);
+}
+
+/** Efek pantulan bola lembut (boing/pop) saat bola menyentuh rumput di Cat Chase */
+export function playCatBallBounceSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(210, now);
+  osc.frequency.exponentialRampToValueAtTime(360, now + 0.065);
+  gain.gain.setValueAtTime(0.05, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.075);
+}
+
+/** Efek tangkapan ceria (sparkle/mew chime) naik sesuai Combo di Cat Chase */
+export function playCatCatchSparkleSound(combo = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const pitch = 523.25 * Math.pow(1.045, Math.min(combo, 14));
+
+  // Cheerful rising cat-mew chirp
+  const chirp = ctx.createOscillator();
+  const cGain = ctx.createGain();
+  chirp.type = 'triangle';
+  chirp.frequency.setValueAtTime(pitch * 0.9, now);
+  chirp.frequency.exponentialRampToValueAtTime(pitch * 1.45, now + 0.09);
+  cGain.gain.setValueAtTime(0.14, now);
+  cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+  chirp.connect(cGain);
+  cGain.connect(ctx.destination);
+  chirp.start(now);
+  chirp.stop(now + 0.12);
+
+  // Bright sparkle chime harmonic
+  const sparkle = ctx.createOscillator();
+  const sGain = ctx.createGain();
+  sparkle.type = 'sine';
+  sparkle.frequency.setValueAtTime(pitch * 2, now + 0.03);
+  sGain.gain.setValueAtTime(0.09, now + 0.03);
+  sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  sparkle.connect(sGain);
+  sGain.connect(ctx.destination);
+  sparkle.start(now + 0.03);
+  sparkle.stop(now + 0.18);
+}
+
+/** Ketikan lembut per huruf benar di dalam kata gelembung Word Bubbles */
+export function playWordBubbleCharSound(combo = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const freq = 620 * Math.pow(1.025, Math.min(12, Math.max(0, combo)));
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq * 1.2, now + 0.045);
+  gain.gain.setValueAtTime(0.085, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.055);
+}
+
+/** Suara kicau & arpeggio ceria saat ronde selesai di Pattern Parrot */
+export function playParrotRoundClearSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+
+  notes.forEach((freq, idx) => {
+    const t = now + idx * 0.06;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.06, t + 0.08);
+    gain.gain.setValueAtTime(0.13, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.24);
+  });
+}
+
+/** Suara nada rendah lembut saat salah urutan di Pattern Parrot */
+export function playParrotGentleMissSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(220, now);
+  osc.frequency.exponentialRampToValueAtTime(145, now + 0.18);
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.2);
+}
+
+/** Suara tembakan laser sci-fi (pew!) lembut tiap huruf benar di Space Typer */
+export function playSpaceLaserPewSound(combo = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const pitchShift = Math.pow(1.025, Math.min(10, Math.max(0, combo)));
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(980 * pitchShift, now);
+  osc.frequency.exponentialRampToValueAtTime(320, now + 0.085);
+  gain.gain.setValueAtTime(0.1, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.095);
+}
+
+/** Suara ledakan asteroid (boom + sparkle chime) naik seiring Combo di Space Typer */
+export function playSpaceAsteroidBoomSound(combo = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Punchy low boom
+  const boom = ctx.createOscillator();
+  const bGain = ctx.createGain();
+  boom.type = 'triangle';
+  boom.frequency.setValueAtTime(165, now);
+  boom.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+  bGain.gain.setValueAtTime(0.22, now);
+  bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+  boom.connect(bGain);
+  bGain.connect(ctx.destination);
+  boom.start(now);
+  boom.stop(now + 0.23);
+
+  // Ascending sparkle chime
+  const chimeFreq = 523.25 * Math.pow(1.05, Math.min(14, Math.max(0, combo)));
+  const chime = ctx.createOscillator();
+  const cGain = ctx.createGain();
+  chime.type = 'sine';
+  chime.frequency.setValueAtTime(chimeFreq, now + 0.03);
+  chime.frequency.exponentialRampToValueAtTime(chimeFreq * 1.25, now + 0.16);
+  cGain.gain.setValueAtTime(0.1, now + 0.03);
+  cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  chime.connect(cGain);
+  cGain.connect(ctx.destination);
+  chime.start(now + 0.03);
+  chime.stop(now + 0.2);
+}
+
+/** Suara peringatan perisai saat pesawat roket terkena asteroid */
+export function playSpaceShieldHitSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(190, now);
+  osc.frequency.exponentialRampToValueAtTime(70, now + 0.22);
+  gain.gain.setValueAtTime(0.13, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.24);
 }

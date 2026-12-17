@@ -38,6 +38,21 @@ import {
   GAME_WORDS_ID_SHORT,
   GAME_WORDS_EN_SHORT,
   RAIN_LEVELS,
+  WHACK_KEY_PRESETS,
+  WHACK_DIFFICULTIES,
+  LETTER_GARDEN_KEY_PRESETS,
+  LETTER_GARDEN_DIFFICULTIES,
+  RHYTHM_KEY_PRESETS,
+  RHYTHM_DIFFICULTIES,
+  CAT_CHASE_KEY_PRESETS,
+  CAT_CHASE_DIFFICULTIES,
+  WORD_BUBBLES_WORDS_ID,
+  WORD_BUBBLES_WORDS_EN,
+  WORD_BUBBLES_DIFFICULTIES,
+  PARROT_KEY_PRESETS,
+  PARROT_DIFFICULTIES,
+  PARROT_MAX_HP,
+  SPACE_TYPER_DIFFICULTIES,
 } from '../core/constants/games';
 import {
   getGameBestScore,
@@ -1777,6 +1792,160 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       resetGameScores();
       saveGameScore('rain', 180, { wpm: 35, accuracy: 96, level: 2 });
       expect(getGameBestScore('rain')).toBe(180);
+      resetGameScores();
+    });
+
+    it('Whack-a-Key memiliki preset Ganti Tombol (default F J D K) dan 3 tingkat kesulitan (Easy/Medium/Hard)', () => {
+      expect(WHACK_KEY_PRESETS).toHaveLength(5);
+      expect(WHACK_KEY_PRESETS[0]!.keys).toEqual(['f', 'j', 'd', 'k']);
+      expect(WHACK_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
+      expect(WHACK_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
+      expect(WHACK_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
+      expect(WHACK_KEY_PRESETS[4]!.keys).toHaveLength(26);
+
+      expect(WHACK_DIFFICULTIES).toHaveLength(3);
+      expect(WHACK_DIFFICULTIES.map((d) => d.id)).toEqual(['easy', 'medium', 'hard']);
+      expect(WHACK_DIFFICULTIES[0]!.stayDurationMs).toBeGreaterThan(
+        WHACK_DIFFICULTIES[1]!.stayDurationMs
+      );
+      expect(WHACK_DIFFICULTIES[1]!.stayDurationMs).toBeGreaterThan(
+        WHACK_DIFFICULTIES[2]!.stayDurationMs
+      );
+
+      resetGameScores();
+      saveGameScore('whack-a-key', 275, { wpm: 38, accuracy: 97 });
+      expect(getGameBestScore('whack-a-key')).toBe(275);
+      resetGameScores();
+    });
+
+    it('Letter Garden memiliki preset Ganti Tombol (default F J) dan 3 tingkat kesulitan fokus akurasi', () => {
+      expect(LETTER_GARDEN_KEY_PRESETS).toHaveLength(5);
+      expect(LETTER_GARDEN_KEY_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(LETTER_GARDEN_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
+      expect(LETTER_GARDEN_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
+      expect(LETTER_GARDEN_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
+      expect(LETTER_GARDEN_KEY_PRESETS[4]!.keys).toHaveLength(26);
+
+      expect(LETTER_GARDEN_DIFFICULTIES).toHaveLength(3);
+      expect(LETTER_GARDEN_DIFFICULTIES.map((d) => d.id)).toEqual(['easy', 'medium', 'hard']);
+      expect(LETTER_GARDEN_DIFFICULTIES[0]!.guidedSequential).toBe(true);
+      expect(LETTER_GARDEN_DIFFICULTIES[0]!.stepsToBloom).toBe(2);
+      expect(LETTER_GARDEN_DIFFICULTIES[1]!.potCount).toBe(3);
+      expect(LETTER_GARDEN_DIFFICULTIES[1]!.stepsToBloom).toBe(3);
+      expect(LETTER_GARDEN_DIFFICULTIES[2]!.potCount).toBe(5);
+      expect(LETTER_GARDEN_DIFFICULTIES[2]!.wiltOnTypo).toBe(true);
+
+      resetGameScores();
+      saveGameScore('letter-garden', 320, { wpm: 24, accuracy: 99 });
+      expect(getGameBestScore('letter-garden')).toBe(320);
+      resetGameScores();
+    });
+
+    it('Rhythm Keys memiliki preset Ganti Tombol (default F J D K) dan 3 tingkat tempo BPM', () => {
+      expect(RHYTHM_KEY_PRESETS).toHaveLength(5);
+      expect(RHYTHM_KEY_PRESETS[0]!.keys).toEqual(['d', 'f', 'j', 'k']);
+      expect(RHYTHM_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
+      expect(RHYTHM_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
+      expect(RHYTHM_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
+      expect(RHYTHM_KEY_PRESETS[4]!.keys).toHaveLength(26);
+
+      expect(RHYTHM_DIFFICULTIES).toHaveLength(3);
+      expect(RHYTHM_DIFFICULTIES.map((d) => d.id)).toEqual(['easy', 'medium', 'hard']);
+      expect(RHYTHM_DIFFICULTIES[0]!.bpm).toBeLessThan(RHYTHM_DIFFICULTIES[1]!.bpm);
+      expect(RHYTHM_DIFFICULTIES[1]!.bpm).toBeLessThan(RHYTHM_DIFFICULTIES[2]!.bpm);
+      expect(RHYTHM_DIFFICULTIES[0]!.travelTimeSec).toBeGreaterThan(
+        RHYTHM_DIFFICULTIES[2]!.travelTimeSec
+      );
+
+      resetGameScores();
+      saveGameScore('rhythm-keys', 410, { wpm: 42, accuracy: 95 });
+      expect(getGameBestScore('rhythm-keys')).toBe(410);
+      resetGameScores();
+    });
+
+    it('Cat Chase memiliki preset Ganti Tombol (default F J) dan 3 tingkat kesulitan memantul', () => {
+      expect(CAT_CHASE_KEY_PRESETS).toHaveLength(5);
+      expect(CAT_CHASE_KEY_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(CAT_CHASE_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
+      expect(CAT_CHASE_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
+      expect(CAT_CHASE_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
+      expect(CAT_CHASE_KEY_PRESETS[4]!.keys).toHaveLength(26);
+
+      expect(CAT_CHASE_DIFFICULTIES).toHaveLength(3);
+      expect(CAT_CHASE_DIFFICULTIES.map((d) => d.id)).toEqual(['easy', 'medium', 'hard']);
+      expect(CAT_CHASE_DIFFICULTIES.map((d) => d.maxBalls)).toEqual([1, 2, 3]);
+      expect(CAT_CHASE_DIFFICULTIES[0]!.ballLimitMs).toBeGreaterThan(
+        CAT_CHASE_DIFFICULTIES[2]!.ballLimitMs
+      );
+
+      resetGameScores();
+      saveGameScore('cat-chase', 355, { wpm: 46, accuracy: 96 });
+      expect(getGameBestScore('cat-chase')).toBe(355);
+      resetGameScores();
+    });
+
+    it('Word Bubbles memiliki 3 tingkat kesulitan (Easy/Medium/Hard), bank kata ID & EN memadai, dan skor localStorage', () => {
+      expect(WORD_BUBBLES_DIFFICULTIES).toHaveLength(3);
+      expect(WORD_BUBBLES_DIFFICULTIES.map((d) => d.id)).toEqual(['easy', 'medium', 'hard']);
+      expect(WORD_BUBBLES_DIFFICULTIES[0]!.baseSpeed).toBeLessThan(
+        WORD_BUBBLES_DIFFICULTIES[2]!.baseSpeed
+      );
+
+      for (const diff of WORD_BUBBLES_DIFFICULTIES) {
+        const idCount = WORD_BUBBLES_WORDS_ID.filter(
+          (w) => w.length >= diff.minWordLen && w.length <= diff.maxWordLen
+        ).length;
+        const enCount = WORD_BUBBLES_WORDS_EN.filter(
+          (w) => w.length >= diff.minWordLen && w.length <= diff.maxWordLen
+        ).length;
+        expect(idCount).toBeGreaterThanOrEqual(15);
+        expect(enCount).toBeGreaterThanOrEqual(15);
+      }
+
+      resetGameScores();
+      saveGameScore('word-bubbles', 480, { wpm: 44, accuracy: 97 });
+      expect(getGameBestScore('word-bubbles')).toBe(480);
+      resetGameScores();
+    });
+
+    it('Pattern Parrot memiliki preset Ganti Tombol (default F J), 3 tingkat kesulitan, 3 nyawa, dan skor localStorage', () => {
+      expect(PARROT_MAX_HP).toBe(3);
+      expect(PARROT_KEY_PRESETS).toHaveLength(5);
+      expect(PARROT_KEY_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(PARROT_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
+      expect(PARROT_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
+      expect(PARROT_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
+      expect(PARROT_KEY_PRESETS[4]!.keys).toHaveLength(26);
+
+      expect(PARROT_DIFFICULTIES).toHaveLength(3);
+      expect(PARROT_DIFFICULTIES.map((d) => d.id)).toEqual(['easy', 'medium', 'hard']);
+      expect(PARROT_DIFFICULTIES[0]!.stepDelayMs).toBeGreaterThan(
+        PARROT_DIFFICULTIES[2]!.stepDelayMs
+      );
+      expect(PARROT_DIFFICULTIES[0]!.allowEasyHint).toBe(true);
+      expect(PARROT_DIFFICULTIES[2]!.recallTimeLimitMs).toBe(10000);
+
+      resetGameScores();
+      saveGameScore('pattern-parrot', 375, { wpm: 32, accuracy: 98 });
+      expect(getGameBestScore('pattern-parrot')).toBe(375);
+      resetGameScores();
+    });
+
+    it('Space Typer memiliki 3 tingkat kesulitan (Easy/Medium/Hard), eskalasi wave, dan skor localStorage', () => {
+      expect(SPACE_TYPER_DIFFICULTIES).toHaveLength(3);
+      expect(SPACE_TYPER_DIFFICULTIES.map((d) => d.id)).toEqual(['easy', 'medium', 'hard']);
+      expect(SPACE_TYPER_DIFFICULTIES[0]!.baseSpeed).toBeLessThan(
+        SPACE_TYPER_DIFFICULTIES[2]!.baseSpeed
+      );
+      expect(SPACE_TYPER_DIFFICULTIES[0]!.waveSpeedBonus).toBeLessThan(
+        SPACE_TYPER_DIFFICULTIES[2]!.waveSpeedBonus
+      );
+      expect(SPACE_TYPER_DIFFICULTIES[0]!.maxActive).toBe(4);
+      expect(SPACE_TYPER_DIFFICULTIES[2]!.maxActive).toBe(6);
+
+      resetGameScores();
+      saveGameScore('space-typer', 540, { wpm: 50, accuracy: 98 });
+      expect(getGameBestScore('space-typer')).toBe(540);
       resetGameScores();
     });
   });

@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, ArrowLeft, Sparkles, Trophy } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Play, ArrowLeft, Sparkles, Trophy, BookOpen, Gauge } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
-  BUBBLES_DURATION_SECONDS,
   BUBBLES_MAX_HP,
-  GAME_WORDS_EN_SHORT,
-  GAME_WORDS_ID_SHORT,
+  WORD_BUBBLES_DIFFICULTIES,
+  WORD_BUBBLES_DURATION_SECONDS,
+  WORD_BUBBLES_WORDS_EN,
+  WORD_BUBBLES_WORDS_ID,
+  type WordBubblesDifficultyConfig,
 } from '@/core/constants/games';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
@@ -13,14 +15,18 @@ import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
 import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
+import {
+  WordBubblesThreeArena,
+  type WordBubbleRenderItem,
+  type WordBubblesThreeArenaHandle,
+} from './WordBubblesThreeArena';
 
 interface WordBubblesGameProps {
   focusKeys?: string[];
   onBackToMenu: () => void;
 }
 
-type LangMode = 'mix' | 'id' | 'en';
-type SpeedTier = 'slow' | 'normal' | 'fast';
+type LangMode = 'id' | 'en' | 'mix';
 
 interface WordBubbleItem {
   id: number;
@@ -33,7 +39,7 @@ interface WordBubbleItem {
   amp: number;
   freq: number;
   phase: number;
-  bornAt: number;
+  ageSec: number;
   paletteIndex: number;
 }
 
@@ -45,25 +51,29 @@ interface PopBurst {
   createdAt: number;
 }
 
-const WORD_BUBBLE_PALETTES = [
-  'from-cyan-300/85 via-sky-400/65 to-blue-600/80 border-sky-100',
-  'from-violet-300/85 via-purple-400/65 to-indigo-600/80 border-violet-100',
-  'from-pink-300/85 via-rose-400/65 to-pink-600/80 border-rose-100',
-  'from-emerald-300/85 via-teal-400/65 to-cyan-600/80 border-emerald-100',
-];
+function computeBubbleMultiplier(combo: number): number {
+  if (combo >= 12) return 5;
+  if (combo >= 9) return 4;
+  if (combo >= 6) return 3;
+  if (combo >= 3) return 2;
+  return 1;
+}
 
 export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onBackToMenu }) => {
   const {
     soundTheme,
     changeSoundTheme,
+    triggerWordBubbleCharSound,
     triggerBubblePopSound,
     triggerBubbleEscapeSound,
     triggerErrorSound,
     triggerSuccessSound,
   } = useSound();
 
-  const [langMode, setLangMode] = useState<LangMode>('mix');
-  const [speedTier, setSpeedTier] = useState<SpeedTier>('normal');
+  const [langMode, setLangMode] = useState<LangMode>('id');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<WordBubblesDifficultyConfig>(
+    () => WORD_BUBBLES_DIFFICULTIES[0]!
+  );
   const [phase, setPhase] = useState<'ready' | 'playing' | 'summary'>('ready');
   const [isPaused, setIsPaused] = useState(false);
 
@@ -71,32 +81,44 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
   const [bursts, setBursts] = useState<PopBurst[]>([]);
   const [lockedId, setLockedId] = useState<number | null>(null);
   const [hp, setHp] = useState(BUBBLES_MAX_HP);
-  const [timeLeft, setTimeLeft] = useState(BUBBLES_DURATION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(WORD_BUBBLES_DURATION_SECONDS);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [wpm, setWpm] = useState(0);
   const [accuracy, setAccuracy] = useState(100);
   const [lastHit, setLastHit] = useState<{ key: string; ok: boolean; at: number } | null>(null);
+  const [isEscapeFlash, setIsEscapeFlash] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
   const [summary, setSummary] = useState<ArcadeGameSummary | null>(null);
   const [savedBest, setSavedBest] = useState<number | null>(() => getGameBestScore('word-bubbles'));
 
-  const wordPool = React.useMemo(() => {
-    const base =
+  const wordPool = useMemo(() => {
+    const raw =
       langMode === 'id'
-        ? GAME_WORDS_ID_SHORT
+        ? WORD_BUBBLES_WORDS_ID
         : langMode === 'en'
-        ? GAME_WORDS_EN_SHORT
-        : [...GAME_WORDS_ID_SHORT, ...GAME_WORDS_EN_SHORT];
-    const cleanFocus = (focusKeys ?? []).map((k) => k.toLowerCase()).filter((k) => k.length === 1);
-    if (cleanFocus.length === 0) return base;
-    const focused = base.filter((w) => cleanFocus.some((k) => w.includes(k)));
-    return focused.length >= 4 ? focused : base;
-  }, [langMode, focusKeys]);
+          ? WORD_BUBBLES_WORDS_EN
+          : [...WORD_BUBBLES_WORDS_ID, ...WORD_BUBBLES_WORDS_EN];
 
+    const byLength = raw.filter(
+      (w) =>
+        w.length >= selectedDifficulty.minWordLen && w.length <= selectedDifficulty.maxWordLen
+    );
+    const sized = byLength.length >= 8 ? byLength : raw;
+
+    const cleanFocus = (focusKeys ?? []).map((k) => k.toLowerCase()).filter((k) => k.length === 1);
+    if (cleanFocus.length === 0) return sized;
+    const focused = sized.filter((w) => cleanFocus.some((k) => w.includes(k)));
+    return focused.length >= 4 ? focused : sized;
+  }, [langMode, selectedDifficulty, focusKeys]);
+
+  const threeRef = useRef<WordBubblesThreeArenaHandle | null>(null);
   const bubblesRef = useRef<WordBubbleItem[]>([]);
   const burstsRef = useRef<PopBurst[]>([]);
   const lockedIdRef = useRef<number | null>(null);
+  const wordPoolRef = useRef<string[]>(wordPool);
+  const difficultyRef = useRef<WordBubblesDifficultyConfig>(selectedDifficulty);
+
   const hpRef = useRef(BUBBLES_MAX_HP);
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
@@ -108,35 +130,68 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
   const weakKeysRef = useRef<Record<string, number>>({});
   const nextIdRef = useRef(1);
   const elapsedMsRef = useRef(0);
-  const lastSpawnAtRef = useRef(0);
+  const sinceLastSpawnRef = useRef(0);
   const lastFrameAtRef = useRef(0);
   const isEndingRef = useRef(false);
 
-  const baseSpeed = speedTier === 'slow' ? 6.5 : speedTier === 'fast' ? 10.5 : 8.2;
-  const spawnInterval = speedTier === 'slow' ? 2400 : speedTier === 'fast' ? 1650 : 2000;
+  useEffect(() => {
+    wordPoolRef.current = wordPool;
+    difficultyRef.current = selectedDifficulty;
+  }, [wordPool, selectedDifficulty]);
 
-  const spawnBubble = useCallback(
-    (now: number): WordBubbleItem => {
-      const word = wordPool[Math.floor(Math.random() * wordPool.length)]!;
-      const baseX = 14 + Math.random() * 72;
-      const id = nextIdRef.current++;
-      return {
-        id,
-        word,
-        typedCount: 0,
-        baseX,
-        x: baseX,
-        y: 95,
-        speed: baseSpeed * (0.9 + Math.random() * 0.22),
-        amp: 3.5 + Math.random() * 3,
-        freq: 1.3 + Math.random() * 0.9,
-        phase: Math.random() * Math.PI * 2,
-        bornAt: now,
-        paletteIndex: id % WORD_BUBBLE_PALETTES.length,
-      };
-    },
-    [wordPool, baseSpeed]
-  );
+  const syncThree = useCallback((list: WordBubbleItem[], activeLock: number | null) => {
+    const renderItems: WordBubbleRenderItem[] = list.map((b) => ({
+      id: b.id,
+      xPct: b.x,
+      yPct: b.y,
+      scaleRatio: Math.min(1.42, 0.92 + Math.max(0, b.word.length - 3) * 0.11),
+      paletteIndex: b.paletteIndex,
+      isLocked: b.id === activeLock,
+      ageSec: b.ageSec,
+    }));
+    threeRef.current?.syncBubbles(renderItems);
+  }, []);
+
+  const spawnBubble = useCallback((): WordBubbleItem => {
+    const pool = wordPoolRef.current;
+    const activeFirstChars = bubblesRef.current.map((b) => b.word[0]);
+    const nonConflicting = pool.filter((w) => !activeFirstChars.includes(w[0]));
+    const candidates = nonConflicting.length > 0 ? nonConflicting : pool;
+    const word = candidates[Math.floor(Math.random() * candidates.length)] ?? 'bina';
+
+    // Pick horizontal slot avoiding close collisions near bottom
+    const bottomSlots = bubblesRef.current.filter((b) => b.y > 68).map((b) => b.baseX);
+    let baseX = 16 + Math.random() * 68;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const tryX = 16 + Math.random() * 68;
+      if (bottomSlots.every((sx) => Math.abs(sx - tryX) >= 16)) {
+        baseX = tryX;
+        break;
+      }
+    }
+
+    const diff = difficultyRef.current;
+    const progressiveBoost = Math.min(
+      3.5,
+      Math.floor(scoreRef.current / 100) * diff.progressiveSpeedBonus
+    );
+    const id = nextIdRef.current++;
+
+    return {
+      id,
+      word,
+      typedCount: 0,
+      baseX,
+      x: baseX,
+      y: 92,
+      speed: (diff.baseSpeed + progressiveBoost) * (0.92 + Math.random() * 0.16),
+      amp: 2.6 + Math.random() * 2.2,
+      freq: 1.15 + Math.random() * 0.7,
+      phase: Math.random() * Math.PI * 2,
+      ageSec: 0,
+      paletteIndex: id % 5,
+    };
+  }, []);
 
   const finishSession = useCallback(
     (reason: 'timeup' | 'gameover') => {
@@ -195,9 +250,8 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
   );
 
   const startGame = useCallback(() => {
-    const now = performance.now();
-    const first = spawnBubble(now);
-
+    bubblesRef.current = [];
+    const first = spawnBubble();
     bubblesRef.current = [first];
     burstsRef.current = [];
     lockedIdRef.current = null;
@@ -211,46 +265,73 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
     errorsRef.current = 0;
     weakKeysRef.current = {};
     elapsedMsRef.current = 0;
-    lastSpawnAtRef.current = now;
-    lastFrameAtRef.current = now;
+    sinceLastSpawnRef.current = 0;
+    lastFrameAtRef.current = performance.now();
     isEndingRef.current = false;
 
     setBubbles([first]);
     setBursts([]);
     setLockedId(null);
     setHp(BUBBLES_MAX_HP);
-    setTimeLeft(BUBBLES_DURATION_SECONDS);
+    setTimeLeft(WORD_BUBBLES_DURATION_SECONDS);
     setScore(0);
     setCombo(0);
     setWpm(0);
     setAccuracy(100);
     setLastHit(null);
+    setIsEscapeFlash(false);
+    setIsShaking(false);
     setIsPaused(false);
     setSummary(null);
     setPhase('playing');
   }, [spawnBubble]);
 
+  // Enter quick-start on ready screen
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    const onReadyKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
+        e.preventDefault();
+        startGame();
+      }
+    };
+    window.addEventListener('keydown', onReadyKey);
+    return () => window.removeEventListener('keydown', onReadyKey);
+  }, [phase, startGame]);
+
+  // 60 FPS Bubble Float Loop + Three.js Sync
   useEffect(() => {
     if (phase !== 'playing' || isPaused) return;
     let rafId = 0;
     lastFrameAtRef.current = performance.now();
+    syncThree(bubblesRef.current, lockedIdRef.current);
 
     const tick = (now: number) => {
       if (isEndingRef.current) return;
       const dtMs = Math.min(64, Math.max(0, now - lastFrameAtRef.current));
       lastFrameAtRef.current = now;
       elapsedMsRef.current += dtMs;
+      sinceLastSpawnRef.current += dtMs;
 
-      const rem = Math.max(0, BUBBLES_DURATION_SECONDS - elapsedMsRef.current / 1000);
+      const rem = Math.max(0, WORD_BUBBLES_DURATION_SECONDS - elapsedMsRef.current / 1000);
       setTimeLeft(Math.ceil(rem));
       if (rem <= 0) {
         finishSession('timeup');
         return;
       }
 
-      if (now - lastSpawnAtRef.current >= spawnInterval && bubblesRef.current.length < 5) {
-        bubblesRef.current.push(spawnBubble(now));
-        lastSpawnAtRef.current = now;
+      const diff = difficultyRef.current;
+      const dynamicInterval = Math.max(
+        950,
+        diff.spawnIntervalMs - Math.floor(scoreRef.current / 120) * 65
+      );
+      if (
+        bubblesRef.current.length === 0 ||
+        (sinceLastSpawnRef.current >= dynamicInterval &&
+          bubblesRef.current.length < diff.maxActive)
+      ) {
+        bubblesRef.current.push(spawnBubble());
+        sinceLastSpawnRef.current = 0;
       }
 
       const dtSec = dtMs / 1000;
@@ -259,11 +340,15 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
 
       for (const b of bubblesRef.current) {
         const nextY = b.y - b.speed * dtSec;
-        const ageSec = (now - b.bornAt) / 1000;
-        const swayX = Math.max(10, Math.min(90, b.baseX + Math.sin(ageSec * b.freq + b.phase) * b.amp));
+        const nextAge = b.ageSec + dtSec;
+        const swayX = Math.max(
+          11,
+          Math.min(89, b.baseX + Math.sin(nextAge * b.freq + b.phase) * b.amp)
+        );
 
-        if (nextY <= 5) {
+        if (nextY <= 7) {
           escaped += 1;
+          threeRef.current?.triggerEscapePop(b.id);
           if (lockedIdRef.current === b.id) {
             lockedIdRef.current = null;
             setLockedId(null);
@@ -274,7 +359,7 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
             weakKeysRef.current[ch] = (weakKeysRef.current[ch] ?? 0) + 1;
           }
         } else {
-          surviving.push({ ...b, x: swayX, y: nextY });
+          surviving.push({ ...b, x: swayX, y: nextY, ageSec: nextAge });
         }
       }
 
@@ -285,8 +370,8 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         setHp(hpRef.current);
         setCombo(0);
         triggerBubbleEscapeSound();
-        setIsShaking(true);
-        window.setTimeout(() => setIsShaking(false), 240);
+        setIsEscapeFlash(true);
+        window.setTimeout(() => setIsEscapeFlash(false), 320);
         if (hpRef.current <= 0) {
           finishSession('gameover');
           return;
@@ -294,34 +379,64 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
       }
 
       if (burstsRef.current.length > 0) {
-        burstsRef.current = burstsRef.current.filter((p) => now - p.createdAt < 650);
+        burstsRef.current = burstsRef.current.filter((p) => now - p.createdAt < 700);
         setBursts([...burstsRef.current]);
       }
+
+      syncThree(surviving, lockedIdRef.current);
+      setBubbles([...surviving]);
 
       const sec = Math.max(1, elapsedMsRef.current / 1000);
       setWpm(Math.round(correctCharsRef.current / 5 / (sec / 60)));
       const tot = totalKeysRef.current;
       setAccuracy(tot > 0 ? Math.max(0, Math.round(((tot - errorsRef.current) / tot) * 100)) : 100);
 
-      setBubbles([...bubblesRef.current]);
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [phase, isPaused, spawnInterval, spawnBubble, finishSession, triggerBubbleEscapeSound]);
+  }, [phase, isPaused, spawnBubble, syncThree, finishSession, triggerBubbleEscapeSound]);
 
+  // Typing + Auto-Lock + Backspace/Esc Unlock Handler
   useEffect(() => {
     if (phase !== 'playing') return;
 
+    const unlockTarget = () => {
+      const curLock = lockedIdRef.current;
+      if (curLock === null) return false;
+      bubblesRef.current = bubblesRef.current.map((b) =>
+        b.id === curLock ? { ...b, typedCount: 0 } : b
+      );
+      lockedIdRef.current = null;
+      setLockedId(null);
+      syncThree(bubblesRef.current, null);
+      setBubbles([...bubblesRef.current]);
+      return true;
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+
       if (e.key === 'Escape') {
         e.preventDefault();
-        setIsPaused((p) => !p);
+        if (!isPaused && lockedIdRef.current !== null) {
+          unlockTarget();
+        } else {
+          setIsPaused((p) => !p);
+        }
         return;
       }
-      if (isPaused || e.key.length !== 1) return;
+
+      if (isPaused) return;
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        unlockTarget();
+        return;
+      }
+
+      if (e.key.length !== 1) return;
 
       const pressed = e.key.toLowerCase();
       if (pressed === ' ' || pressed === '/') e.preventDefault();
@@ -331,7 +446,8 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
       if (active.length === 0) return;
 
       const sorted = [...active].sort((a, b) => a.y - b.y);
-      let target = lockedIdRef.current !== null ? active.find((b) => b.id === lockedIdRef.current) : undefined;
+      const target =
+        lockedIdRef.current !== null ? active.find((b) => b.id === lockedIdRef.current) : undefined;
 
       if (target) {
         const expected = target.word[target.typedCount]!;
@@ -345,20 +461,21 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
             const nextCombo = comboRef.current + 1;
             comboRef.current = nextCombo;
             maxComboRef.current = Math.max(maxComboRef.current, nextCombo);
-            const mult = nextCombo >= 12 ? 5 : nextCombo >= 9 ? 4 : nextCombo >= 6 ? 3 : nextCombo >= 3 ? 2 : 1;
+            const mult = computeBubbleMultiplier(nextCombo);
             const pts = target.word.length * 10 * mult;
             scoreRef.current += pts;
             hitsRef.current += 1;
 
+            threeRef.current?.triggerPopBubble(target.id);
             burstsRef.current.push({
               id: nextIdRef.current++,
               x: target.x,
               y: target.y,
-              label: mult > 1 ? `✨ +${pts} ×${mult}` : `✨ +${pts}`,
+              label: mult > 1 ? `✨ +${pts} Combo ×${mult}!` : `✨ +${pts}`,
               createdAt: performance.now(),
             });
 
-            bubblesRef.current = active.filter((b) => b.id !== target!.id);
+            bubblesRef.current = active.filter((b) => b.id !== target.id);
             lockedIdRef.current = null;
             setLockedId(null);
             setScore(scoreRef.current);
@@ -366,8 +483,9 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
             setBursts([...burstsRef.current]);
             triggerBubblePopSound(nextCombo);
           } else {
-            triggerBubblePopSound(Math.max(1, comboRef.current));
+            triggerWordBubbleCharSound(Math.max(1, comboRef.current));
           }
+          syncThree(bubblesRef.current, lockedIdRef.current);
           setBubbles([...bubblesRef.current]);
         } else {
           recordKeyPress(expected, false);
@@ -378,11 +496,12 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
           setLastHit({ key: pressed, ok: false, at: Date.now() });
           triggerErrorSound();
           setIsShaking(true);
-          window.setTimeout(() => setIsShaking(false), 220);
+          window.setTimeout(() => setIsShaking(false), 200);
         }
         return;
       }
 
+      // Auto-lock highest bubble starting with pressed character
       const matched = sorted.find((b) => b.word[0] === pressed);
       if (matched) {
         recordKeyPress(pressed, true);
@@ -391,7 +510,8 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         lockedIdRef.current = matched.id;
         setLockedId(matched.id);
         setLastHit({ key: pressed, ok: true, at: Date.now() });
-        triggerBubblePopSound(Math.max(1, comboRef.current));
+        triggerWordBubbleCharSound(Math.max(1, comboRef.current));
+        syncThree(bubblesRef.current, matched.id);
         setBubbles([...bubblesRef.current]);
       } else {
         const exp = sorted[0]?.word[0];
@@ -405,13 +525,20 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         setLastHit({ key: pressed, ok: false, at: Date.now() });
         triggerErrorSound();
         setIsShaking(true);
-        window.setTimeout(() => setIsShaking(false), 220);
+        window.setTimeout(() => setIsShaking(false), 200);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, isPaused, triggerBubblePopSound, triggerErrorSound]);
+  }, [
+    phase,
+    isPaused,
+    syncThree,
+    triggerWordBubbleCharSound,
+    triggerBubblePopSound,
+    triggerErrorSound,
+  ]);
 
   const prioritizedBubble =
     (lockedId !== null ? bubbles.find((b) => b.id === lockedId) : null) ??
@@ -423,62 +550,74 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
 
   if (phase === 'ready') {
     return (
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackToMenu}
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Kembali ke Menu Game</span>
-          </button>
+      <div className="max-w-4xl mx-auto space-y-5">
+        <button
+          type="button"
+          onClick={onBackToMenu}
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Kembali ke Menu Game</span>
+        </button>
 
-          {savedBest !== null && (
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-              <Trophy className="h-3.5 w-3.5" />
-              <span>Rekor Terbaik: {savedBest} poin</span>
+        <div className="rounded-3xl border border-violet-500/30 bg-gradient-to-br from-sky-500 via-indigo-500 to-purple-600 p-6 sm:p-8 text-white shadow-xl space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img
+                src="/images/games/word-bubbles.jpg"
+                alt="Word Bubbles"
+                className="h-16 w-16 rounded-2xl object-cover border-2 border-white/40 shadow-md shrink-0"
+              />
+              <div>
+                <div className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider mb-1">
+                  <Sparkles className="h-3 w-3 text-amber-200" />
+                  <span>Words · Iridescent 3D Soap Bubbles</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                  Word Bubbles 3D — Gelembung Kata
+                </h1>
+                <p className="text-xs sm:text-sm text-sky-50">
+                  Ketik kata di dalam gelembung sabun 3D mengilap sebelum melayang melewati batas atas!
+                </p>
+              </div>
+            </div>
+
+            {savedBest !== null && (
+              <div className="inline-flex items-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-4 py-2 text-sm font-bold shrink-0">
+                <Trophy className="h-4 w-4 text-amber-200" />
+                <span>Best: {savedBest}</span>
+              </div>
+            )}
+          </div>
+
+          {focusKeys && focusKeys.length > 0 && (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/25 border border-amber-200/50 px-3.5 py-1 text-xs font-bold text-amber-50">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Fokus Kata Mengandung: {focusKeys.map((k) => k.toUpperCase()).join(', ')}</span>
             </div>
           )}
-        </div>
 
-        <div className="rounded-3xl border border-violet-500/30 bg-gradient-to-br from-sky-600 via-indigo-600 to-purple-700 p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Words · Target Lock & Combo Pop</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold">Word Bubbles</h1>
-            <p className="text-sm text-sky-50 leading-relaxed">
-              Pecahkan gelembung kata utuh yang melayang naik! Ketik huruf pertama untuk mengunci target kata, ikuti sorotan huruf berikutnya, dan ledakkan dengan suara pop bernada naik sesuai Combo.
-            </p>
-          </div>
-          <img
-            src="/images/games/word-bubbles.jpg"
-            alt="Word Bubbles"
-            className="h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover border-2 border-white/40 shadow-xl shrink-0"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-primary">
-              Pilih Kosakata (3–6 Huruf)
+          {/* Pilihan Bank Kata */}
+          <div className="rounded-2xl bg-slate-950/25 border border-white/15 p-4 space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <BookOpen className="h-4 w-4 text-amber-200" />
+              <span>Pilihan Bank Kata</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {([
+                { id: 'id' as LangMode, label: 'Bahasa Indonesia (Default)' },
+                { id: 'en' as LangMode, label: 'Bahasa Inggris Pendek' },
                 { id: 'mix' as LangMode, label: 'Campuran (ID & EN)' },
-                { id: 'id' as LangMode, label: 'Bahasa Indonesia' },
-                { id: 'en' as LangMode, label: 'Bahasa Inggris' },
               ]).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
+                  data-testid={`word-bubbles-lang-${opt.id}`}
                   onClick={() => setLangMode(opt.id)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold border cursor-pointer transition-all ${
                     langMode === opt.id
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background text-foreground border-border hover:bg-muted'
+                      ? 'bg-white text-slate-900 border-amber-200 shadow-md'
+                      : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
                   }`}
                 >
                   {opt.label}
@@ -487,42 +626,64 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-primary">
-              Tingkat Kecepatan
+          {/* 3 Tingkat Kesulitan */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Gauge className="h-4 w-4 text-amber-200" />
+              <span>Tingkat Kesulitan</span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {([
-                { id: 'slow' as SpeedTier, label: 'Santai' },
-                { id: 'normal' as SpeedTier, label: 'Normal' },
-                { id: 'fast' as SpeedTier, label: 'Cepat' },
-              ]).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setSpeedTier(opt.id)}
-                  className={`rounded-xl px-4 py-2 text-xs font-bold border cursor-pointer transition-all ${
-                    speedTier === opt.id
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background text-foreground border-border hover:bg-muted'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {WORD_BUBBLES_DIFFICULTIES.map((diff) => {
+                const active = selectedDifficulty.id === diff.id;
+                return (
+                  <button
+                    key={diff.id}
+                    type="button"
+                    data-testid={`word-bubbles-diff-${diff.id}`}
+                    onClick={() => setSelectedDifficulty(diff)}
+                    className={`text-left rounded-2xl p-3.5 border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-lg'
+                        : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-black">{diff.label}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          active ? 'bg-slate-950/15 text-slate-900' : 'bg-white/15 text-white'
+                        }`}
+                      >
+                        {diff.minWordLen}–{diff.maxWordLen} Huruf
+                      </span>
+                    </div>
+                    <p
+                      className={`text-[11px] mt-1 leading-snug ${
+                        active ? 'text-slate-800' : 'text-sky-50/90'
+                      }`}
+                    >
+                      {diff.desc}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={startGame}
-            className="inline-flex items-center gap-2 rounded-2xl bg-primary px-7 py-3.5 text-sm font-bold text-primary-foreground shadow-lg hover:brightness-105 cursor-pointer"
-          >
-            <Play className="h-4 w-4 fill-current" />
-            <span>Mulai Main Word Bubbles</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+            <div className="text-xs text-sky-50 font-medium">
+              Tips: Tekan Backspace / Esc untuk membatalkan kunci target kata.
+            </div>
+            <button
+              type="button"
+              data-testid="word-bubbles-start-btn"
+              onClick={startGame}
+              className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-7 py-3.5 text-sm font-black text-slate-950 shadow-lg hover:bg-amber-300 cursor-pointer"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              <span>Mulai Main Word Bubbles (Enter)</span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -539,7 +700,7 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
   }
 
   return (
-    <div className={`space-y-3 max-w-5xl mx-auto select-none ${isShaking ? 'translate-x-1' : ''}`}>
+    <div className={`space-y-3.5 max-w-4xl mx-auto select-none ${isShaking ? 'translate-x-1' : ''}`}>
       <GameHudBar
         hp={hp}
         maxHp={BUBBLES_MAX_HP}
@@ -556,74 +717,95 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         onBackToMenu={onBackToMenu}
       />
 
-      <div className="relative h-[350px] w-full overflow-hidden rounded-3xl border border-indigo-400/40 bg-gradient-to-b from-indigo-900 via-blue-700 to-purple-800 shadow-lg">
-        <div className="absolute top-0 inset-x-0 h-5 bg-gradient-to-b from-rose-500/35 to-transparent border-b border-dashed border-rose-200/60 flex items-center justify-center pointer-events-none z-10">
-          <span className="text-[9px] font-bold uppercase tracking-widest text-rose-100">
-            Batas Atas — Pecahkan Sebelum Lolos!
+      {/* Pastel 3D Sky & Soap Bubbles Arena + Projected Word Labels */}
+      <div
+        className={`relative rounded-3xl border shadow-lg overflow-hidden transition-colors duration-200 ${
+          isEscapeFlash
+            ? 'border-rose-500 ring-4 ring-rose-500/40'
+            : 'border-violet-400/40'
+        }`}
+      >
+        <WordBubblesThreeArena ref={threeRef} isPaused={isPaused} />
+
+        {/* Top escape line indicator */}
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-rose-500/35 to-transparent border-b border-dashed border-rose-200/75 flex items-center justify-center z-10">
+          <span className="text-[10px] font-extrabold uppercase tracking-widest text-rose-950 dark:text-rose-100 drop-shadow-xs">
+            Batas Atas — Pecahkan Gelembung Sebelum Lolos!
           </span>
         </div>
 
-        {bubbles.map((b) => {
-          const isLocked = b.id === lockedId;
-          const palette = WORD_BUBBLE_PALETTES[b.paletteIndex] ?? WORD_BUBBLE_PALETTES[0]!;
-          const typedPart = b.word.slice(0, b.typedCount);
-          const nextChar = b.word[b.typedCount] ?? '';
-          const restPart = b.word.slice(b.typedCount + 1);
+        {/* Soft Red Edge Vignette on Bubble Escape */}
+        {isEscapeFlash && (
+          <div className="pointer-events-none absolute inset-0 bg-rose-500/20 z-20 transition-opacity" />
+        )}
 
-          return (
-            <div
-              key={b.id}
-              style={{
-                left: `${b.x}%`,
-                top: `${b.y}%`,
-                minWidth: `${Math.max(88, 36 + b.word.length * 14)}px`,
-                height: '66px',
-              }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br ${palette} border-2 px-4 flex items-center justify-center shadow-lg transition-transform duration-75 ${
-                isLocked ? 'ring-4 ring-amber-300 scale-115 z-20' : 'z-10'
-              }`}
-            >
-              <span className="absolute top-2 left-3 h-2.5 w-3.5 rounded-full bg-white/60 rotate-[-25deg] pointer-events-none" />
-              <div className="font-mono text-base sm:text-lg font-black tracking-wide">
-                {typedPart && (
-                  <span className="text-emerald-200 underline decoration-2 underline-offset-4">
-                    {typedPart}
-                  </span>
-                )}
-                {nextChar && (
-                  <span
-                    className={
-                      isLocked
-                        ? 'rounded bg-amber-300 px-1 text-slate-950 mx-0.5'
-                        : 'text-white'
-                    }
-                  >
-                    {nextChar}
-                  </span>
-                )}
-                <span className="text-white/95">{restPart}</span>
+        {/* Projected High-Contrast Word Overlays Centered Inside Each 3D Bubble */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-20">
+          {bubbles.map((b) => {
+            const isLocked = b.id === lockedId;
+            const typedPart = b.word.slice(0, b.typedCount);
+            const nextChar = b.word[b.typedCount] ?? '';
+            const restPart = b.word.slice(b.typedCount + 1);
+
+            return (
+              <div
+                key={b.id}
+                style={{ left: `${b.x}%`, top: `${b.y}%` }}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-3 py-1 backdrop-blur-[2px] transition-transform duration-75 ${
+                  isLocked
+                    ? 'bg-slate-950/85 ring-2 ring-amber-300 shadow-xl scale-110'
+                    : 'bg-slate-950/65 shadow-md'
+                }`}
+              >
+                <div className="font-mono text-sm sm:text-base font-black tracking-wide whitespace-nowrap">
+                  {typedPart && (
+                    <span className="text-emerald-300 underline decoration-2 underline-offset-4">
+                      {typedPart}
+                    </span>
+                  )}
+                  {nextChar && (
+                    <span
+                      className={
+                        isLocked
+                          ? 'rounded bg-amber-300 px-1 text-slate-950 mx-0.5'
+                          : 'text-amber-200'
+                      }
+                    >
+                      {nextChar}
+                    </span>
+                  )}
+                  <span className="text-white">{restPart}</span>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
 
-        {bursts.map((ef) => (
-          <div
-            key={ef.id}
-            style={{ left: `${ef.x}%`, top: `${ef.y}%` }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 font-mono text-sm sm:text-base font-black text-amber-200 animate-bounce pointer-events-none z-30 drop-shadow"
-          >
-            {ef.label}
+          {bursts.map((ef) => (
+            <div
+              key={ef.id}
+              style={{ left: `${ef.x}%`, top: `${ef.y}%` }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/95 px-2.5 py-0.5 font-mono text-xs sm:text-sm font-black text-slate-950 shadow-lg animate-bounce"
+            >
+              {ef.label}
+            </div>
+          ))}
+        </div>
+
+        {/* Target Lock Hint Pill */}
+        {lockedId !== null && (
+          <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-full bg-slate-950/75 border border-amber-300/60 px-3 py-1 text-[11px] font-bold text-amber-200">
+            Target Terkunci · Tekan Backspace / Esc untuk batal
           </div>
-        ))}
+        )}
 
         {isPaused && (
           <div className="absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center gap-3 text-white">
             <h3 className="text-2xl font-extrabold">Permainan Dijeda</h3>
+            <p className="text-xs text-slate-300">Tekan Esc atau klik tombol di bawah untuk melanjutkan.</p>
             <button
               type="button"
               onClick={() => setIsPaused(false)}
-              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground cursor-pointer"
+              className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-black text-slate-950 hover:bg-amber-300 cursor-pointer"
             >
               Lanjutkan
             </button>
@@ -631,7 +813,16 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         )}
       </div>
 
-      <MiniVirtualKeyboard targetChar={targetChar} lastHit={lastHit} />
+      {/* Real-time 10-finger Virtual Keyboard */}
+      <MiniVirtualKeyboard
+        targetChar={targetChar}
+        lastHit={lastHit}
+        caption={
+          lockedId !== null
+            ? 'Huruf Berikutnya (Terkunci):'
+            : 'Gelembung Tertinggi Berikutnya:'
+        }
+      />
     </div>
   );
 };

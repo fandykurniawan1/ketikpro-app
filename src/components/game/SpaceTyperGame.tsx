@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, ArrowLeft, Rocket, Sparkles, Trophy } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Play, ArrowLeft, Rocket, Sparkles, Trophy, BookOpen, Gauge } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
-  BUBBLES_DURATION_SECONDS,
   BUBBLES_MAX_HP,
-  GAME_WORDS_EN_SHORT,
-  GAME_WORDS_ID_SHORT,
+  SPACE_TYPER_DIFFICULTIES,
+  SPACE_TYPER_DURATION_SECONDS,
+  WORD_BUBBLES_WORDS_EN,
+  WORD_BUBBLES_WORDS_ID,
+  type SpaceTyperDifficultyConfig,
 } from '@/core/constants/games';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
@@ -13,20 +15,25 @@ import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
 import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
+import {
+  SpaceThreeArena,
+  type SpaceAsteroidRenderItem,
+  type SpaceThreeArenaHandle,
+} from './SpaceThreeArena';
 
 interface SpaceTyperGameProps {
   focusKeys?: string[];
   onBackToMenu: () => void;
 }
 
-type SpaceTier = 'beginner' | 'medium' | 'advanced';
+type LangMode = 'id' | 'en' | 'mix';
 
 interface AsteroidItem {
   id: number;
   word: string;
   typedCount: number;
-  x: number; // % 12..88
-  y: number; // % 4..90
+  x: number; // % 14..86
+  y: number; // % 6..84
   speed: number;
 }
 
@@ -38,28 +45,40 @@ interface ExplosionEffect {
   createdAt: number;
 }
 
+function computeSpaceMultiplier(combo: number): number {
+  if (combo >= 12) return 5;
+  if (combo >= 9) return 4;
+  if (combo >= 6) return 3;
+  if (combo >= 3) return 2;
+  return 1;
+}
+
 export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBackToMenu }) => {
   const {
     soundTheme,
     changeSoundTheme,
-    triggerLaserShotSound,
-    triggerAsteroidBoomSound,
+    triggerSpaceLaserPewSound,
+    triggerSpaceAsteroidBoomSound,
+    triggerSpaceShieldHitSound,
     triggerErrorSound,
     triggerSuccessSound,
   } = useSound();
 
-  const [tier, setTier] = useState<SpaceTier>('beginner');
+  const [langMode, setLangMode] = useState<LangMode>('id');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<SpaceTyperDifficultyConfig>(
+    () => SPACE_TYPER_DIFFICULTIES[0]!
+  );
   const [phase, setPhase] = useState<'ready' | 'playing' | 'summary'>('ready');
   const [isPaused, setIsPaused] = useState(false);
 
   const [asteroids, setAsteroids] = useState<AsteroidItem[]>([]);
   const [explosions, setExplosions] = useState<ExplosionEffect[]>([]);
-  const [laserTarget, setLaserTarget] = useState<{ x: number; y: number } | null>(null);
   const [lockedId, setLockedId] = useState<number | null>(null);
   const [wave, setWave] = useState(1);
+  const [isShieldFlash, setIsShieldFlash] = useState(false);
 
   const [hp, setHp] = useState(BUBBLES_MAX_HP);
-  const [timeLeft, setTimeLeft] = useState(BUBBLES_DURATION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(SPACE_TYPER_DURATION_SECONDS);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [wpm, setWpm] = useState(0);
@@ -68,24 +87,33 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
   const [summary, setSummary] = useState<ArcadeGameSummary | null>(null);
   const [savedBest, setSavedBest] = useState<number | null>(() => getGameBestScore('space-typer'));
 
-  const wordPool = React.useMemo(() => {
-    const all = [...GAME_WORDS_EN_SHORT, ...GAME_WORDS_ID_SHORT];
-    const filtered =
-      tier === 'beginner'
-        ? all.filter((w) => w.length <= 4)
-        : tier === 'medium'
-        ? all.filter((w) => w.length === 4 || w.length === 5)
-        : all;
+  const wordPool = useMemo(() => {
+    const raw =
+      langMode === 'id'
+        ? WORD_BUBBLES_WORDS_ID
+        : langMode === 'en'
+          ? WORD_BUBBLES_WORDS_EN
+          : [...WORD_BUBBLES_WORDS_ID, ...WORD_BUBBLES_WORDS_EN];
+
+    const sized = raw.filter(
+      (w) =>
+        w.length >= selectedDifficulty.minWordLen && w.length <= selectedDifficulty.maxWordLen
+    );
+    const base = sized.length >= 8 ? sized : raw;
 
     const cleanFocus = (focusKeys ?? []).map((k) => k.toLowerCase()).filter((k) => k.length === 1);
-    if (cleanFocus.length === 0) return filtered;
-    const focused = filtered.filter((w) => cleanFocus.some((k) => w.includes(k)));
-    return focused.length >= 4 ? focused : filtered;
-  }, [tier, focusKeys]);
+    if (cleanFocus.length === 0) return base;
+    const focused = base.filter((w) => cleanFocus.some((k) => w.includes(k)));
+    return focused.length >= 4 ? focused : base;
+  }, [langMode, selectedDifficulty, focusKeys]);
 
+  const threeRef = useRef<SpaceThreeArenaHandle | null>(null);
   const asteroidsRef = useRef<AsteroidItem[]>([]);
   const explosionsRef = useRef<ExplosionEffect[]>([]);
   const lockedIdRef = useRef<number | null>(null);
+  const wordPoolRef = useRef<string[]>(wordPool);
+  const difficultyRef = useRef<SpaceTyperDifficultyConfig>(selectedDifficulty);
+
   const waveRef = useRef(1);
   const hpRef = useRef(BUBBLES_MAX_HP);
   const scoreRef = useRef(0);
@@ -98,25 +126,53 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
   const weakKeysRef = useRef<Record<string, number>>({});
   const nextIdRef = useRef(1);
   const elapsedMsRef = useRef(0);
-  const lastSpawnAtRef = useRef(0);
+  const sinceLastSpawnRef = useRef(0);
   const lastFrameAtRef = useRef(0);
   const isEndingRef = useRef(false);
 
-  const spawnAsteroid = useCallback(
-    (waveNum: number): AsteroidItem => {
-      const word = wordPool[Math.floor(Math.random() * wordPool.length)]!;
-      const baseSpd = tier === 'beginner' ? 7.2 : tier === 'medium' ? 8.6 : 9.8;
-      return {
-        id: nextIdRef.current++,
-        word,
-        typedCount: 0,
-        x: 16 + Math.random() * 68,
-        y: 6,
-        speed: baseSpd + (waveNum - 1) * 1.1,
-      };
-    },
-    [wordPool, tier]
-  );
+  useEffect(() => {
+    wordPoolRef.current = wordPool;
+    difficultyRef.current = selectedDifficulty;
+  }, [wordPool, selectedDifficulty]);
+
+  const syncThree = useCallback((list: AsteroidItem[], activeLock: number | null) => {
+    const items: SpaceAsteroidRenderItem[] = list.map((a) => ({
+      id: a.id,
+      xPct: a.x,
+      yPct: a.y,
+      wordLen: a.word.length,
+      isLocked: a.id === activeLock,
+    }));
+    threeRef.current?.syncAsteroids(items);
+  }, []);
+
+  const spawnAsteroid = useCallback((waveNum: number): AsteroidItem => {
+    const pool = wordPoolRef.current;
+    const activeFirstChars = asteroidsRef.current.map((a) => a.word[0]);
+    const nonConflicting = pool.filter((w) => !activeFirstChars.includes(w[0]));
+    const candidates = nonConflicting.length > 0 ? nonConflicting : pool;
+    const word = candidates[Math.floor(Math.random() * candidates.length)] ?? 'roket';
+
+    const topSlots = asteroidsRef.current.filter((a) => a.y < 28).map((a) => a.x);
+    let x = 16 + Math.random() * 68;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const tryX = 16 + Math.random() * 68;
+      if (topSlots.every((sx) => Math.abs(sx - tryX) >= 16)) {
+        x = tryX;
+        break;
+      }
+    }
+
+    const diff = difficultyRef.current;
+    return {
+      id: nextIdRef.current++,
+      word,
+      typedCount: 0,
+      x,
+      y: 8,
+      speed: diff.baseSpeed + (waveNum - 1) * diff.waveSpeedBonus,
+    };
+  }, []);
 
   const finishSession = useCallback(
     (reason: 'timeup' | 'gameover') => {
@@ -175,6 +231,7 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
   );
 
   const startGame = useCallback(() => {
+    asteroidsRef.current = [];
     const first = spawnAsteroid(1);
     asteroidsRef.current = [first];
     explosionsRef.current = [];
@@ -190,17 +247,17 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
     errorsRef.current = 0;
     weakKeysRef.current = {};
     elapsedMsRef.current = 0;
-    lastSpawnAtRef.current = performance.now();
+    sinceLastSpawnRef.current = 0;
     lastFrameAtRef.current = performance.now();
     isEndingRef.current = false;
 
     setAsteroids([first]);
     setExplosions([]);
-    setLaserTarget(null);
     setLockedId(null);
     setWave(1);
+    setIsShieldFlash(false);
     setHp(BUBBLES_MAX_HP);
-    setTimeLeft(BUBBLES_DURATION_SECONDS);
+    setTimeLeft(SPACE_TYPER_DURATION_SECONDS);
     setScore(0);
     setCombo(0);
     setWpm(0);
@@ -211,28 +268,52 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
     setPhase('playing');
   }, [spawnAsteroid]);
 
+  // Enter quick-start on ready screen
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    const onReadyKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
+        e.preventDefault();
+        startGame();
+      }
+    };
+    window.addEventListener('keydown', onReadyKey);
+    return () => window.removeEventListener('keydown', onReadyKey);
+  }, [phase, startGame]);
+
+  // 60 FPS Asteroid Descent Loop + Three.js Sync
   useEffect(() => {
     if (phase !== 'playing' || isPaused) return;
     let rafId = 0;
     lastFrameAtRef.current = performance.now();
+    syncThree(asteroidsRef.current, lockedIdRef.current);
 
     const tick = (now: number) => {
       if (isEndingRef.current) return;
       const dtMs = Math.min(64, Math.max(0, now - lastFrameAtRef.current));
       lastFrameAtRef.current = now;
       elapsedMsRef.current += dtMs;
+      sinceLastSpawnRef.current += dtMs;
 
-      const rem = Math.max(0, BUBBLES_DURATION_SECONDS - elapsedMsRef.current / 1000);
+      const rem = Math.max(0, SPACE_TYPER_DURATION_SECONDS - elapsedMsRef.current / 1000);
       setTimeLeft(Math.ceil(rem));
       if (rem <= 0) {
         finishSession('timeup');
         return;
       }
 
-      const intervalMs = Math.max(1150, 2100 - (waveRef.current - 1) * 180);
-      if (now - lastSpawnAtRef.current >= intervalMs && asteroidsRef.current.length < 5) {
+      const diff = difficultyRef.current;
+      const intervalMs = Math.max(
+        900,
+        diff.spawnIntervalMs - (waveRef.current - 1) * 160
+      );
+      if (
+        asteroidsRef.current.length === 0 ||
+        (sinceLastSpawnRef.current >= intervalMs &&
+          asteroidsRef.current.length < diff.maxActive)
+      ) {
         asteroidsRef.current.push(spawnAsteroid(waveRef.current));
-        lastSpawnAtRef.current = now;
+        sinceLastSpawnRef.current = 0;
       }
 
       const dtSec = dtMs / 1000;
@@ -241,7 +322,7 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
 
       for (const a of asteroidsRef.current) {
         const nextY = a.y + a.speed * dtSec;
-        if (nextY >= 86) {
+        if (nextY >= 80) {
           impacts += 1;
           if (lockedIdRef.current === a.id) {
             lockedIdRef.current = null;
@@ -263,7 +344,11 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
         comboRef.current = 0;
         setHp(hpRef.current);
         setCombo(0);
-        triggerAsteroidBoomSound();
+        threeRef.current?.triggerShieldImpact();
+        triggerSpaceShieldHitSound();
+        setIsShieldFlash(true);
+        window.setTimeout(() => setIsShieldFlash(false), 320);
+
         if (hpRef.current <= 0) {
           finishSession('gameover');
           return;
@@ -271,34 +356,64 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
       }
 
       if (explosionsRef.current.length > 0) {
-        explosionsRef.current = explosionsRef.current.filter((ex) => now - ex.createdAt < 650);
+        explosionsRef.current = explosionsRef.current.filter((ex) => now - ex.createdAt < 700);
         setExplosions([...explosionsRef.current]);
       }
+
+      syncThree(surviving, lockedIdRef.current);
+      setAsteroids([...surviving]);
 
       const sec = Math.max(1, elapsedMsRef.current / 1000);
       setWpm(Math.round(correctCharsRef.current / 5 / (sec / 60)));
       const tot = totalKeysRef.current;
       setAccuracy(tot > 0 ? Math.max(0, Math.round(((tot - errorsRef.current) / tot) * 100)) : 100);
 
-      setAsteroids([...asteroidsRef.current]);
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [phase, isPaused, spawnAsteroid, finishSession, triggerAsteroidBoomSound]);
+  }, [phase, isPaused, spawnAsteroid, syncThree, finishSession, triggerSpaceShieldHitSound]);
 
+  // Typing + Auto-Lock + Laser Fire + Backspace/Esc Cancel Lock
   useEffect(() => {
     if (phase !== 'playing') return;
 
+    const unlockTarget = () => {
+      const curLock = lockedIdRef.current;
+      if (curLock === null) return false;
+      asteroidsRef.current = asteroidsRef.current.map((a) =>
+        a.id === curLock ? { ...a, typedCount: 0 } : a
+      );
+      lockedIdRef.current = null;
+      setLockedId(null);
+      syncThree(asteroidsRef.current, null);
+      setAsteroids([...asteroidsRef.current]);
+      return true;
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+
       if (e.key === 'Escape') {
         e.preventDefault();
-        setIsPaused((p) => !p);
+        if (!isPaused && lockedIdRef.current !== null) {
+          unlockTarget();
+        } else {
+          setIsPaused((p) => !p);
+        }
         return;
       }
-      if (isPaused || e.key.length !== 1) return;
+
+      if (isPaused) return;
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        unlockTarget();
+        return;
+      }
+
+      if (e.key.length !== 1) return;
 
       const pressed = e.key.toLowerCase();
       if (pressed === ' ' || pressed === '/') e.preventDefault();
@@ -308,7 +423,10 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
       if (active.length === 0) return;
 
       const sorted = [...active].sort((a, b) => b.y - a.y); // closest to rocket first
-      let target = lockedIdRef.current !== null ? active.find((a) => a.id === lockedIdRef.current) : undefined;
+      const target =
+        lockedIdRef.current !== null
+          ? active.find((a) => a.id === lockedIdRef.current)
+          : undefined;
 
       if (target) {
         const expected = target.word[target.typedCount]!;
@@ -317,8 +435,7 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
           correctCharsRef.current += 1;
           target.typedCount += 1;
           setLastHit({ key: pressed, ok: true, at: Date.now() });
-          setLaserTarget({ x: target.x, y: target.y });
-          window.setTimeout(() => setLaserTarget(null), 130);
+          threeRef.current?.triggerFireLaser(target.id);
 
           if (target.typedCount >= target.word.length) {
             const nextCombo = comboRef.current + 1;
@@ -332,28 +449,30 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
               setWave(nextWave);
             }
 
-            const mult = nextCombo >= 12 ? 5 : nextCombo >= 9 ? 4 : nextCombo >= 6 ? 3 : nextCombo >= 3 ? 2 : 1;
+            const mult = computeSpaceMultiplier(nextCombo);
             const pts = target.word.length * 12 * mult;
             scoreRef.current += pts;
 
+            threeRef.current?.triggerExplodeAsteroid(target.id, nextCombo);
             explosionsRef.current.push({
               id: nextIdRef.current++,
               x: target.x,
               y: target.y,
-              label: `💥 +${pts}`,
+              label: mult > 1 ? `💥 +${pts} Combo ×${mult}!` : `💥 +${pts}`,
               createdAt: performance.now(),
             });
 
-            asteroidsRef.current = active.filter((a) => a.id !== target!.id);
+            asteroidsRef.current = active.filter((a) => a.id !== target.id);
             lockedIdRef.current = null;
             setLockedId(null);
             setScore(scoreRef.current);
             setCombo(nextCombo);
             setExplosions([...explosionsRef.current]);
-            triggerAsteroidBoomSound();
+            triggerSpaceAsteroidBoomSound(nextCombo);
           } else {
-            triggerLaserShotSound();
+            triggerSpaceLaserPewSound(Math.max(1, comboRef.current));
           }
+          syncThree(asteroidsRef.current, lockedIdRef.current);
           setAsteroids([...asteroidsRef.current]);
         } else {
           recordKeyPress(expected, false);
@@ -375,9 +494,9 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
         lockedIdRef.current = matched.id;
         setLockedId(matched.id);
         setLastHit({ key: pressed, ok: true, at: Date.now() });
-        setLaserTarget({ x: matched.x, y: matched.y });
-        window.setTimeout(() => setLaserTarget(null), 130);
-        triggerLaserShotSound();
+        threeRef.current?.triggerFireLaser(matched.id);
+        triggerSpaceLaserPewSound(Math.max(1, comboRef.current));
+        syncThree(asteroidsRef.current, matched.id);
         setAsteroids([...asteroidsRef.current]);
       } else {
         const exp = sorted[0]?.word[0];
@@ -395,90 +514,159 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, isPaused, triggerLaserShotSound, triggerAsteroidBoomSound, triggerErrorSound]);
+  }, [
+    phase,
+    isPaused,
+    syncThree,
+    triggerSpaceLaserPewSound,
+    triggerSpaceAsteroidBoomSound,
+    triggerErrorSound,
+  ]);
 
   const prioritized =
     (lockedId !== null ? asteroids.find((a) => a.id === lockedId) : null) ??
     [...asteroids].sort((a, b) => b.y - a.y)[0] ??
     null;
-  const targetChar = prioritized ? (prioritized.word[prioritized.typedCount] ?? prioritized.word[0] ?? '') : '';
+  const targetChar = prioritized
+    ? (prioritized.word[prioritized.typedCount] ?? prioritized.word[0] ?? '')
+    : '';
 
   if (phase === 'ready') {
     return (
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackToMenu}
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Kembali ke Menu Game</span>
-          </button>
+      <div className="max-w-4xl mx-auto space-y-5">
+        <button
+          type="button"
+          onClick={onBackToMenu}
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Kembali ke Menu Game</span>
+        </button>
 
-          {savedBest !== null && (
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-              <Trophy className="h-3.5 w-3.5" />
-              <span>Rekor Terbaik: {savedBest} poin</span>
+        <div className="rounded-3xl border border-indigo-500/35 bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-900 p-6 sm:p-8 text-white shadow-xl space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img
+                src="/images/games/space-typer.jpg"
+                alt="Space Typer"
+                className="h-16 w-16 rounded-2xl object-cover border-2 border-white/40 shadow-md shrink-0"
+              />
+              <div>
+                <div className="inline-flex items-center gap-1 rounded-full bg-cyan-500/20 border border-cyan-400/35 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider mb-1 text-cyan-200">
+                  <Rocket className="h-3 w-3" />
+                  <span>Blast the Asteroids 3D</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                  Space Typer 3D — Penembak Asteroid
+                </h1>
+                <p className="text-xs sm:text-sm text-indigo-100">
+                  Lindungi pesawat roketmu! Ketik huruf awal untuk mengunci target & tembakkan laser 3D!
+                </p>
+              </div>
             </div>
-          )}
-        </div>
 
-        <div className="rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-              <Rocket className="h-3.5 w-3.5" />
-              <span>Blast the Asteroids</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold">Space Typer</h1>
-            <p className="text-sm text-indigo-100 leading-relaxed">
-              Pertahankan pesawat roketmu dari hujan asteroid bertuliskan kata! Ketik huruf awal untuk mengunci target otomatis dan tembakkan laser hingga asteroid meledak di angkasa.
-            </p>
-            {focusKeys && focusKeys.length > 0 && (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 px-3 py-1 text-xs font-bold text-amber-200">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Fokus Tombol Lemah: {focusKeys.map((k) => k.toUpperCase()).join(', ')}</span>
+            {savedBest !== null && (
+              <div className="inline-flex items-center gap-2 rounded-2xl bg-white/10 border border-white/20 px-4 py-2 text-sm font-bold shrink-0">
+                <Trophy className="h-4 w-4 text-amber-300" />
+                <span>Best: {savedBest}</span>
               </div>
             )}
           </div>
-          <img
-            src="/images/games/space-typer.jpg"
-            alt="Space Typer"
-            className="h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover border-2 border-white/40 shadow-xl shrink-0"
-          />
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {([
-            { id: 'beginner' as SpaceTier, title: 'Level 1: Kadet (3–4 Huruf)', desc: 'Kata pendek seperti cat, sit, jam, buku.' },
-            { id: 'medium' as SpaceTier, title: 'Level 2: Pilot (4–5 Huruf)', desc: 'Asteroid meluncur lebih cepat dengan kata menengah.' },
-            { id: 'advanced' as SpaceTier, title: 'Level 3: Komandan (Campuran)', desc: 'Semua kata ID & EN 3–6 huruf dengan gelombang cepat.' },
-          ]).map((opt) => (
+          {focusKeys && focusKeys.length > 0 && (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 px-3.5 py-1 text-xs font-bold text-amber-200">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Fokus Kata Mengandung: {focusKeys.map((k) => k.toUpperCase()).join(', ')}</span>
+            </div>
+          )}
+
+          {/* Pilihan Bank Kata */}
+          <div className="rounded-2xl bg-black/30 border border-white/15 p-4 space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <BookOpen className="h-4 w-4 text-cyan-300" />
+              <span>Pilihan Bank Kata Asteroid</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {([
+                { id: 'id' as LangMode, label: 'Bahasa Indonesia (Default)' },
+                { id: 'en' as LangMode, label: 'Bahasa Inggris Pendek' },
+                { id: 'mix' as LangMode, label: 'Campuran (ID & EN)' },
+              ]).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`space-typer-lang-${opt.id}`}
+                  onClick={() => setLangMode(opt.id)}
+                  className={`rounded-xl px-4 py-2 text-xs font-bold border cursor-pointer transition-all ${
+                    langMode === opt.id
+                      ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-md'
+                      : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 3 Tingkat Kesulitan */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Gauge className="h-4 w-4 text-amber-300" />
+              <span>Tingkat Kesulitan & Gelombang (Wave)</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {SPACE_TYPER_DIFFICULTIES.map((diff) => {
+                const active = selectedDifficulty.id === diff.id;
+                return (
+                  <button
+                    key={diff.id}
+                    type="button"
+                    data-testid={`space-typer-diff-${diff.id}`}
+                    onClick={() => setSelectedDifficulty(diff)}
+                    className={`text-left rounded-2xl p-3.5 border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-lg'
+                        : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-black">{diff.label}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          active ? 'bg-slate-950/15 text-slate-900' : 'bg-white/15 text-white'
+                        }`}
+                      >
+                        {diff.minWordLen}–{diff.maxWordLen} Huruf
+                      </span>
+                    </div>
+                    <p
+                      className={`text-[11px] mt-1 leading-snug ${
+                        active ? 'text-slate-800' : 'text-indigo-100/90'
+                      }`}
+                    >
+                      {diff.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+            <div className="text-xs text-indigo-200 font-medium">
+              Tips: Tekan Backspace / Esc untuk membatalkan kunci target asteroid.
+            </div>
             <button
-              key={opt.id}
               type="button"
-              onClick={() => setTier(opt.id)}
-              className={`text-left rounded-2xl border p-4 transition-all cursor-pointer ${
-                tier === opt.id
-                  ? 'border-primary bg-primary/10 ring-2 ring-primary/30 shadow-sm'
-                  : 'border-border bg-card hover:border-primary/50'
-              }`}
+              data-testid="space-typer-start-btn"
+              onClick={startGame}
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 px-7 py-3.5 text-sm font-black text-slate-950 shadow-lg hover:brightness-110 cursor-pointer"
             >
-              <div className="font-bold text-sm text-foreground">{opt.title}</div>
-              <p className="text-xs text-muted-foreground mt-1">{opt.desc}</p>
+              <Play className="h-4 w-4 fill-current" />
+              <span>Luncurkan Roket! (Enter)</span>
             </button>
-          ))}
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={startGame}
-            className="inline-flex items-center gap-2 rounded-2xl bg-primary px-7 py-3.5 text-sm font-bold text-primary-foreground shadow-lg hover:brightness-105 cursor-pointer"
-          >
-            <Play className="h-4 w-4 fill-current" />
-            <span>Luncurkan Roket!</span>
-          </button>
+          </div>
         </div>
       </div>
     );
@@ -495,7 +683,7 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
   }
 
   return (
-    <div className="space-y-3 max-w-5xl mx-auto select-none">
+    <div className="space-y-3.5 max-w-4xl mx-auto select-none">
       <GameHudBar
         hp={hp}
         maxHp={BUBBLES_MAX_HP}
@@ -512,87 +700,93 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
         onBackToMenu={onBackToMenu}
       />
 
-      <div className="relative h-[350px] w-full overflow-hidden rounded-3xl border border-indigo-500/40 bg-gradient-to-b from-slate-950 via-indigo-950 to-purple-950 shadow-lg">
-        {/* Wave Indicator */}
-        <div className="absolute top-3 left-4 z-10 rounded-full border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-xs font-extrabold text-cyan-200">
-          Gelombang (Wave) {wave}
+      {/* 3D Deep Space Arena + Projected Word Labels */}
+      <div
+        className={`relative rounded-3xl border shadow-xl overflow-hidden transition-colors duration-200 ${
+          isShieldFlash
+            ? 'border-rose-500 ring-4 ring-rose-500/45'
+            : 'border-indigo-500/40'
+        }`}
+      >
+        <SpaceThreeArena ref={threeRef} isPaused={isPaused} />
+
+        {/* Wave & Target Cancel Pill */}
+        <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10">
+          <div className="rounded-full border border-cyan-400/40 bg-slate-950/75 backdrop-blur-xs px-3.5 py-1 text-xs font-extrabold text-cyan-200 shadow-md">
+            Gelombang (Wave) {wave} · {selectedDifficulty.label}
+          </div>
+          {lockedId !== null && (
+            <div className="rounded-full bg-slate-950/75 border border-cyan-300/60 px-3 py-1 text-[11px] font-bold text-cyan-200">
+              Target Terkunci · Tekan Backspace / Esc untuk batal
+            </div>
+          )}
         </div>
 
-        {/* SVG Laser Beam from Rocket (50%, 88%) to target asteroid */}
-        {laserTarget && (
-          <svg className="absolute inset-0 h-full w-full pointer-events-none z-20">
-            <line
-              x1="50%"
-              y1="88%"
-              x2={`${laserTarget.x}%`}
-              y2={`${laserTarget.y}%`}
-              stroke="#22d3ee"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          </svg>
+        {/* Shield Impact Red Vignette */}
+        {isShieldFlash && (
+          <div className="pointer-events-none absolute inset-0 bg-rose-500/20 z-20" />
         )}
 
-        {/* Incoming Word Asteroids */}
-        {asteroids.map((a) => {
-          const isLocked = a.id === lockedId;
-          const typedPart = a.word.slice(0, a.typedCount);
-          const nextChar = a.word[a.typedCount] ?? '';
-          const restPart = a.word.slice(a.typedCount + 1);
+        {/* Projected High-Contrast Asteroid Word Overlays */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-20">
+          {asteroids.map((a) => {
+            const isLocked = a.id === lockedId;
+            const typedPart = a.word.slice(0, a.typedCount);
+            const nextChar = a.word[a.typedCount] ?? '';
+            const restPart = a.word.slice(a.typedCount + 1);
 
-          return (
-            <div
-              key={a.id}
-              style={{ left: `${a.x}%`, top: `${a.y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 px-3.5 py-2 shadow-xl flex items-center gap-2 transition-transform ${
-                isLocked
-                  ? 'border-cyan-300 bg-slate-800/95 ring-4 ring-cyan-400/40 scale-110 z-20'
-                  : 'border-amber-500/60 bg-stone-800/90 z-10'
-              }`}
-            >
-              <span className="text-lg">☄️</span>
-              <div className="font-mono text-sm sm:text-base font-black tracking-wide">
-                {typedPart && (
-                  <span className="text-cyan-300 underline decoration-2 underline-offset-4">
-                    {typedPart}
-                  </span>
-                )}
-                {nextChar && (
-                  <span className={isLocked ? 'rounded bg-amber-300 px-1 text-slate-950 mx-0.5' : 'text-white'}>
-                    {nextChar}
-                  </span>
-                )}
-                <span className="text-stone-200">{restPart}</span>
+            return (
+              <div
+                key={a.id}
+                style={{ left: `${a.x}%`, top: `${a.y}%` }}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl px-3 py-1 backdrop-blur-[2px] transition-transform duration-75 ${
+                  isLocked
+                    ? 'bg-slate-950/90 ring-2 ring-cyan-300 shadow-xl scale-110'
+                    : 'bg-slate-950/70 border border-white/15 shadow-md'
+                }`}
+              >
+                <div className="font-mono text-sm sm:text-base font-black tracking-wide whitespace-nowrap">
+                  {typedPart && (
+                    <span className="text-cyan-300 underline decoration-2 underline-offset-4">
+                      {typedPart}
+                    </span>
+                  )}
+                  {nextChar && (
+                    <span
+                      className={
+                        isLocked
+                          ? 'rounded bg-amber-300 px-1 text-slate-950 mx-0.5'
+                          : 'text-amber-200'
+                      }
+                    >
+                      {nextChar}
+                    </span>
+                  )}
+                  <span className="text-white">{restPart}</span>
+                </div>
               </div>
+            );
+          })}
+
+          {explosions.map((ex) => (
+            <div
+              key={ex.id}
+              style={{ left: `${ex.x}%`, top: `${ex.y}%` }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 px-2.5 py-0.5 font-mono text-xs sm:text-sm font-black text-slate-950 shadow-lg animate-bounce"
+            >
+              {ex.label}
             </div>
-          );
-        })}
-
-        {/* Explosion Bursts */}
-        {explosions.map((ex) => (
-          <div
-            key={ex.id}
-            style={{ left: `${ex.x}%`, top: `${ex.y}%` }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 font-mono text-sm sm:text-base font-black text-amber-300 animate-bounce pointer-events-none z-30"
-          >
-            {ex.label}
-          </div>
-        ))}
-
-        {/* Rocket Ship at Bottom Center */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center">
-          <div className="text-4xl sm:text-5xl drop-shadow-[0_0_12px_rgba(34,211,238,0.8)] -rotate-45">
-            🚀
-          </div>
+          ))}
         </div>
 
         {isPaused && (
-          <div className="absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center gap-3 text-white">
-            <h3 className="text-2xl font-extrabold">Permainan Dijeda</h3>
+          <div className="absolute inset-0 z-40 bg-slate-950/80 backdrop-blur-xs flex flex-col items-center justify-center gap-3 text-white">
+            <h3 className="text-2xl font-extrabold">Misi Dijeda</h3>
+            <p className="text-xs text-slate-300">Tekan Esc atau klik tombol di bawah untuk melanjutkan.</p>
             <button
               type="button"
               onClick={() => setIsPaused(false)}
-              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground cursor-pointer"
+              className="rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-black text-slate-950 hover:bg-cyan-300 cursor-pointer"
             >
               Lanjutkan
             </button>
@@ -600,7 +794,16 @@ export const SpaceTyperGame: React.FC<SpaceTyperGameProps> = ({ focusKeys, onBac
         )}
       </div>
 
-      <MiniVirtualKeyboard targetChar={targetChar} lastHit={lastHit} />
+      {/* Real-time 10-finger Virtual Keyboard */}
+      <MiniVirtualKeyboard
+        targetChar={targetChar}
+        lastHit={lastHit}
+        caption={
+          lockedId !== null
+            ? 'Tembak Huruf Berikutnya (Terkunci):'
+            : 'Asteroid Terdekat Berikutnya:'
+        }
+      />
     </div>
   );
 };

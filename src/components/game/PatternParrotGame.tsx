@@ -1,11 +1,23 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, ArrowLeft, Sparkles, Trophy, Brain } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  Play,
+  ArrowLeft,
+  Sparkles,
+  Trophy,
+  Brain,
+  SlidersHorizontal,
+  Gauge,
+  RotateCcw,
+  Eye,
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
-  BUBBLES_DURATION_SECONDS,
-  BUBBLES_MAX_HP,
-  KEY_ROW_LEVEL_PRESETS,
-  type KeyRowDifficultyPreset,
+  PARROT_DIFFICULTIES,
+  PARROT_DURATION_SECONDS,
+  PARROT_KEY_PRESETS,
+  PARROT_MAX_HP,
+  type ParrotDifficultyConfig,
+  type ParrotKeyPreset,
 } from '@/core/constants/games';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
@@ -13,10 +25,19 @@ import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
 import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
+import { ParrotThreeArena, type ParrotThreeArenaHandle } from './ParrotThreeArena';
 
 interface PatternParrotGameProps {
   focusKeys?: string[];
   onBackToMenu: () => void;
+}
+
+function computeParrotMultiplier(combo: number): number {
+  if (combo >= 12) return 5;
+  if (combo >= 9) return 4;
+  if (combo >= 6) return 3;
+  if (combo >= 3) return 2;
+  return 1;
 }
 
 export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
@@ -27,25 +48,48 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     soundTheme,
     changeSoundTheme,
     triggerParrotToneSound,
-    triggerErrorSound,
+    triggerParrotRoundClearSound,
+    triggerParrotGentleMissSound,
     triggerSuccessSound,
   } = useSound();
 
-  const [selectedPreset, setSelectedPreset] = useState<KeyRowDifficultyPreset>(
-    KEY_ROW_LEVEL_PRESETS[0]!
+  const availablePresets = useMemo<ParrotKeyPreset[]>(() => {
+    const cleanFocus = (focusKeys ?? [])
+      .map((k) => k.toLowerCase())
+      .filter((k) => k.length === 1 && k !== ' ');
+    if (cleanFocus.length === 0) return PARROT_KEY_PRESETS;
+
+    const adaptivePreset: ParrotKeyPreset = {
+      id: 'default-fj',
+      label: `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      desc: 'Latihan memori pola untuk tombol yang paling sering keliru.',
+      keys: cleanFocus,
+    };
+    return [adaptivePreset, ...PARROT_KEY_PRESETS];
+  }, [focusKeys]);
+
+  const [selectedPreset, setSelectedPreset] = useState<ParrotKeyPreset>(
+    () => availablePresets[0]!
   );
+  const [selectedDifficulty, setSelectedDifficulty] = useState<ParrotDifficultyConfig>(
+    () => PARROT_DIFFICULTIES[0]!
+  );
+  const [showKeySelector, setShowKeySelector] = useState(true);
+  const [easyHintEnabled, setEasyHintEnabled] = useState(false);
+
   const [phase, setPhase] = useState<'ready' | 'playing' | 'summary'>('ready');
   const [isPaused, setIsPaused] = useState(false);
 
   const [round, setRound] = useState(1);
-  const [pattern, setPattern] = useState<string[]>(['f', 'j', 'f']);
+  const [pattern, setPattern] = useState<string[]>(['f', 'j']);
   const [subPhase, setSubPhase] = useState<'showing' | 'recall'>('showing');
   const [revealIndex, setRevealIndex] = useState(0);
   const [typedSeq, setTypedSeq] = useState<string[]>([]);
+  const [recallPct, setRecallPct] = useState(100);
   const [statusNote, setStatusNote] = useState('Perhatikan dan dengarkan pola huruf dari Beo!');
 
-  const [hp, setHp] = useState(BUBBLES_MAX_HP);
-  const [timeLeft, setTimeLeft] = useState(BUBBLES_DURATION_SECONDS);
+  const [hp, setHp] = useState(PARROT_MAX_HP);
+  const [timeLeft, setTimeLeft] = useState(PARROT_DURATION_SECONDS);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [wpm, setWpm] = useState(0);
@@ -56,16 +100,17 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     getGameBestScore('pattern-parrot')
   );
 
-  const pool =
-    focusKeys && focusKeys.length > 0
-      ? focusKeys.map((k) => k.toLowerCase())
-      : selectedPreset.keys;
+  const threeRef = useRef<ParrotThreeArenaHandle | null>(null);
+  const presetRef = useRef<ParrotKeyPreset>(selectedPreset);
+  const difficultyRef = useRef<ParrotDifficultyConfig>(selectedDifficulty);
 
-  const patternRef = useRef<string[]>(['f', 'j', 'f']);
+  const patternRef = useRef<string[]>(['f', 'j']);
   const typedLenRef = useRef(0);
   const subPhaseRef = useRef<'showing' | 'recall'>('showing');
   const roundRef = useRef(1);
-  const hpRef = useRef(BUBBLES_MAX_HP);
+  const replayPenaltyRef = useRef(0);
+  const recallElapsedMsRef = useRef(0);
+  const hpRef = useRef(PARROT_MAX_HP);
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
   const maxComboRef = useRef(0);
@@ -74,34 +119,43 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
   const errorsRef = useRef(0);
   const weakKeysRef = useRef<Record<string, number>>({});
   const elapsedMsRef = useRef(0);
+  const roundAdvanceTimerRef = useRef<number | null>(null);
   const isEndingRef = useRef(false);
 
-  const buildRoundPattern = useCallback(
-    (roundNum: number): string[] => {
-      const length = Math.min(7, 3 + Math.floor((roundNum - 1) / 2));
-      const seq: string[] = [];
-      for (let i = 0; i < length; i++) {
-        seq.push(pool[Math.floor(Math.random() * pool.length)]!);
-      }
-      return seq;
-    },
-    [pool]
-  );
+  useEffect(() => {
+    presetRef.current = selectedPreset;
+    difficultyRef.current = selectedDifficulty;
+  }, [selectedPreset, selectedDifficulty]);
+
+  const buildRoundPattern = useCallback((roundNum: number): string[] => {
+    const pool = presetRef.current.keys;
+    const diff = difficultyRef.current;
+    const length = Math.min(diff.maxLength, diff.startLength + (roundNum - 1));
+    const seq: string[] = [];
+    for (let i = 0; i < length; i++) {
+      seq.push(pool[Math.floor(Math.random() * pool.length)] ?? 'f');
+    }
+    return seq;
+  }, []);
 
   const startRound = useCallback(
     (roundNum: number) => {
       const nextPattern = buildRoundPattern(roundNum);
       patternRef.current = nextPattern;
       typedLenRef.current = 0;
+      replayPenaltyRef.current = 0;
+      recallElapsedMsRef.current = 0;
       subPhaseRef.current = 'showing';
       roundRef.current = roundNum;
 
+      threeRef.current?.setMood('showing');
       setRound(roundNum);
       setPattern(nextPattern);
       setSubPhase('showing');
       setRevealIndex(0);
       setTypedSeq([]);
-      setStatusNote(`Ronde ${roundNum}: Dengarkan & hafalkan urutan ${nextPattern.length} huruf!`);
+      setRecallPct(100);
+      setStatusNote(`Ronde ${roundNum}: Perhatikan & dengarkan urutan ${nextPattern.length} huruf!`);
     },
     [buildRoundPattern]
   );
@@ -110,6 +164,10 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     (reason: 'timeup' | 'gameover') => {
       if (isEndingRef.current) return;
       isEndingRef.current = true;
+      if (roundAdvanceTimerRef.current !== null) {
+        window.clearTimeout(roundAdvanceTimerRef.current);
+        roundAdvanceTimerRef.current = null;
+      }
 
       const sec = Math.max(1, elapsedMsRef.current / 1000);
       const finalWpm = Math.round(hitsRef.current / 5 / (sec / 60));
@@ -163,7 +221,12 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
   );
 
   const startGame = useCallback(() => {
-    hpRef.current = BUBBLES_MAX_HP;
+    if (roundAdvanceTimerRef.current !== null) {
+      window.clearTimeout(roundAdvanceTimerRef.current);
+      roundAdvanceTimerRef.current = null;
+    }
+
+    hpRef.current = PARROT_MAX_HP;
     scoreRef.current = 0;
     comboRef.current = 0;
     maxComboRef.current = 0;
@@ -174,8 +237,8 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     elapsedMsRef.current = 0;
     isEndingRef.current = false;
 
-    setHp(BUBBLES_MAX_HP);
-    setTimeLeft(BUBBLES_DURATION_SECONDS);
+    setHp(PARROT_MAX_HP);
+    setTimeLeft(PARROT_DURATION_SECONDS);
     setScore(0);
     setCombo(0);
     setWpm(0);
@@ -187,26 +250,93 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     setPhase('playing');
   }, [startRound]);
 
-  // Countdown timer
+  const handleReplayPattern = useCallback(() => {
+    if (phase !== 'playing' || isPaused || subPhaseRef.current !== 'recall') return;
+    replayPenaltyRef.current += 10;
+    typedLenRef.current = 0;
+    recallElapsedMsRef.current = 0;
+    subPhaseRef.current = 'showing';
+    threeRef.current?.setMood('showing');
+    setTypedSeq([]);
+    setRecallPct(100);
+    setSubPhase('showing');
+    setRevealIndex(0);
+    setStatusNote('Mengulang pola... Perhatikan baik-baik! (-10 poin bonus ronde)');
+  }, [phase, isPaused]);
+
+  // Enter quick-start on ready screen
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    const onReadyKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
+        e.preventDefault();
+        startGame();
+      }
+    };
+    window.addEventListener('keydown', onReadyKey);
+    return () => window.removeEventListener('keydown', onReadyKey);
+  }, [phase, startGame]);
+
+  // Cleanup any pending round timer on unmount
+  useEffect(() => {
+    return () => {
+      if (roundAdvanceTimerRef.current !== null) {
+        window.clearTimeout(roundAdvanceTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Main session countdown + Hard recall think timer
   useEffect(() => {
     if (phase !== 'playing' || isPaused) return;
     const timer = window.setInterval(() => {
       if (isEndingRef.current) return;
-      elapsedMsRef.current += 250;
-      const rem = Math.max(0, BUBBLES_DURATION_SECONDS - elapsedMsRef.current / 1000);
+      elapsedMsRef.current += 100;
+      const rem = Math.max(0, PARROT_DURATION_SECONDS - elapsedMsRef.current / 1000);
       setTimeLeft(Math.ceil(rem));
       if (rem <= 0) {
         finishSession('timeup');
         return;
       }
+
+      const limit = difficultyRef.current.recallTimeLimitMs;
+      if (limit && subPhaseRef.current === 'recall') {
+        recallElapsedMsRef.current += 100;
+        const pct = Math.max(0, Math.round(100 - (recallElapsedMsRef.current / limit) * 100));
+        setRecallPct(pct);
+        if (recallElapsedMsRef.current >= limit) {
+          // Timed out thinking in Hard mode
+          errorsRef.current += 1;
+          comboRef.current = 0;
+          hpRef.current = Math.max(0, hpRef.current - 1);
+          setCombo(0);
+          setHp(hpRef.current);
+          threeRef.current?.triggerMistake();
+          triggerParrotGentleMissSound();
+
+          if (hpRef.current <= 0) {
+            finishSession('gameover');
+            return;
+          }
+          typedLenRef.current = 0;
+          recallElapsedMsRef.current = 0;
+          setTypedSeq([]);
+          setRecallPct(100);
+          subPhaseRef.current = 'showing';
+          setSubPhase('showing');
+          setRevealIndex(0);
+          setStatusNote('Waktu berpikir habis! Coba perhatikan pola sekali lagi.');
+        }
+      }
+
       const sec = Math.max(1, elapsedMsRef.current / 1000);
       setWpm(Math.round(hitsRef.current / 5 / (sec / 60)));
       const tot = totalKeysRef.current;
       setAccuracy(tot > 0 ? Math.max(0, Math.round(((tot - errorsRef.current) / tot) * 100)) : 100);
-    }, 250);
+    }, 100);
 
     return () => window.clearInterval(timer);
-  }, [phase, isPaused, finishSession]);
+  }, [phase, isPaused, finishSession, triggerParrotGentleMissSound]);
 
   // Sequential reveal step during 'showing' subPhase
   useEffect(() => {
@@ -215,6 +345,8 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     const currentChar = pattern[revealIndex];
     if (currentChar) {
       triggerParrotToneSound(currentChar);
+      threeRef.current?.setMood('showing');
+      threeRef.current?.triggerSpeakNote();
     }
 
     const stepTimer = window.setTimeout(() => {
@@ -222,13 +354,16 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         setRevealIndex((idx) => idx + 1);
       } else {
         subPhaseRef.current = 'recall';
+        recallElapsedMsRef.current = 0;
+        threeRef.current?.setMood('recall');
         setSubPhase('recall');
+        setRecallPct(100);
         setStatusNote('Giliranmu! Ketik ulang urutan tombol sesuai ingatanmu!');
       }
-    }, 620);
+    }, selectedDifficulty.stepDelayMs);
 
     return () => window.clearTimeout(stepTimer);
-  }, [phase, isPaused, subPhase, revealIndex, pattern, triggerParrotToneSound]);
+  }, [phase, isPaused, subPhase, revealIndex, pattern, selectedDifficulty.stepDelayMs, triggerParrotToneSound]);
 
   // Keyboard listener for recall phase
   useEffect(() => {
@@ -262,22 +397,26 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         setTypedSeq((prev) => [...prev, pressed]);
         setLastHit({ key: pressed, ok: true, at: Date.now() });
         setCombo(nextCombo);
-        triggerParrotToneSound(pressed);
 
         if (idx + 1 >= patternRef.current.length) {
           // Completed entire pattern!
-          const mult = nextCombo >= 12 ? 5 : nextCombo >= 9 ? 4 : nextCombo >= 6 ? 3 : nextCombo >= 3 ? 2 : 1;
-          const roundBonus = patternRef.current.length * 25 * mult;
+          const mult = computeParrotMultiplier(nextCombo);
+          const rawBonus = patternRef.current.length * 25 * mult;
+          const roundBonus = Math.max(15, rawBonus - replayPenaltyRef.current);
           scoreRef.current += roundBonus;
           setScore(scoreRef.current);
-          setStatusNote(`Hebat! Pola tuntas (+${roundBonus} poin)!`);
+          setStatusNote(`Hebat! Ronde ${roundRef.current} tuntas (+${roundBonus} poin)!`);
           subPhaseRef.current = 'showing';
+          threeRef.current?.triggerCelebrate();
+          triggerParrotRoundClearSound();
 
-          window.setTimeout(() => {
+          roundAdvanceTimerRef.current = window.setTimeout(() => {
             if (!isEndingRef.current) {
               startRound(roundRef.current + 1);
             }
-          }, 650);
+          }, 760);
+        } else {
+          triggerParrotToneSound(pressed);
         }
       } else {
         recordKeyPress(expected, false);
@@ -288,15 +427,19 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         setCombo(0);
         setHp(hpRef.current);
         setLastHit({ key: pressed, ok: false, at: Date.now() });
-        setStatusNote(`Meleset! Tombol ke-${idx + 1} adalah [${expected.toUpperCase()}]. Coba ulangi pola ini!`);
-        triggerErrorSound();
+        setStatusNote(
+          `Ups! Huruf ke-${idx + 1} adalah [${expected.toUpperCase()}]. Perhatikan lagi polanya!`
+        );
+        threeRef.current?.triggerMistake();
+        triggerParrotGentleMissSound();
 
         if (hpRef.current <= 0) {
           finishSession('gameover');
         } else {
-          // Re-show current pattern briefly so player learns cleanly
           typedLenRef.current = 0;
+          recallElapsedMsRef.current = 0;
           setTypedSeq([]);
+          setRecallPct(100);
           subPhaseRef.current = 'showing';
           setSubPhase('showing');
           setRevealIndex(0);
@@ -306,83 +449,191 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, isPaused, startRound, finishSession, triggerParrotToneSound, triggerErrorSound]);
+  }, [
+    phase,
+    isPaused,
+    startRound,
+    finishSession,
+    triggerParrotToneSound,
+    triggerParrotRoundClearSound,
+    triggerParrotGentleMissSound,
+  ]);
 
   if (phase === 'ready') {
     return (
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackToMenu}
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Kembali ke Menu Game</span>
-          </button>
+      <div className="max-w-4xl mx-auto space-y-5">
+        <button
+          type="button"
+          onClick={onBackToMenu}
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Kembali ke Menu Game</span>
+        </button>
 
-          {savedBest !== null && (
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-              <Trophy className="h-3.5 w-3.5" />
-              <span>Rekor Terbaik: {savedBest} poin</span>
+        <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 text-white shadow-xl space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img
+                src="/images/games/pattern-parrot.jpg"
+                alt="Pattern Parrot"
+                className="h-16 w-16 rounded-2xl object-cover border-2 border-white/40 shadow-md shrink-0"
+              />
+              <div>
+                <div className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider mb-1">
+                  <Brain className="h-3 w-3 text-amber-200" />
+                  <span>Memory & Muscle Recall</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                  Pattern Parrot 3D — Memori Pola Beo
+                </h1>
+                <p className="text-xs sm:text-sm text-emerald-50">
+                  Dengarkan nyanyian pola huruf dari Beo Tropis 3D, lalu ketik ulang urutannya dari ingatan!
+                </p>
+              </div>
             </div>
-          )}
-        </div>
 
-        <div className="rounded-3xl border border-amber-500/30 bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-              <Brain className="h-3.5 w-3.5" />
-              <span>Memory & Muscle Recall</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold">Pattern Parrot</h1>
-            <p className="text-sm text-emerald-50 leading-relaxed">
-              Latih memori otot jari! Burung Beo akan membacakan dan membunyikan urutan huruf, lalu menyembunyikannya dengan tanda tanya (?). Ketik ulang urutannya dari ingatanmu!
-            </p>
-            {focusKeys && focusKeys.length > 0 && (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/25 border border-amber-200/50 px-3 py-1 text-xs font-bold text-amber-100">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Fokus Tombol Lemah: {focusKeys.map((k) => k.toUpperCase()).join(', ')}</span>
+            {savedBest !== null && (
+              <div className="inline-flex items-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-4 py-2 text-sm font-bold shrink-0">
+                <Trophy className="h-4 w-4 text-amber-200" />
+                <span>Best: {savedBest}</span>
               </div>
             )}
           </div>
-          <img
-            src="/images/games/pattern-parrot.jpg"
-            alt="Pattern Parrot"
-            className="h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover border-2 border-white/40 shadow-xl shrink-0"
-          />
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {KEY_ROW_LEVEL_PRESETS.map((preset) => {
-            const active = selectedPreset.id === preset.id;
-            return (
+          {focusKeys && focusKeys.length > 0 && (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/25 border border-amber-200/50 px-3.5 py-1 text-xs font-bold text-amber-50">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Fokus Tombol Lemah Aktif: {focusKeys.map((k) => k.toUpperCase()).join(', ')}</span>
+            </div>
+          )}
+
+          {/* Panel Ganti Tombol */}
+          <div className="rounded-2xl bg-slate-950/25 border border-white/15 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <SlidersHorizontal className="h-4 w-4 text-amber-200" />
+                <span>Pilihan Tombol Pola (Ganti Tombol)</span>
+              </div>
               <button
-                key={preset.id}
                 type="button"
-                onClick={() => setSelectedPreset(preset)}
-                className={`text-left rounded-2xl border p-4 transition-all cursor-pointer ${
-                  active
-                    ? 'border-primary bg-primary/10 ring-2 ring-primary/30 shadow-sm'
-                    : 'border-border bg-card hover:border-primary/50'
+                onClick={() => setShowKeySelector((s) => !s)}
+                data-testid="parrot-toggle-keys-btn"
+                className="rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25 cursor-pointer"
+              >
+                {showKeySelector ? 'Tutup Panel' : 'Ganti Tombol'}
+              </button>
+            </div>
+
+            {showKeySelector ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {availablePresets.map((preset) => {
+                  const active = selectedPreset.label === preset.label;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      data-testid={`parrot-preset-${preset.id}`}
+                      onClick={() => setSelectedPreset(preset)}
+                      className={`text-left rounded-xl p-3 border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-white text-slate-900 border-amber-300 shadow-md scale-[1.01]'
+                          : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                      }`}
+                    >
+                      <div className="text-xs font-extrabold">{preset.label}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 line-clamp-2 ${
+                          active ? 'text-slate-600' : 'text-emerald-50/85'
+                        }`}
+                      >
+                        {preset.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-xs text-emerald-50 font-semibold">
+                Preset aktif: <span className="text-amber-200">{selectedPreset.label}</span>
+              </div>
+            )}
+          </div>
+
+          {/* 3 Tingkat Kesulitan */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Gauge className="h-4 w-4 text-amber-200" />
+              <span>Tingkat Kesulitan</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {PARROT_DIFFICULTIES.map((diff) => {
+                const active = selectedDifficulty.id === diff.id;
+                return (
+                  <button
+                    key={diff.id}
+                    type="button"
+                    data-testid={`parrot-diff-${diff.id}`}
+                    onClick={() => setSelectedDifficulty(diff)}
+                    className={`text-left rounded-2xl p-3.5 border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-lg'
+                        : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-black">{diff.label}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          active ? 'bg-slate-950/15 text-slate-900' : 'bg-white/15 text-white'
+                        }`}
+                      >
+                        {diff.startLength}–{diff.maxLength} Huruf
+                      </span>
+                    </div>
+                    <p
+                      className={`text-[11px] mt-1 leading-snug ${
+                        active ? 'text-slate-800' : 'text-emerald-50/90'
+                      }`}
+                    >
+                      {diff.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+            {selectedDifficulty.allowEasyHint ? (
+              <button
+                type="button"
+                onClick={() => setEasyHintEnabled((v) => !v)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold border cursor-pointer transition-colors ${
+                  easyHintEnabled
+                    ? 'bg-white text-emerald-900 border-white'
+                    : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
                 }`}
               >
-                <div className="font-bold text-sm text-foreground">{preset.title}</div>
-                <p className="text-xs text-muted-foreground mt-1">{preset.desc}</p>
+                <Eye className="h-3.5 w-3.5" />
+                <span>Hint Warna Jari Saat Menjawab: {easyHintEnabled ? 'Aktif' : 'Nonaktif'}</span>
               </button>
-            );
-          })}
-        </div>
+            ) : (
+              <span className="text-xs text-emerald-50/90 font-medium">
+                Mode memori murni — sorotan disembunyikan saat Giliranmu!
+              </span>
+            )}
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={startGame}
-            className="inline-flex items-center gap-2 rounded-2xl bg-primary px-7 py-3.5 text-sm font-bold text-primary-foreground shadow-lg hover:brightness-105 cursor-pointer"
-          >
-            <Play className="h-4 w-4 fill-current" />
-            <span>Mulai Main Pattern Parrot</span>
-          </button>
+            <button
+              type="button"
+              data-testid="parrot-start-btn"
+              onClick={startGame}
+              className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-7 py-3.5 text-sm font-black text-slate-950 shadow-lg hover:bg-amber-300 cursor-pointer"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              <span>Mulai Hafalkan Pola (Enter)</span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -398,11 +649,16 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     );
   }
 
+  const keyboardTarget =
+    subPhase === 'showing' ? (pattern[revealIndex] ?? '') : (pattern[typedSeq.length] ?? '');
+  const hideKbHighlight =
+    subPhase === 'recall' && !(selectedDifficulty.allowEasyHint && easyHintEnabled);
+
   return (
-    <div className="space-y-3 max-w-5xl mx-auto select-none">
+    <div className="space-y-3.5 max-w-4xl mx-auto select-none">
       <GameHudBar
         hp={hp}
-        maxHp={BUBBLES_MAX_HP}
+        maxHp={PARROT_MAX_HP}
         timeLeft={timeLeft}
         wpm={wpm}
         accuracy={accuracy}
@@ -416,20 +672,55 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         onBackToMenu={onBackToMenu}
       />
 
-      <div className="relative rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-sky-100 via-emerald-50 to-lime-100 dark:from-slate-900 dark:via-emerald-950 dark:to-teal-950 p-6 sm:p-8 shadow-lg space-y-6 text-center">
-        <div className="flex items-center justify-center gap-3">
-          <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-extrabold text-primary">
-            Ronde {round}
-          </span>
-          <span className="text-xs sm:text-sm font-bold text-foreground">{statusNote}</span>
+      {/* 3D Tropical Jungle + Parrot + Sharp Pattern Speech Cards */}
+      <div className="relative rounded-3xl border border-emerald-500/35 bg-gradient-to-b from-cyan-50 via-emerald-50 to-lime-100 dark:from-slate-950 dark:via-emerald-950 dark:to-teal-950 shadow-lg overflow-hidden">
+        <ParrotThreeArena ref={threeRef} isPaused={isPaused} />
+
+        {/* Phase & Round Pill + Replay Control */}
+        <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10">
+          <div className="flex items-center gap-2 rounded-2xl bg-slate-950/75 backdrop-blur-xs px-3.5 py-1.5 text-white shadow-md">
+            <span className="rounded-lg bg-amber-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+              Ronde {round}
+            </span>
+            <span
+              data-testid="parrot-subphase-label"
+              className="text-xs font-bold text-emerald-200"
+            >
+              {subPhase === 'showing' ? 'Perhatikan!' : 'Giliranmu!'}
+            </span>
+          </div>
+
+          {subPhase === 'recall' && (
+            <button
+              type="button"
+              data-testid="parrot-replay-btn"
+              onClick={handleReplayPattern}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-white/95 hover:bg-white border border-amber-300 px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-md cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
+              <span>Putar Ulang Pola (-10 Poin)</span>
+            </button>
+          )}
         </div>
 
-        {/* Parrot & Speech Bubble */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-5">
-          <div className="text-6xl drop-shadow-md">🦜</div>
+        {/* Speech Bubble Pattern Tiles Panel below 3D Parrot */}
+        <div className="p-4 sm:p-5 space-y-3 text-center border-t border-emerald-500/20 bg-card/85 backdrop-blur-xs">
+          <div className="text-xs sm:text-sm font-bold text-foreground">{statusNote}</div>
 
-          {/* Pattern Tiles */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border-2 border-amber-400/50 bg-card/90 px-5 py-4 shadow-md">
+          {selectedDifficulty.recallTimeLimitMs && subPhase === 'recall' && (
+            <div className="max-w-xs mx-auto space-y-1">
+              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-100 ${
+                    recallPct > 50 ? 'bg-emerald-500' : recallPct > 25 ? 'bg-amber-500' : 'bg-rose-500'
+                  }`}
+                  style={{ width: `${recallPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             {pattern.map((ch, idx) => {
               const isRevealedInWatch = subPhase === 'showing' && idx <= revealIndex;
               const isCurrentPulse = subPhase === 'showing' && idx === revealIndex;
@@ -439,14 +730,17 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
               return (
                 <div
                   key={idx}
-                  className={`grid h-14 w-14 place-items-center rounded-xl border-2 font-mono text-2xl font-black uppercase transition-all ${
+                  data-testid={`parrot-tile-${idx}`}
+                  className={`grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-xl border-2 font-mono text-xl sm:text-2xl font-black uppercase transition-all ${
                     isCurrentPulse
-                      ? 'border-primary bg-primary text-primary-foreground scale-110 shadow-lg'
-                      : isRevealedInWatch || isTypedInRecall
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : isNextSlot
-                      ? 'border-amber-500 bg-amber-500/15 text-amber-600 animate-pulse'
-                      : 'border-border bg-muted text-muted-foreground'
+                      ? 'border-primary bg-primary text-primary-foreground scale-115 shadow-lg'
+                      : isTypedInRecall
+                        ? 'border-emerald-500 bg-emerald-500 text-white scale-105 shadow-md'
+                        : isRevealedInWatch
+                          ? 'border-emerald-500/70 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : isNextSlot
+                            ? 'border-amber-500 bg-amber-500/15 text-amber-600 animate-pulse'
+                            : 'border-border bg-muted text-muted-foreground'
                   }`}
                 >
                   {subPhase === 'showing'
@@ -454,8 +748,8 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
                       ? ch
                       : '·'
                     : isTypedInRecall
-                    ? typedSeq[idx]
-                    : '?'}
+                      ? typedSeq[idx]
+                      : '?'}
                 </div>
               );
             })}
@@ -463,12 +757,13 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         </div>
 
         {isPaused && (
-          <div className="absolute inset-0 z-30 rounded-3xl bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center gap-3 text-white">
+          <div className="absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center gap-3 text-white">
             <h3 className="text-2xl font-extrabold">Permainan Dijeda</h3>
+            <p className="text-xs text-slate-300">Tekan Esc atau klik tombol di bawah untuk melanjutkan.</p>
             <button
               type="button"
               onClick={() => setIsPaused(false)}
-              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground cursor-pointer"
+              className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-black text-slate-950 hover:bg-amber-300 cursor-pointer"
             >
               Lanjutkan
             </button>
@@ -476,11 +771,18 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         )}
       </div>
 
+      {/* Real-time Adaptive Virtual Keyboard */}
       <MiniVirtualKeyboard
-        targetChar={pattern[typedSeq.length] ?? ''}
+        targetChar={keyboardTarget}
         lastHit={lastHit}
-        hideTargetHighlight={true}
-        caption="Panduan Warna Jari:"
+        hideTargetHighlight={hideKbHighlight}
+        caption={
+          subPhase === 'showing'
+            ? 'Perhatikan Urutan Beo:'
+            : hideKbHighlight
+              ? 'Giliranmu — Ketik dari Ingatan:'
+              : 'Hint Warna Jari (Mode Easy):'
+        }
       />
     </div>
   );

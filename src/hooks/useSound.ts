@@ -18,6 +18,21 @@ import {
   playAsteroidBoomSound,
   playRainKeyTapSound,
   playRainSplashSound,
+  playWhackPopUpSound,
+  playGardenWaterChimeSound,
+  playGardenBloomArpeggioSound,
+  playGardenWoodTapSound,
+  playRhythmBeatPulseSound,
+  playRhythmMelodyHitSound,
+  playRhythmMissBuzzSound,
+  playCatBallBounceSound,
+  playCatCatchSparkleSound,
+  playWordBubbleCharSound,
+  playParrotRoundClearSound,
+  playParrotGentleMissSound,
+  playSpaceLaserPewSound,
+  playSpaceAsteroidBoomSound,
+  playSpaceShieldHitSound,
 } from '@/core/engine/soundEngine';
 
 export function useSound() {
@@ -83,9 +98,18 @@ export function useSound() {
     [soundTheme]
   );
 
-  const triggerWhackHitSound = useCallback(() => {
+  const triggerWhackHitSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playWhackHitSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerWhackPopUpSound = useCallback(() => {
     if (soundTheme !== 'off') {
-      playWhackHitSound();
+      playWhackPopUpSound();
     }
   }, [soundTheme]);
 
@@ -152,6 +176,111 @@ export function useSound() {
     }
   }, [soundTheme]);
 
+  const triggerGardenWaterChimeSound = useCallback(
+    (stage = 1, streak = 1) => {
+      if (soundTheme !== 'off') {
+        playGardenWaterChimeSound(stage, streak);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerGardenBloomArpeggioSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playGardenBloomArpeggioSound();
+    }
+  }, [soundTheme]);
+
+  const triggerGardenWoodTapSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playGardenWoodTapSound();
+    }
+  }, [soundTheme]);
+
+  const triggerRhythmBeatPulseSound = useCallback(
+    (beatStep = 0) => {
+      if (soundTheme !== 'off') {
+        playRhythmBeatPulseSound(beatStep);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerRhythmMelodyHitSound = useCallback(
+    (laneIndex = 0, isPerfect = true, combo = 1) => {
+      if (soundTheme !== 'off') {
+        playRhythmMelodyHitSound(laneIndex, isPerfect, combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerRhythmMissBuzzSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playRhythmMissBuzzSound();
+    }
+  }, [soundTheme]);
+
+  const triggerCatBallBounceSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playCatBallBounceSound();
+    }
+  }, [soundTheme]);
+
+  const triggerCatCatchSparkleSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playCatCatchSparkleSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerWordBubbleCharSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playWordBubbleCharSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerParrotRoundClearSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playParrotRoundClearSound();
+    }
+  }, [soundTheme]);
+
+  const triggerParrotGentleMissSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playParrotGentleMissSound();
+    }
+  }, [soundTheme]);
+
+  const triggerSpaceLaserPewSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playSpaceLaserPewSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerSpaceAsteroidBoomSound = useCallback(
+    (combo = 1) => {
+      if (soundTheme !== 'off') {
+        playSpaceAsteroidBoomSound(combo);
+      }
+    },
+    [soundTheme]
+  );
+
+  const triggerSpaceShieldHitSound = useCallback(() => {
+    if (soundTheme !== 'off') {
+      playSpaceShieldHitSound();
+    }
+  }, [soundTheme]);
+
   return {
     soundTheme,
     changeSoundTheme,
@@ -172,5 +301,20 @@ export function useSound() {
     triggerAsteroidBoomSound,
     triggerRainKeyTapSound,
     triggerRainSplashSound,
+    triggerWhackPopUpSound,
+    triggerGardenWaterChimeSound,
+    triggerGardenBloomArpeggioSound,
+    triggerGardenWoodTapSound,
+    triggerRhythmBeatPulseSound,
+    triggerRhythmMelodyHitSound,
+    triggerRhythmMissBuzzSound,
+    triggerCatBallBounceSound,
+    triggerCatCatchSparkleSound,
+    triggerWordBubbleCharSound,
+    triggerParrotRoundClearSound,
+    triggerParrotGentleMissSound,
+    triggerSpaceLaserPewSound,
+    triggerSpaceAsteroidBoomSound,
+    triggerSpaceShieldHitSound,
   };
 }
