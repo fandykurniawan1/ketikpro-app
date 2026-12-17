@@ -22,14 +22,14 @@ import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
+import {
+  GameHudBar,
+  GameSummaryCard,
+  type ArcadeGameSummary,
+  type CommonArcadeGameProps,
+} from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 import { GardenThreeArena, type GardenThreeArenaHandle } from './GardenThreeArena';
-
-interface LetterGardenGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
 
 interface FlowerPotState {
   potIndex: number;
@@ -53,7 +53,14 @@ function computeAccuracyMultiplier(streak: number): number {
   return 1;
 }
 
-export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, onBackToMenu }) => {
+export const LetterGardenGame: React.FC<CommonArcadeGameProps> = ({
+  focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
+  onBackToMenu,
+}) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -71,12 +78,16 @@ export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, o
 
     const adaptivePreset: LetterGardenKeyPreset = {
       id: 'default-fj',
-      label: `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      desc: 'Preset khusus tombol lemah yang paling butuh latihan ketepatan.',
+      label: lockFocusKeys
+        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      desc: lockFocusKeys
+        ? 'Fokus terkunci pada tombol Latihan 08.'
+        : 'Preset khusus tombol lemah yang paling butuh latihan ketepatan.',
       keys: cleanFocus,
     };
-    return [adaptivePreset, ...LETTER_GARDEN_KEY_PRESETS];
-  }, [focusKeys]);
+    return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...LETTER_GARDEN_KEY_PRESETS];
+  }, [focusKeys, lockFocusKeys]);
 
   const [selectedPreset, setSelectedPreset] = useState<LetterGardenKeyPreset>(
     () => availablePresets[0]!
@@ -222,9 +233,17 @@ export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, o
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: finalScore,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: hitsRef.current,
+        elapsedSeconds: Math.round(sec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(() => {
@@ -266,6 +285,14 @@ export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, o
     setSummary(null);
     setPhase('playing');
   }, [pickChar]);
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame();
+    }
+  }, [autoStart, startGame]);
 
   // Sync Three.js pots once playing phase mounts
   useEffect(() => {
@@ -473,7 +500,7 @@ export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, o
           className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Kembali ke Menu Game</span>
+          <span>{backLabel}</span>
         </button>
 
         <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500 via-teal-600 to-lime-600 p-6 sm:p-8 text-white shadow-xl space-y-6">
@@ -487,8 +514,11 @@ export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, o
                   Letter Garden 3D — Kebun Huruf
                 </h1>
                 <p className="text-xs sm:text-sm text-emerald-50">
-                  Latihan ketepatan tenang (*Accuracy &gt; Speed*). Siram pot huruf secara akurat hingga bunga bermekaran!
+                  Latihan ketepatan tenang (Accuracy &gt; Speed). Siram pot huruf secara akurat hingga bunga bermekaran!
                 </p>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/20 border border-white/30 px-3 py-0.5 text-xs font-extrabold text-white">
+                  <span>Tombol: {selectedPreset.keys.slice(0, 8).map((k) => k.toUpperCase()).join(', ')}{selectedPreset.keys.length > 8 ? ' ...' : ''}</span>
+                </div>
               </div>
             </div>
 
@@ -630,6 +660,7 @@ export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, o
         summary={summary}
         onPlayAgain={startGame}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
     );
   }
@@ -652,6 +683,7 @@ export const LetterGardenGame: React.FC<LetterGardenGameProps> = ({ focusKeys, o
         onTogglePause={() => setIsPaused((p) => !p)}
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
 
       {/* Accuracy-first Garden Status Strip */}

@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, BookOpen, Sparkles, ChevronDown, ChevronUp, Gamepad2, CheckCircle2 } from 'lucide-react';
 import { allLessons, levelOf, defaultPassCriteria } from '@/core/constants/curriculum';
+import { GAME_CATALOG } from '@/core/constants/games';
+import { loadGameScores, type GameScoresMap } from '@/core/storage/gameStorage';
 import { useUserProgress } from '@/hooks/useUserProgress';
 import { useTypingSession } from '@/hooks/useTypingSession';
 import { useSound } from '@/hooks/useSound';
@@ -12,6 +14,7 @@ import { TypingDisplay } from '@/components/typing/TypingDisplay';
 import { ResultDialog } from '@/components/typing/ResultDialog';
 import { LevelOneGuide } from '@/components/keyboard/LevelOneGuide';
 import { BalloonNinjaGame } from '@/components/game/BalloonNinjaGame';
+import { GameCatalogGrid } from '@/components/game/GameCatalogGrid';
 import { NewKeyIntroGuide } from '@/components/keyboard/NewKeyIntroGuide';
 import { ReviewKeyGuide } from '@/components/keyboard/ReviewKeyGuide';
 import { FirstEightKeysGuide } from '@/components/keyboard/FirstEightKeysGuide';
@@ -70,7 +73,19 @@ export const LessonPage: React.FC = () => {
   const [showHints, setShowHints] = useState(!lesson?.blind);
   const [sessionKey, setSessionKey] = useState(0);
   const [showLevelOneReference, setShowLevelOneReference] = useState(false);
+  const [gameScores, setGameScores] = useState<GameScoresMap>(() => loadGameScores());
 
+  useEffect(() => {
+    const syncGameScores = () => setGameScores(loadGameScores());
+    window.addEventListener('ketikpro-game-scores-update', syncGameScores);
+    window.addEventListener('storage', syncGameScores);
+    return () => {
+      window.removeEventListener('ketikpro-game-scores-update', syncGameScores);
+      window.removeEventListener('storage', syncGameScores);
+    };
+  }, []);
+
+  const isLatihan08Arcade = lesson?.id === '1-8';
   const isPlayLesson = lesson?.title.toLowerCase().includes('play') || false;
   const isGHLesson =
     lesson?.id === '1-19' ||
@@ -447,9 +462,14 @@ export const LessonPage: React.FC = () => {
   const passedThisSession = finishedStats
     ? isPassed({ lessonId: lesson.id, ...finishedStats, date: 0 })
     : false;
+  const lessonPassedBefore = lessonResults.some((r) => isPassed(r));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 animate-in fade-in duration-300">
+    <div
+      className={`mx-auto space-y-6 animate-in fade-in duration-300 ${
+        isLatihan08Arcade && useGameMode ? 'max-w-6xl' : 'max-w-4xl'
+      }`}
+    >
       <MobileKeyboardGuard />
       {/* Header bar */}
       <div className="flex items-center justify-between">
@@ -544,6 +564,52 @@ export const LessonPage: React.FC = () => {
           onNext={nextLesson ? handleNext : undefined}
           onBackToCurriculum={() => navigate('/belajar')}
         />
+      ) : isLatihan08Arcade && useGameMode ? (
+        <div className="space-y-6" data-testid="latihan-08-game-menu">
+          <div className="rounded-3xl border border-primary/30 bg-gradient-to-r from-primary/15 via-amber-500/10 to-card p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground">
+                  <Gamepad2 className="h-3 w-3" />
+                  <span>Latihan 08 · Fokus Tombol F, J, D, K</span>
+                </span>
+                {lessonPassedBefore && (
+                  <span
+                    data-testid="latihan-08-completed-badge"
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-3 py-0.5 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300"
+                  >
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>Terselesaikan ({lessonResults.length}×)</span>
+                  </span>
+                )}
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">
+                Pilih Permainan untuk Menguji Tombol F, J, D, K
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Seluruh permainan di bawah ini otomatis dikunci khusus untuk melatih koordinasi tombol{' '}
+                <strong className="text-foreground">F, J, D, K</strong> (telunjuk &amp; jari tengah kiri-kanan). Klik <strong>Play</strong> pada game mana saja untuk langsung berlatih!
+              </p>
+            </div>
+            {nextLesson && (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="shrink-0 inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted cursor-pointer"
+              >
+                <span>Lanjut ke Materi Berikutnya →</span>
+              </button>
+            )}
+          </div>
+
+          <GameCatalogGrid
+            items={GAME_CATALOG}
+            scores={gameScores}
+            focusTagOverride="Fokus: F, J, D, K"
+            ctaLabel="Play"
+            onSelectGame={(item) => navigate(`/game/${item.id}?keys=fjdk&from=latihan-1-8`)}
+          />
+        </div>
       ) : isPlayLesson && useGameMode ? (
         <div key={sessionKey} className="space-y-6">
           <BalloonNinjaGame

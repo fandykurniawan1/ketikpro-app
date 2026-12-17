@@ -1,11 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Gamepad2, Sparkles, AlertTriangle, ArrowRight } from 'lucide-react';
-import { GAME_CATALOG, type GameCatalogItem } from '@/core/constants/games';
+import {
+  GAME_CATALOG,
+  parseKeysQueryParam,
+  type GameCatalogItem,
+} from '@/core/constants/games';
 import { loadGameScores, type GameScoresMap } from '@/core/storage/gameStorage';
 import { getTopWeakKeys, type WeakKeySummary } from '@/core/storage/weakKeyStorage';
+import { saveResult } from '@/core/storage/progressStorage';
 import { analyzeGameRecommendation } from '@/core/engine/recommendationEngine';
 import { MobileKeyboardGuard } from '@/components/layout/MobileKeyboardGuard';
+import { GameCatalogGrid } from '@/components/game/GameCatalogGrid';
+import type { CommonArcadeGameProps, GameCompletionPayload } from '@/components/game/GameHudShell';
 import { BubblesGame } from '@/components/game/BubblesGame';
 import { RainGame } from '@/components/game/RainGame';
 import { WhackAKeyGame } from '@/components/game/WhackAKeyGame';
@@ -15,6 +22,18 @@ import { CatChaseGame } from '@/components/game/CatChaseGame';
 import { PatternParrotGame } from '@/components/game/PatternParrotGame';
 import { WordBubblesGame } from '@/components/game/WordBubblesGame';
 import { SpaceTyperGame } from '@/components/game/SpaceTyperGame';
+
+const GAME_COMPONENTS: Record<string, React.ComponentType<CommonArcadeGameProps>> = {
+  bubbles: BubblesGame,
+  rain: RainGame,
+  'whack-a-key': WhackAKeyGame,
+  'letter-garden': LetterGardenGame,
+  'rhythm-keys': RhythmKeysGame,
+  'cat-chase': CatChaseGame,
+  'pattern-parrot': PatternParrotGame,
+  'word-bubbles': WordBubblesGame,
+  'space-typer': SpaceTyperGame,
+};
 
 export const GamesPage: React.FC = () => {
   const { gameId } = useParams<{ gameId?: string }>();
@@ -39,89 +58,60 @@ export const GamesPage: React.FC = () => {
     };
   }, []);
 
+  const keysParam = searchParams.get('keys');
   const focusParam = searchParams.get('focus');
-  const focusKeys = focusParam
-    ? focusParam
-        .split(',')
-        .map((k) => k.trim().toLowerCase())
-        .filter((k) => k.length === 1)
-    : undefined;
+  const fromParam = searchParams.get('from');
+  const isFromLatihan08 = fromParam === 'latihan-1-8';
 
-  const handleBackToMenu = () => {
+  const parsedKeys = parseKeysQueryParam(keysParam);
+  const parsedFocus = parseKeysQueryParam(focusParam);
+  const focusKeys =
+    parsedKeys.length > 0 ? parsedKeys : parsedFocus.length > 0 ? parsedFocus : undefined;
+
+  const handleBackToMenu = useCallback(() => {
     setScores(loadGameScores());
     setWeakKeys(getTopWeakKeys(3));
-    navigate('/game');
-  };
+    navigate(isFromLatihan08 ? '/latihan/1-8' : '/game');
+  }, [isFromLatihan08, navigate]);
 
-  if (gameId === 'bubbles') {
+  const handleLessonSessionComplete = useCallback(
+    (payload: GameCompletionPayload) => {
+      if (!isFromLatihan08) return;
+      const acc = Math.max(0, Math.min(100, payload.accuracy));
+      const approxErrors =
+        acc < 100 && payload.hitsCount > 0
+          ? Math.max(1, Math.round((payload.hitsCount * (100 - acc)) / Math.max(1, acc)))
+          : 0;
+
+      saveResult({
+        lessonId: '1-8',
+        wpm: Math.max(1, payload.wpm),
+        cpm: Math.max(5, payload.wpm * 5),
+        accuracy: acc,
+        errors: approxErrors,
+        correctChars: payload.hitsCount,
+        keystrokes: payload.hitsCount + approxErrors,
+        seconds: Math.max(1, payload.elapsedSeconds),
+        date: Date.now(),
+        weakKeys: payload.weakKeys,
+      });
+    },
+    [isFromLatihan08]
+  );
+
+  const ActiveGameComponent = gameId ? GAME_COMPONENTS[gameId] : undefined;
+  if (ActiveGameComponent) {
     return (
       <div className="space-y-4">
         <MobileKeyboardGuard />
-        <BubblesGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'rain') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <RainGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'whack-a-key') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <WhackAKeyGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'letter-garden') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <LetterGardenGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'rhythm-keys') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <RhythmKeysGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'cat-chase') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <CatChaseGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'pattern-parrot') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <PatternParrotGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'word-bubbles') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <WordBubblesGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
-      </div>
-    );
-  }
-  if (gameId === 'space-typer') {
-    return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <SpaceTyperGame focusKeys={focusKeys} onBackToMenu={handleBackToMenu} />
+        <ActiveGameComponent
+          focusKeys={focusKeys}
+          lockFocusKeys={isFromLatihan08}
+          autoStart={isFromLatihan08}
+          backLabel={isFromLatihan08 ? 'Kembali ke Latihan 08' : 'Kembali ke Menu Game'}
+          onSessionComplete={isFromLatihan08 ? handleLessonSessionComplete : undefined}
+          onBackToMenu={handleBackToMenu}
+        />
       </div>
     );
   }
@@ -211,72 +201,13 @@ export const GamesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Game Cards Grid (4 columns on desktop) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {GAME_CATALOG.map((item) => {
-          const record = scores[item.id];
-          const bestScore = record?.bestScore;
-          const isRecommended = recommendation?.gameId === item.id;
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleCardClick(item)}
-              data-testid={`game-card-${item.id}`}
-              className="group text-left flex flex-col focus:outline-none cursor-pointer"
-            >
-              {/* Rounded-xl Illustration Thumbnail */}
-              <div
-                className={`relative aspect-square w-full overflow-hidden rounded-xl border bg-muted shadow-sm transition-all duration-200 group-hover:-translate-y-1 group-hover:shadow-md ${
-                  isRecommended
-                    ? 'border-2 border-primary ring-2 ring-primary/30'
-                    : 'border-border/70 group-hover:border-primary/50'
-                }`}
-              >
-                <img
-                  src={item.thumbnail}
-                  alt={item.title}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                {isRecommended ? (
-                  <span
-                    className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary-foreground shadow-md"
-                    data-testid={`recommended-badge-${item.id}`}
-                  >
-                    <Sparkles className="h-2.5 w-2.5" />
-                    Direkomendasikan Untukmu
-                  </span>
-                ) : (
-                  <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/95 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                    <Sparkles className="h-2.5 w-2.5" />
-                    {item.badgeText ?? 'Mainkan'}
-                  </span>
-                )}
-              </div>
-
-              {/* Card Text Metadata */}
-              <div className="pt-3 space-y-0.5">
-                <h2 className="text-base font-bold text-foreground tracking-tight group-hover:text-primary transition-colors">
-                  {item.title}
-                </h2>
-                <p className="text-xs text-muted-foreground leading-snug">{item.subtitle}</p>
-                <div className="pt-1 text-xs font-bold">
-                  {typeof bestScore === 'number' ? (
-                    <span className="text-foreground" data-testid={`game-best-${item.id}`}>
-                      Best {bestScore}
-                    </span>
-                  ) : (
-                    <span className="text-sky-600 dark:text-sky-400" data-testid={`game-best-${item.id}`}>
-                      Not played yet
-                    </span>
-                  )}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {/* Reusable Game Cards Grid */}
+      <GameCatalogGrid
+        items={GAME_CATALOG}
+        scores={scores}
+        recommendedGameId={recommendation?.gameId ?? null}
+        onSelectGame={handleCardClick}
+      />
     </div>
   );
 };

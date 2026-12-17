@@ -17,22 +17,23 @@ import {
 import confetti from 'canvas-confetti';
 import {
   BUBBLES_MAX_HP,
+  FJKD_DRILL_WORDS,
   RAIN_LEVELS,
   buildFocusedWordPool,
+  isFjdkSubset,
   type RainLevelConfig,
 } from '@/core/constants/games';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import { GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
+import {
+  GameSummaryCard,
+  type ArcadeGameSummary,
+  type CommonArcadeGameProps,
+} from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 import { RainThreeBackdrop, type RainThreeBackdropHandle } from './RainThreeBackdrop';
-
-interface RainGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
 
 type RainLangOption = 'id' | 'en' | 'mix';
 
@@ -72,7 +73,14 @@ function computeRainMultiplier(combo: number): number {
   return 1;
 }
 
-export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) => {
+export const RainGame: React.FC<CommonArcadeGameProps> = ({
+  focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
+  onBackToMenu,
+}) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -89,21 +97,29 @@ export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) =
       .filter((k) => k.length === 1 && k !== ' ');
     if (cleanFocus.length === 0) return RAIN_LEVELS;
 
+    const usePureFjdk = lockFocusKeys && isFjdkSubset(cleanFocus);
+    const words = usePureFjdk ? FJKD_DRILL_WORDS : buildFocusedWordPool(cleanFocus);
+
     const adaptiveLevel: RainLevelConfig = {
       level: 1,
-      title: `Mode Adaptif: Fokus Tombol [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      shortTitle: 'Fokus Weak Keys',
-      desc: `Memprioritaskan kata yang memuat tombol lemahmu (${cleanFocus
-        .map((k) => k.toUpperCase())
-        .join(', ')}).`,
-      keyScopeLabel: 'Rekomendasi Weak Keys',
-      baseSpeed: 7.0,
-      spawnIntervalMs: 1950,
-      maxActive: 5,
-      wordsId: buildFocusedWordPool(cleanFocus),
+      title: usePureFjdk
+        ? `Latihan 08: Fokus [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        : `Mode Adaptif: Fokus Tombol [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      shortTitle: usePureFjdk ? 'Latihan 08 · FJDK' : 'Fokus Weak Keys',
+      desc: usePureFjdk
+        ? 'Pola 2–4 huruf murni menggunakan tombol F, J, D, K.'
+        : `Memprioritaskan kata yang memuat tombol lemahmu (${cleanFocus
+            .map((k) => k.toUpperCase())
+            .join(', ')}).`,
+      keyScopeLabel: usePureFjdk ? 'Terkunci · Tombol F, J, D, K' : 'Rekomendasi Weak Keys',
+      baseSpeed: 6.4,
+      spawnIntervalMs: 2100,
+      maxActive: 4,
+      wordsId: words,
+      wordsEn: usePureFjdk ? words : undefined,
     };
-    return [adaptiveLevel, ...RAIN_LEVELS];
-  }, [focusKeys]);
+    return lockFocusKeys ? [adaptiveLevel] : [adaptiveLevel, ...RAIN_LEVELS];
+  }, [focusKeys, lockFocusKeys]);
 
   const [selectedLevel, setSelectedLevel] = useState<RainLevelConfig>(() => availableLevels[0]!);
   const [langOption, setLangOption] = useState<RainLangOption>('id');
@@ -281,9 +297,17 @@ export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) =
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: scoreRef.current,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: hitsRef.current,
+        elapsedSeconds: Math.round(elapsedSec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(() => {
@@ -327,6 +351,14 @@ export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) =
     setSummary(null);
     setPhase('playing');
   }, [selectedLevel, wordPool, spawnDrop]);
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame();
+    }
+  }, [autoStart, startGame]);
 
   // Pulse cloud gently when entering active arena so the initial drop lights up the sky
   useEffect(() => {
@@ -621,7 +653,7 @@ export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) =
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Kembali ke Menu Game</span>
+            <span>{backLabel}</span>
           </button>
 
           {savedBest !== null && (
@@ -643,6 +675,9 @@ export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) =
             <p className="text-sm text-sky-100 leading-relaxed">
               Ketik huruf pertama untuk mengunci otomatis tetesan kata hujan terendah, ikuti sorotan huruf pada keyboard 10 jari, dan pecahkan sebelum menyentuh danau! Tekan <b>Backspace</b> atau <b>Esc</b> jika ingin membatalkan target kunci.
             </p>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1 text-xs font-extrabold text-white">
+              <span>{selectedLevel.keyScopeLabel}</span>
+            </div>
             {focusKeys && focusKeys.length > 0 && (
               <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 px-3 py-1 text-xs font-bold text-amber-200">
                 <Sparkles className="h-3.5 w-3.5" />
@@ -746,6 +781,7 @@ export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) =
         summary={summary}
         onPlayAgain={startGame}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
     );
   }
@@ -761,9 +797,10 @@ export const RainGame: React.FC<RainGameProps> = ({ focusKeys, onBackToMenu }) =
           <button
             type="button"
             onClick={onBackToMenu}
+            data-testid="game-back-btn"
             className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-            title="Kembali ke Menu Game"
-            aria-label="Kembali ke Menu Game"
+            title={backLabel}
+            aria-label={backLabel}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>

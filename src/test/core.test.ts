@@ -12,6 +12,9 @@ import {
   unlockedLevels,
   isPassed,
   stars,
+  saveResult,
+  loadResults,
+  resetAllProgress,
   exportProgressAsJson,
   importProgressFromJson,
   savePassCriteria,
@@ -29,6 +32,10 @@ import {
 } from '../core/engine/evaluationEngine';
 import {
   GAME_CATALOG,
+  FJKD_DEFAULT_KEYS,
+  FJKD_DRILL_WORDS,
+  parseKeysQueryParam,
+  isFjdkSubset,
   BUBBLES_LEVELS,
   BUBBLES_INDONESIAN_WORDS,
   BUBBLES_DURATION_SECONDS,
@@ -1687,8 +1694,8 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(BUBBLES_MAX_HP).toBe(5);
       expect(BUBBLES_LEVELS).toHaveLength(5);
 
-      expect(BUBBLES_LEVELS[0]!.items).toEqual(['f', 'j']);
-      expect(BUBBLES_LEVELS[0]!.spawnXRange).toEqual([38, 62]); // Zona fokus sempit tengah
+      expect(BUBBLES_LEVELS[0]!.items).toEqual(['f', 'j', 'k', 'd']);
+      expect(BUBBLES_LEVELS[0]!.spawnXRange).toEqual([30, 70]); // Zona fokus tengah F, J, K, D
 
       expect(BUBBLES_LEVELS[1]!.items).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
       expect(BUBBLES_LEVELS[2]!.items).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
@@ -1730,12 +1737,22 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
 
     it('Seluruh 9 game di katalog berstatus playable = true, mendukung buildFocusedWordPool, level presets & bank kata 3-6 huruf', () => {
       expect(GAME_CATALOG.every((g) => g.playable)).toBe(true);
+      expect(GAME_CATALOG.every((g) => g.focusTag === 'Fokus: F, J, K, D')).toBe(true);
       const focused = buildFocusedWordPool(['z', 'b']);
       expect(focused.length).toBeGreaterThanOrEqual(4);
       expect(focused.every((w) => w.includes('z') || w.includes('b'))).toBe(true);
 
+      expect(FJKD_DEFAULT_KEYS).toEqual(['f', 'j', 'k', 'd']);
+      expect(FJKD_DRILL_WORDS.length).toBeGreaterThanOrEqual(20);
+      expect(FJKD_DRILL_WORDS.every((w) => /^[fjkd]{2,4}$/.test(w))).toBe(true);
+
+      const lesson08 = curriculum[0]!.lessons.find((l) => l.id === '1-8')!;
+      expect(lesson08.title).toContain('F, J, K, D');
+      expect(/^[fjkd ]+$/.test(lesson08.text)).toBe(true);
+      expect(/^[fjkd ]+$/.test(lesson08.keys)).toBe(true);
+
       expect(KEY_ROW_LEVEL_PRESETS).toHaveLength(5);
-      expect(KEY_ROW_LEVEL_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(KEY_ROW_LEVEL_PRESETS[0]!.keys).toEqual(['f', 'j', 'k', 'd']);
       expect(GAME_WORDS_ID_SHORT.every((w) => w.length >= 3 && w.length <= 6)).toBe(true);
       expect(GAME_WORDS_EN_SHORT.every((w) => w.length >= 3 && w.length <= 6)).toBe(true);
 
@@ -1754,13 +1771,13 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
     it('Rain memiliki 4 level kurikulum bertahap dengan bank kata valid sesuai baris keyboard', () => {
       expect(RAIN_LEVELS).toHaveLength(4);
 
-      // Level 1: Home Row murni {a, s, d, f, j, k, l}, 2-4 huruf
+      // Level 1: Fokus Latihan 08 {f, j, k, d}, 2-4 huruf
       const l1 = RAIN_LEVELS[0]!;
-      expect(l1.wordsId.length).toBeGreaterThanOrEqual(15);
+      expect(l1.wordsId.length).toBeGreaterThanOrEqual(20);
       for (const w of l1.wordsId) {
         expect(w.length).toBeGreaterThanOrEqual(2);
         expect(w.length).toBeLessThanOrEqual(4);
-        expect(/^[asdfjkl]+$/.test(w)).toBe(true);
+        expect(/^[fjkd]+$/.test(w)).toBe(true);
       }
 
       // Level 2: Home + Top Row murni, 3-5 huruf
@@ -1795,9 +1812,9 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       resetGameScores();
     });
 
-    it('Whack-a-Key memiliki preset Ganti Tombol (default F J D K) dan 3 tingkat kesulitan (Easy/Medium/Hard)', () => {
+    it('Whack-a-Key memiliki preset Ganti Tombol (default F J K D) dan 3 tingkat kesulitan (Easy/Medium/Hard)', () => {
       expect(WHACK_KEY_PRESETS).toHaveLength(5);
-      expect(WHACK_KEY_PRESETS[0]!.keys).toEqual(['f', 'j', 'd', 'k']);
+      expect(WHACK_KEY_PRESETS[0]!.keys).toEqual(['f', 'j', 'k', 'd']);
       expect(WHACK_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
       expect(WHACK_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
       expect(WHACK_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
@@ -1818,9 +1835,9 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       resetGameScores();
     });
 
-    it('Letter Garden memiliki preset Ganti Tombol (default F J) dan 3 tingkat kesulitan fokus akurasi', () => {
+    it('Letter Garden memiliki preset Ganti Tombol (default F J K D) dan 3 tingkat kesulitan fokus akurasi', () => {
       expect(LETTER_GARDEN_KEY_PRESETS).toHaveLength(5);
-      expect(LETTER_GARDEN_KEY_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(LETTER_GARDEN_KEY_PRESETS[0]!.keys).toEqual(['f', 'j', 'k', 'd']);
       expect(LETTER_GARDEN_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
       expect(LETTER_GARDEN_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
       expect(LETTER_GARDEN_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
@@ -1841,9 +1858,9 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       resetGameScores();
     });
 
-    it('Rhythm Keys memiliki preset Ganti Tombol (default F J D K) dan 3 tingkat tempo BPM', () => {
+    it('Rhythm Keys memiliki preset Ganti Tombol (default F J K D) dan 3 tingkat tempo BPM', () => {
       expect(RHYTHM_KEY_PRESETS).toHaveLength(5);
-      expect(RHYTHM_KEY_PRESETS[0]!.keys).toEqual(['d', 'f', 'j', 'k']);
+      expect(RHYTHM_KEY_PRESETS[0]!.keys).toEqual(['f', 'j', 'k', 'd']);
       expect(RHYTHM_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
       expect(RHYTHM_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
       expect(RHYTHM_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
@@ -1863,9 +1880,9 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       resetGameScores();
     });
 
-    it('Cat Chase memiliki preset Ganti Tombol (default F J) dan 3 tingkat kesulitan memantul', () => {
+    it('Cat Chase memiliki preset Ganti Tombol (default F J K D) dan 3 tingkat kesulitan memantul', () => {
       expect(CAT_CHASE_KEY_PRESETS).toHaveLength(5);
-      expect(CAT_CHASE_KEY_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(CAT_CHASE_KEY_PRESETS[0]!.keys).toEqual(['f', 'j', 'k', 'd']);
       expect(CAT_CHASE_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
       expect(CAT_CHASE_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
       expect(CAT_CHASE_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
@@ -1908,10 +1925,10 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       resetGameScores();
     });
 
-    it('Pattern Parrot memiliki preset Ganti Tombol (default F J), 3 tingkat kesulitan, 3 nyawa, dan skor localStorage', () => {
+    it('Pattern Parrot memiliki preset Ganti Tombol (default F J K D), 3 tingkat kesulitan, 3 nyawa, dan skor localStorage', () => {
       expect(PARROT_MAX_HP).toBe(3);
       expect(PARROT_KEY_PRESETS).toHaveLength(5);
-      expect(PARROT_KEY_PRESETS[0]!.keys).toEqual(['f', 'j']);
+      expect(PARROT_KEY_PRESETS[0]!.keys).toEqual(['f', 'j', 'k', 'd']);
       expect(PARROT_KEY_PRESETS[1]!.keys).toEqual(['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
       expect(PARROT_KEY_PRESETS[2]!.keys).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']);
       expect(PARROT_KEY_PRESETS[3]!.keys).toEqual(['z', 'x', 'c', 'v', 'b', 'n', 'm']);
@@ -2051,6 +2068,52 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       for (const t of testTexts) {
         expect(t.length).toBeGreaterThan(150);
       }
+    });
+  });
+
+  describe('Alur Latihan 08 (/#/latihan/1-8) berformat Menu Game F, J, D, K', () => {
+    it('parseKeysQueryParam dan isFjdkSubset memvalidasi query ?keys=fjdk dengan ketat', () => {
+      expect(parseKeysQueryParam('fjdk')).toEqual(['f', 'j', 'd', 'k']);
+      expect(parseKeysQueryParam('F, J, D, K')).toEqual(['f', 'j', 'd', 'k']);
+      expect(parseKeysQueryParam('ffjjdk')).toEqual(['f', 'j', 'd', 'k']);
+      expect(parseKeysQueryParam(null)).toEqual([]);
+
+      expect(isFjdkSubset(['f', 'j', 'd', 'k'])).toBe(true);
+      expect(isFjdkSubset(['f', 'j'])).toBe(true);
+      expect(isFjdkSubset(['f', 'j', 'a'])).toBe(false);
+      expect(isFjdkSubset([])).toBe(false);
+    });
+
+    it('FJKD_DRILL_WORDS hanya berisi pola 2-4 huruf dari himpunan {f, j, d, k}', () => {
+      expect(FJKD_DRILL_WORDS.length).toBeGreaterThanOrEqual(20);
+      for (const word of FJKD_DRILL_WORDS) {
+        expect(word).toMatch(/^[fjdk]{2,4}$/);
+      }
+      expect(FJKD_DRILL_WORDS).toEqual(
+        expect.arrayContaining(['ff', 'jj', 'dd', 'kk', 'fj', 'jd', 'dk', 'kf', 'fjd', 'jdk', 'dkf', 'fjdk'])
+      );
+    });
+
+    it('Menyimpan progres kelulusan lessonId 1-8 ke localStorage setelah sesi game dari Latihan 08 selesai', () => {
+      resetAllProgress();
+      saveResult({
+        lessonId: '1-8',
+        wpm: 24,
+        cpm: 120,
+        accuracy: 96,
+        errors: 1,
+        correctChars: 119,
+        keystrokes: 120,
+        seconds: 45,
+        date: 1797500000000,
+      });
+      const results = loadResults();
+      const entry = results.find((r) => r.lessonId === '1-8');
+      expect(entry).toBeDefined();
+      expect(entry!.wpm).toBe(24);
+      expect(entry!.accuracy).toBe(96);
+      expect(isPassed(entry!)).toBe(true);
+      resetAllProgress();
     });
   });
 });

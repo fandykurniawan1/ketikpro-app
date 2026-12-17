@@ -22,18 +22,18 @@ import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
+import {
+  GameHudBar,
+  GameSummaryCard,
+  type ArcadeGameSummary,
+  type CommonArcadeGameProps,
+} from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 import {
   RhythmThreeArena,
   type RhythmRenderNote,
   type RhythmThreeArenaHandle,
 } from './RhythmThreeArena';
-
-interface RhythmKeysGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
 
 interface FloatingJudgment {
   id: number;
@@ -66,7 +66,14 @@ function computeRhythmMultiplier(combo: number): number {
   return 1;
 }
 
-export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBackToMenu }) => {
+export const RhythmKeysGame: React.FC<CommonArcadeGameProps> = ({
+  focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
+  onBackToMenu,
+}) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -84,12 +91,16 @@ export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBac
 
     const adaptivePreset: RhythmKeyPreset = {
       id: 'default-fjdk',
-      label: `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      desc: 'Jalur khusus tombol yang paling membutuhkan ritme ketepatan.',
+      label: lockFocusKeys
+        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      desc: lockFocusKeys
+        ? 'Fokus terkunci pada tombol Latihan 08.'
+        : 'Jalur khusus tombol yang paling membutuhkan ritme ketepatan.',
       keys: cleanFocus,
     };
-    return [adaptivePreset, ...RHYTHM_KEY_PRESETS];
-  }, [focusKeys]);
+    return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...RHYTHM_KEY_PRESETS];
+  }, [focusKeys, lockFocusKeys]);
 
   const [selectedPreset, setSelectedPreset] = useState<RhythmKeyPreset>(
     () => availablePresets[0]!
@@ -276,9 +287,17 @@ export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBac
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: scoreRef.current,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: hitsRef.current,
+        elapsedSeconds: Math.round(sec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(() => {
@@ -315,6 +334,14 @@ export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBac
     setSummary(null);
     setPhase('playing');
   }, [spawnNotePattern, selectedPreset.keys]);
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame();
+    }
+  }, [autoStart, startGame]);
 
   // Enter quick-start on ready screen
   useEffect(() => {
@@ -534,7 +561,7 @@ export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBac
           className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Kembali ke Menu Game</span>
+          <span>{backLabel}</span>
         </button>
 
         <div className="rounded-3xl border border-purple-500/35 bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-900 p-6 sm:p-8 text-white shadow-xl space-y-6">
@@ -550,6 +577,9 @@ export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBac
                 <p className="text-xs sm:text-sm text-indigo-100">
                   Ketuk kristal huruf tepat saat melintasi garis target neon mengikuti tempo musik!
                 </p>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-cyan-400/20 border border-cyan-300/40 px-3 py-0.5 text-xs font-extrabold text-cyan-100">
+                  <span>Tombol: {selectedPreset.keys.slice(0, 8).map((k) => k.toUpperCase()).join(', ')}{selectedPreset.keys.length > 8 ? ' ...' : ''}</span>
+                </div>
               </div>
             </div>
 
@@ -690,6 +720,7 @@ export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBac
         summary={summary}
         onPlayAgain={startGame}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
     );
   }
@@ -710,6 +741,7 @@ export const RhythmKeysGame: React.FC<RhythmKeysGameProps> = ({ focusKeys, onBac
         onTogglePause={() => setIsPaused((p) => !p)}
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
 
       {/* Tempo & Timing Breakdown Strip */}

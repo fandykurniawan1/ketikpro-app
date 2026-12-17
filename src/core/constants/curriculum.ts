@@ -75,10 +75,10 @@ export const curriculum: Level[] = [
       },
       {
         id: '1-8',
-        title: 'Play: fjkd',
-        desc: 'Tantangan ritme lancar dan cepat untuk kombinasi tombol F, J, K, dan D.',
+        title: 'Play: Fokus F, J, K, D',
+        desc: 'Latihan ritme bertahap khusus tombol F & D (telunjuk & jari tengah kiri) serta J & K (telunjuk & jari tengah kanan).',
         keys: 'fjkd ',
-        text: 'fjkd dkfj jkfd dfkj fkjd kdfj jfdk kfjd fjkd dkfj',
+        text: 'ff jj kk dd fj jk kd df fjk jkd kdf dfj fjkd dkjf kjfd jfdk ffjj ddkk fdfd jkjk fjkd dkfj jfdk kdfj',
         guide: true,
       },
       {

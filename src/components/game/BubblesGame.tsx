@@ -27,11 +27,7 @@ import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-
-interface BubblesGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
+import type { CommonArcadeGameProps } from './GameHudShell';
 
 interface ActiveBubble {
   id: number;
@@ -92,7 +88,14 @@ interface GameSummary {
   reason: 'timeup' | 'gameover';
 }
 
-export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMenu }) => {
+export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
+  focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
+  onBackToMenu,
+}) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -110,22 +113,26 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMen
 
     const adaptiveLevel: BubblesLevelConfig = {
       level: 1,
-      title: `Mode Adaptif: Fokus Tombol [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      shortTitle: 'Fokus Weak Keys',
-      focusZoneLabel: 'Rekomendasi Cerdas · Weak Keys',
-      description: `Latihan khusus memprioritaskan tombol lemah (${cleanFocus
-        .map((k) => k.toUpperCase())
-        .join(', ')}) yang paling sering meleset.`,
-      spawnXRange: [20, 80],
+      title: lockFocusKeys
+        ? `Latihan 08: Fokus [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        : `Mode Adaptif: Fokus Tombol [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      shortTitle: lockFocusKeys ? 'Latihan 08' : 'Fokus Weak Keys',
+      focusZoneLabel: lockFocusKeys ? 'Terkunci · Latihan 08' : 'Rekomendasi Cerdas · Weak Keys',
+      description: lockFocusKeys
+        ? `Fokus terkunci pada tombol Latihan 08 (${cleanFocus.map((k) => k.toUpperCase()).join(', ')}).`
+        : `Latihan khusus memprioritaskan tombol lemah (${cleanFocus
+            .map((k) => k.toUpperCase())
+            .join(', ')}) yang paling sering meleset.`,
+      spawnXRange: [26, 74],
       items: cleanFocus,
       mode: 'letters',
-      baseSpeed: 11.2,
-      spawnIntervalMs: 1300,
+      baseSpeed: 10.8,
+      spawnIntervalMs: 1350,
       maxActive: 6,
-      basePoints: 25,
+      basePoints: 20,
     };
-    return [adaptiveLevel, ...BUBBLES_LEVELS];
-  }, [focusKeys]);
+    return lockFocusKeys ? [adaptiveLevel] : [adaptiveLevel, ...BUBBLES_LEVELS];
+  }, [focusKeys, lockFocusKeys]);
 
   const [selectedLevel, setSelectedLevel] = useState<BubblesLevelConfig>(
     () => availableLevels[0]!
@@ -262,9 +269,17 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMen
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: finalScore,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: poppedCountRef.current,
+        elapsedSeconds: Math.round(elapsedSec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(
@@ -309,6 +324,14 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMen
     },
     [spawnBubble]
   );
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame(availableLevels[0]!);
+    }
+  }, [autoStart, availableLevels, startGame]);
 
   // Main 60fps simulation loop
   useEffect(() => {
@@ -604,7 +627,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMen
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shadow-2xs"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Kembali ke Menu Game</span>
+            <span>{backLabel}</span>
           </button>
 
           {savedBest !== null && (
@@ -629,6 +652,9 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMen
               <p className="text-sm sm:text-base text-sky-50/95 leading-relaxed">
                 Pecahkan gelembung huruf dan kata yang melayang naik sebelum menyentuh batas atas! Dilengkapi kurikulum 5 tingkat, sorotan tuts keyboard virtual berwarna jari, serta efek audio Web API yang naik seiring combo.
               </p>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 border border-white/30 px-3 py-1 text-xs font-extrabold text-white">
+                <span>Tombol: {selectedLevel.mode === 'words' ? 'Semua Huruf (Kata)' : selectedLevel.items.map((k) => k.toUpperCase()).join(', ')}</span>
+              </div>
             </div>
             <img
               src="/images/games/bubbles.jpg"
@@ -851,21 +877,24 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMen
               <span>Main Lagi</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setPhase('select')}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
-            >
-              <span>Ganti Level</span>
-            </button>
+            {!lockFocusKeys && (
+              <button
+                type="button"
+                onClick={() => setPhase('select')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
+              >
+                <span>Ganti Level</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={onBackToMenu}
+              data-testid="summary-back-btn"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>Kembali ke Menu Game</span>
+              <span>{backLabel}</span>
             </button>
           </div>
         </div>
@@ -889,9 +918,10 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ focusKeys, onBackToMen
           <button
             type="button"
             onClick={onBackToMenu}
+            data-testid="game-back-btn"
             className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-            title="Kembali ke Menu Game"
-            aria-label="Kembali ke Menu Game"
+            title={backLabel}
+            aria-label={backLabel}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>

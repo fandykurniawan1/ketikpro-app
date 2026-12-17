@@ -3,17 +3,24 @@ import { Play, ArrowLeft, Sparkles, Trophy, BookOpen, Gauge } from 'lucide-react
 import confetti from 'canvas-confetti';
 import {
   BUBBLES_MAX_HP,
+  FJKD_DRILL_WORDS,
   WORD_BUBBLES_DIFFICULTIES,
   WORD_BUBBLES_DURATION_SECONDS,
   WORD_BUBBLES_WORDS_EN,
   WORD_BUBBLES_WORDS_ID,
+  isFjdkSubset,
   type WordBubblesDifficultyConfig,
 } from '@/core/constants/games';
 import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
+import {
+  GameHudBar,
+  GameSummaryCard,
+  type ArcadeGameSummary,
+  type CommonArcadeGameProps,
+} from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 import {
   WordBubblesThreeArena,
@@ -21,12 +28,7 @@ import {
   type WordBubblesThreeArenaHandle,
 } from './WordBubblesThreeArena';
 
-interface WordBubblesGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
-
-type LangMode = 'id' | 'en' | 'mix';
+type LangMode = 'fjkd' | 'id' | 'en' | 'mix';
 
 interface WordBubbleItem {
   id: number;
@@ -59,7 +61,14 @@ function computeBubbleMultiplier(combo: number): number {
   return 1;
 }
 
-export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onBackToMenu }) => {
+export const WordBubblesGame: React.FC<CommonArcadeGameProps> = ({
+  focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
+  onBackToMenu,
+}) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -70,7 +79,7 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
     triggerSuccessSound,
   } = useSound();
 
-  const [langMode, setLangMode] = useState<LangMode>('id');
+  const [langMode, setLangMode] = useState<LangMode>('fjkd');
   const [selectedDifficulty, setSelectedDifficulty] = useState<WordBubblesDifficultyConfig>(
     () => WORD_BUBBLES_DIFFICULTIES[0]!
   );
@@ -93,6 +102,14 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
   const [savedBest, setSavedBest] = useState<number | null>(() => getGameBestScore('word-bubbles'));
 
   const wordPool = useMemo(() => {
+    if (langMode === 'fjkd' || (lockFocusKeys && isFjdkSubset(focusKeys))) {
+      const byLength = FJKD_DRILL_WORDS.filter(
+        (w) =>
+          w.length >= selectedDifficulty.minWordLen && w.length <= selectedDifficulty.maxWordLen
+      );
+      return byLength.length >= 4 ? byLength : FJKD_DRILL_WORDS;
+    }
+
     const raw =
       langMode === 'id'
         ? WORD_BUBBLES_WORDS_ID
@@ -110,7 +127,7 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
     if (cleanFocus.length === 0) return sized;
     const focused = sized.filter((w) => cleanFocus.some((k) => w.includes(k)));
     return focused.length >= 4 ? focused : sized;
-  }, [langMode, selectedDifficulty, focusKeys]);
+  }, [langMode, selectedDifficulty, focusKeys, lockFocusKeys]);
 
   const threeRef = useRef<WordBubblesThreeArenaHandle | null>(null);
   const bubblesRef = useRef<WordBubbleItem[]>([]);
@@ -244,9 +261,17 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: scoreRef.current,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: hitsRef.current,
+        elapsedSeconds: Math.round(sec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(() => {
@@ -285,6 +310,14 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
     setSummary(null);
     setPhase('playing');
   }, [spawnBubble]);
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame();
+    }
+  }, [autoStart, startGame]);
 
   // Enter quick-start on ready screen
   useEffect(() => {
@@ -557,7 +590,7 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
           className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Kembali ke Menu Game</span>
+          <span>{backLabel}</span>
         </button>
 
         <div className="rounded-3xl border border-violet-500/30 bg-gradient-to-br from-sky-500 via-indigo-500 to-purple-600 p-6 sm:p-8 text-white shadow-xl space-y-6">
@@ -579,6 +612,11 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
                 <p className="text-xs sm:text-sm text-sky-50">
                   Ketik kata di dalam gelembung sabun 3D mengilap sebelum melayang melewati batas atas!
                 </p>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/20 border border-white/30 px-3 py-0.5 text-xs font-extrabold text-white">
+                  <span>
+                    {langMode === 'fjkd' ? 'Tombol: F, J, K, D' : 'Tombol: Semua Huruf (Kata)'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -605,7 +643,8 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
             </div>
             <div className="flex flex-wrap gap-2">
               {([
-                { id: 'id' as LangMode, label: 'Bahasa Indonesia (Default)' },
+                { id: 'fjkd' as LangMode, label: 'Fokus F, J, K, D (Default)' },
+                { id: 'id' as LangMode, label: 'Bahasa Indonesia' },
                 { id: 'en' as LangMode, label: 'Bahasa Inggris Pendek' },
                 { id: 'mix' as LangMode, label: 'Campuran (ID & EN)' },
               ]).map((opt) => (
@@ -695,6 +734,7 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         summary={summary}
         onPlayAgain={startGame}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
     );
   }
@@ -715,6 +755,7 @@ export const WordBubblesGame: React.FC<WordBubblesGameProps> = ({ focusKeys, onB
         onTogglePause={() => setIsPaused((p) => !p)}
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
 
       {/* Pastel 3D Sky & Soap Bubbles Arena + Projected Word Labels */}

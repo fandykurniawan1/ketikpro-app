@@ -21,18 +21,18 @@ import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
+import {
+  GameHudBar,
+  GameSummaryCard,
+  type ArcadeGameSummary,
+  type CommonArcadeGameProps,
+} from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 import {
   CatChaseThreeArena,
   type CatChaseRenderBall,
   type CatChaseThreeArenaHandle,
 } from './CatChaseThreeArena';
-
-interface CatChaseGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
 
 interface ActiveChaseBall {
   id: number;
@@ -62,7 +62,14 @@ function computeCatMultiplier(combo: number): number {
   return 1;
 }
 
-export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToMenu }) => {
+export const CatChaseGame: React.FC<CommonArcadeGameProps> = ({
+  focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
+  onBackToMenu,
+}) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -80,12 +87,16 @@ export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToM
 
     const adaptivePreset: CatChaseKeyPreset = {
       id: 'default-fj',
-      label: `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      desc: 'Preset khusus tombol lemah yang perlu latihan kecepatan.',
+      label: lockFocusKeys
+        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      desc: lockFocusKeys
+        ? 'Fokus terkunci pada tombol Latihan 08.'
+        : 'Preset khusus tombol lemah yang perlu latihan kecepatan.',
       keys: cleanFocus,
     };
-    return [adaptivePreset, ...CAT_CHASE_KEY_PRESETS];
-  }, [focusKeys]);
+    return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...CAT_CHASE_KEY_PRESETS];
+  }, [focusKeys, lockFocusKeys]);
 
   const [selectedPreset, setSelectedPreset] = useState<CatChaseKeyPreset>(
     () => availablePresets[0]!
@@ -252,9 +263,17 @@ export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToM
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: scoreRef.current,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: hitsRef.current,
+        elapsedSeconds: Math.round(sec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(() => {
@@ -287,6 +306,14 @@ export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToM
     setSummary(null);
     setPhase('playing');
   }, [spawnBall]);
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame();
+    }
+  }, [autoStart, startGame]);
 
   // Enter quick-start on ready screen
   useEffect(() => {
@@ -481,7 +508,7 @@ export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToM
           className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Kembali ke Menu Game</span>
+          <span>{backLabel}</span>
         </button>
 
         <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500 via-green-600 to-teal-700 p-6 sm:p-8 text-white shadow-xl space-y-6">
@@ -503,6 +530,9 @@ export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToM
                 <p className="text-xs sm:text-sm text-emerald-50">
                   Bantu kucing oranye berlari & melompat menangkap bola huruf memantul secepat mungkin!
                 </p>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/20 border border-white/30 px-3 py-0.5 text-xs font-extrabold text-white">
+                  <span>Tombol: {selectedPreset.keys.slice(0, 8).map((k) => k.toUpperCase()).join(', ')}{selectedPreset.keys.length > 8 ? ' ...' : ''}</span>
+                </div>
               </div>
             </div>
 
@@ -642,6 +672,7 @@ export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToM
         summary={summary}
         onPlayAgain={startGame}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
     );
   }
@@ -662,6 +693,7 @@ export const CatChaseGame: React.FC<CatChaseGameProps> = ({ focusKeys, onBackToM
         onTogglePause={() => setIsPaused((p) => !p)}
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
 
       {/* Urgency & Status Bar */}

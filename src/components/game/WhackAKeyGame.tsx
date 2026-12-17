@@ -13,14 +13,14 @@ import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
+import {
+  GameHudBar,
+  GameSummaryCard,
+  type ArcadeGameSummary,
+  type CommonArcadeGameProps,
+} from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 import { WhackThreeArena, type WhackThreeArenaHandle } from './WhackThreeArena';
-
-interface WhackAKeyGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
 
 interface MoleSlot {
   slotIndex: number;
@@ -44,7 +44,14 @@ function computeWhackMultiplier(combo: number): number {
   return 1;
 }
 
-export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackToMenu }) => {
+export const WhackAKeyGame: React.FC<CommonArcadeGameProps> = ({
+  focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
+  onBackToMenu,
+}) => {
   const {
     soundTheme,
     changeSoundTheme,
@@ -62,12 +69,16 @@ export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackT
 
     const adaptivePreset: WhackKeyPreset = {
       id: 'default-fjdk',
-      label: `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      desc: 'Preset khusus tombol yang paling sering salah ditekan.',
+      label: lockFocusKeys
+        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      desc: lockFocusKeys
+        ? 'Fokus terkunci pada tombol Latihan 08.'
+        : 'Preset khusus tombol yang paling sering salah ditekan.',
       keys: cleanFocus,
     };
-    return [adaptivePreset, ...WHACK_KEY_PRESETS];
-  }, [focusKeys]);
+    return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...WHACK_KEY_PRESETS];
+  }, [focusKeys, lockFocusKeys]);
 
   const [selectedPreset, setSelectedPreset] = useState<WhackKeyPreset>(() => availablePresets[0]!);
   const [selectedDifficulty, setSelectedDifficulty] = useState<WhackDifficultyConfig>(
@@ -171,9 +182,17 @@ export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackT
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: scoreRef.current,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: hitsRef.current,
+        elapsedSeconds: Math.round(sec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(() => {
@@ -218,6 +237,14 @@ export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackT
     setSummary(null);
     setPhase('playing');
   }, [selectedPreset, selectedDifficulty]);
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame();
+    }
+  }, [autoStart, startGame]);
 
   // Enter quick-start on Ready screen
   useEffect(() => {
@@ -432,7 +459,7 @@ export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackT
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Kembali ke Menu Game</span>
+            <span>{backLabel}</span>
           </button>
 
           {savedBest !== null && (
@@ -456,6 +483,9 @@ export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackT
             <p className="text-sm text-emerald-50 leading-relaxed">
               Rubah lucu memegang papan huruf bermunculan dari 9 lubang taman 3D! Ketik hurufnya secepat mungkin untuk mengayunkan palu kayu 3D sebelum mereka bersembunyi lagi.
             </p>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 border border-white/30 px-3 py-1 text-xs font-extrabold text-white">
+              <span>Tombol: {selectedPreset.keys.slice(0, 8).map((k) => k.toUpperCase()).join(', ')}{selectedPreset.keys.length > 8 ? ' ...' : ''}</span>
+            </div>
             {focusKeys && focusKeys.length > 0 && (
               <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/25 border border-amber-200/50 px-3 py-1 text-xs font-bold text-amber-100">
                 <Sparkles className="h-3.5 w-3.5" />
@@ -592,6 +622,7 @@ export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackT
         summary={summary}
         onPlayAgain={startGame}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
     );
   }
@@ -619,6 +650,7 @@ export const WhackAKeyGame: React.FC<WhackAKeyGameProps> = ({ focusKeys, onBackT
         onTogglePause={() => setIsPaused((p) => !p)}
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
 
       {/* 3D Meadow Canvas Container */}

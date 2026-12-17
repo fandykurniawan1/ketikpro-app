@@ -7,6 +7,36 @@ export interface GameCatalogItem {
   thumbnail: string;
   playable: boolean;
   badgeText?: string;
+  focusTag?: string;
+}
+
+export const FJKD_DEFAULT_KEYS: string[] = ['f', 'j', 'k', 'd'];
+
+export const FJKD_DRILL_WORDS: string[] = [
+  'ff', 'jj', 'dd', 'kk',
+  'fj', 'jd', 'dk', 'kf', 'jk', 'kd', 'df',
+  'fjd', 'jdk', 'dkf', 'fjk', 'jkd', 'kdf', 'dfj',
+  'fjdk', 'fjkd', 'dkjf', 'kjfd', 'jfdk',
+  'ffjj', 'ddkk', 'fdfd', 'jkjk',
+];
+
+/**
+ * Mengurai parameter query `?keys=fjdk` atau `?keys=f,j,d,k` menjadi array karakter unik terurut.
+ */
+export function parseKeysQueryParam(raw: string | null): string[] {
+  if (!raw) return [];
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return [];
+  const chars = trimmed.includes(',')
+    ? trimmed.split(',').map((s) => s.trim()).filter((s) => s.length === 1)
+    : trimmed.split('').filter((s) => s.trim().length === 1);
+  return Array.from(new Set(chars));
+}
+
+/** Memeriksa apakah sekumpulan huruf seluruhnya merupakan himpunan bagian dari F, J, D, K */
+export function isFjdkSubset(keys?: string[]): boolean {
+  if (!keys || keys.length === 0) return false;
+  return keys.every((k) => FJKD_DEFAULT_KEYS.includes(k.toLowerCase()));
 }
 
 export const GAME_CATALOG: GameCatalogItem[] = [
@@ -17,6 +47,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/rain.jpg',
     playable: true,
     badgeText: 'Mainkan',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'whack-a-key',
@@ -25,6 +56,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/whack-a-key.jpg',
     playable: true,
     badgeText: 'Mainkan',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'letter-garden',
@@ -33,6 +65,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/letter-garden.jpg',
     playable: true,
     badgeText: 'Mainkan',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'rhythm-keys',
@@ -41,6 +74,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/rhythm-keys.jpg',
     playable: true,
     badgeText: 'Mainkan',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'bubbles',
@@ -49,6 +83,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/bubbles.jpg',
     playable: true,
     badgeText: 'Populer',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'cat-chase',
@@ -57,6 +92,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/cat-chase.jpg',
     playable: true,
     badgeText: 'Baru',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'pattern-parrot',
@@ -65,6 +101,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/pattern-parrot.jpg',
     playable: true,
     badgeText: 'Baru',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'word-bubbles',
@@ -73,6 +110,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/word-bubbles.jpg',
     playable: true,
     badgeText: 'Baru',
+    focusTag: 'Fokus: F, J, K, D',
   },
   {
     id: 'space-typer',
@@ -81,6 +119,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     thumbnail: '/images/games/space-typer.jpg',
     playable: true,
     badgeText: 'Baru',
+    focusTag: 'Fokus: F, J, K, D',
   },
 ];
 
@@ -121,12 +160,12 @@ export const BUBBLES_INDONESIAN_WORDS: string[] = [
 export const BUBBLES_LEVELS: BubblesLevelConfig[] = [
   {
     level: 1,
-    title: 'Level 1: Home Row Dasar (F, J)',
-    shortTitle: 'Home Row Dasar',
-    focusZoneLabel: 'Zona Fokus Sempit (Tengah)',
-    description: 'Fokus pada dua tuts jangkar bertonjolan F dan J di tengah layar.',
-    spawnXRange: [38, 62],
-    items: ['f', 'j'],
+    title: 'Level 1: Fokus Latihan 08 (F, J, K, D)',
+    shortTitle: 'Fokus F, J, K, D',
+    focusZoneLabel: 'Tombol: F, J, K, D',
+    description: 'Fokus empat tombol jangkar & jari tengah (F, J, K, D) di zona tengah layar.',
+    spawnXRange: [30, 70],
+    items: ['f', 'j', 'k', 'd'],
     mode: 'letters',
     baseSpeed: 10.5,
     spawnIntervalMs: 1450,
@@ -214,9 +253,9 @@ export interface KeyRowDifficultyPreset {
 export const KEY_ROW_LEVEL_PRESETS: KeyRowDifficultyPreset[] = [
   {
     id: 'home-basic',
-    title: 'Level 1: Home Row Dasar (F, J)',
-    desc: 'Fokus pada dua tuts jangkar utama F dan J.',
-    keys: ['f', 'j'],
+    title: 'Level 1: Fokus F, J, K, D',
+    desc: 'Fokus empat tuts jari telunjuk & tengah (F, J, K, D).',
+    keys: ['f', 'j', 'k', 'd'],
   },
   {
     id: 'home-full',
@@ -273,18 +312,15 @@ export interface RainLevelConfig {
 export const RAIN_LEVELS: RainLevelConfig[] = [
   {
     level: 1,
-    title: 'Level 1: Home Row Words (2–4 Huruf)',
-    shortTitle: 'Home Row',
-    desc: 'Kata 2–4 huruf khusus tombol baris beranda (A S D F J K L).',
-    keyScopeLabel: 'Baris Beranda (A–L)',
+    title: 'Level 1: Fokus F, J, K, D (2–4 Huruf)',
+    shortTitle: 'Fokus F, J, K, D',
+    desc: 'Pola latihan 2–4 huruf khusus tombol F, J, K, dan D sesuai Latihan 08.',
+    keyScopeLabel: 'Tombol: F, J, K, D',
     baseSpeed: 6.2,
     spawnIntervalMs: 2200,
     maxActive: 4,
-    wordsId: [
-      'ada', 'asa', 'jala', 'saja', 'kala', 'lala', 'asal', 'jasa',
-      'lada', 'dada', 'alas', 'kasa', 'saka', 'fasa', 'laka', 'jaka',
-      'daka', 'ala', 'las', 'jas', 'kas', 'sak', 'lak', 'fad',
-    ],
+    wordsId: FJKD_DRILL_WORDS,
+    wordsEn: FJKD_DRILL_WORDS,
   },
   {
     level: 2,
@@ -362,9 +398,9 @@ export interface WhackKeyPreset {
 export const WHACK_KEY_PRESETS: WhackKeyPreset[] = [
   {
     id: 'default-fjdk',
-    label: 'F, J, D, K (Default)',
-    desc: 'Empat tuts poros utama telunjuk & jari tengah.',
-    keys: ['f', 'j', 'd', 'k'],
+    label: 'F, J, K, D (Default)',
+    desc: 'Empat tuts poros utama telunjuk & jari tengah (F, J, K, D).',
+    keys: ['f', 'j', 'k', 'd'],
   },
   {
     id: 'home-full',
@@ -446,9 +482,9 @@ export interface LetterGardenKeyPreset {
 export const LETTER_GARDEN_KEY_PRESETS: LetterGardenKeyPreset[] = [
   {
     id: 'default-fj',
-    label: 'F, J (Default)',
-    desc: 'Fokus santai pada dua tuts jangkar utama jari telunjuk F dan J.',
-    keys: ['f', 'j'],
+    label: 'F, J, K, D (Default)',
+    desc: 'Fokus santai pada empat tuts jangkar & jari tengah F, J, K, D.',
+    keys: ['f', 'j', 'k', 'd'],
   },
   {
     id: 'home-full',
@@ -541,9 +577,9 @@ export interface RhythmKeyPreset {
 export const RHYTHM_KEY_PRESETS: RhythmKeyPreset[] = [
   {
     id: 'default-fjdk',
-    label: 'F, J, D, K (Default)',
-    desc: 'Empat jalur utama jari tengah & telunjuk (D, F, J, K).',
-    keys: ['d', 'f', 'j', 'k'],
+    label: 'F, J, K, D (Default)',
+    desc: 'Empat jalur utama jari telunjuk & tengah (F, J, K, D).',
+    keys: ['f', 'j', 'k', 'd'],
   },
   {
     id: 'home-full',
@@ -632,9 +668,9 @@ export interface CatChaseKeyPreset {
 export const CAT_CHASE_KEY_PRESETS: CatChaseKeyPreset[] = [
   {
     id: 'default-fj',
-    label: 'F, J (Default)',
-    desc: 'Kejar bola cepat khusus dua tuts jangkar utama F dan J.',
-    keys: ['f', 'j'],
+    label: 'F, J, K, D (Default)',
+    desc: 'Kejar bola cepat khusus empat tuts poros utama F, J, K, D.',
+    keys: ['f', 'j', 'k', 'd'],
   },
   {
     id: 'home-full',
@@ -758,8 +794,8 @@ export const WORD_BUBBLES_DIFFICULTIES: WordBubblesDifficultyConfig[] = [
   {
     id: 'easy',
     label: 'Easy',
-    desc: 'Kata pendek 3–4 huruf dengan laju apung santai (gentle float).',
-    minWordLen: 3,
+    desc: 'Pola & kata pendek 2–4 huruf dengan laju apung santai (gentle float).',
+    minWordLen: 2,
     maxWordLen: 4,
     baseSpeed: 5.8,
     spawnIntervalMs: 2300,
@@ -803,9 +839,9 @@ export interface ParrotKeyPreset {
 export const PARROT_KEY_PRESETS: ParrotKeyPreset[] = [
   {
     id: 'default-fj',
-    label: 'F, J (Default)',
-    desc: 'Latih memori urutan pola dua tuts jangkar utama F dan J.',
-    keys: ['f', 'j'],
+    label: 'F, J, K, D (Default)',
+    desc: 'Latih memori urutan pola empat tuts utama F, J, K, dan D.',
+    keys: ['f', 'j', 'k', 'd'],
   },
   {
     id: 'home-full',
@@ -901,8 +937,8 @@ export const SPACE_TYPER_DIFFICULTIES: SpaceTyperDifficultyConfig[] = [
   {
     id: 'easy',
     label: 'Easy',
-    desc: 'Kata pendek 3–4 huruf dengan laju asteroid santai.',
-    minWordLen: 3,
+    desc: 'Pola & kata pendek 2–4 huruf dengan laju asteroid santai.',
+    minWordLen: 2,
     maxWordLen: 4,
     baseSpeed: 6.4,
     spawnIntervalMs: 2250,

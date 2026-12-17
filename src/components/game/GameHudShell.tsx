@@ -15,6 +15,24 @@ import {
 } from 'lucide-react';
 import { fingerMap, fingerNames } from '@/core/constants/curriculum';
 
+export interface GameCompletionPayload {
+  score: number;
+  wpm: number;
+  accuracy: number;
+  hitsCount: number;
+  elapsedSeconds: number;
+  weakKeys: Record<string, number>;
+}
+
+export interface CommonArcadeGameProps {
+  focusKeys?: string[];
+  lockFocusKeys?: boolean;
+  autoStart?: boolean;
+  backLabel?: string;
+  onSessionComplete?: (payload: GameCompletionPayload) => void;
+  onBackToMenu: () => void;
+}
+
 export interface ArcadeGameSummary {
   gameTitle: string;
   score: number;
@@ -42,6 +60,7 @@ interface GameHudBarProps {
   onTogglePause: () => void;
   onFinishEarly: () => void;
   onBackToMenu: () => void;
+  backLabel?: string;
 }
 
 export const GameHudBar: React.FC<GameHudBarProps> = ({
@@ -58,6 +77,7 @@ export const GameHudBar: React.FC<GameHudBarProps> = ({
   onTogglePause,
   onFinishEarly,
   onBackToMenu,
+  backLabel = 'Kembali ke Menu Game',
 }) => {
   const mult = combo >= 12 ? 5 : combo >= 9 ? 4 : combo >= 6 ? 3 : combo >= 3 ? 2 : 1;
 
@@ -68,9 +88,10 @@ export const GameHudBar: React.FC<GameHudBarProps> = ({
         <button
           type="button"
           onClick={onBackToMenu}
+          data-testid="game-back-btn"
           className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-          title="Kembali ke Menu Game"
-          aria-label="Kembali ke Menu Game"
+          title={backLabel}
+          aria-label={backLabel}
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
@@ -198,12 +219,14 @@ interface GameSummaryCardProps {
   summary: ArcadeGameSummary;
   onPlayAgain: () => void;
   onBackToMenu: () => void;
+  backLabel?: string;
 }
 
 export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
   summary,
   onPlayAgain,
   onBackToMenu,
+  backLabel = 'Kembali ke Menu Game',
 }) => {
   return (
     <div className="max-w-2xl mx-auto py-4">
@@ -325,10 +348,11 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
           <button
             type="button"
             onClick={onBackToMenu}
+            data-testid="summary-back-btn"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Kembali ke Menu Game</span>
+            <span>{backLabel}</span>
           </button>
         </div>
       </div>

@@ -23,14 +23,14 @@ import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import { GameHudBar, GameSummaryCard, type ArcadeGameSummary } from './GameHudShell';
+import {
+  GameHudBar,
+  GameSummaryCard,
+  type ArcadeGameSummary,
+  type CommonArcadeGameProps,
+} from './GameHudShell';
 import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 import { ParrotThreeArena, type ParrotThreeArenaHandle } from './ParrotThreeArena';
-
-interface PatternParrotGameProps {
-  focusKeys?: string[];
-  onBackToMenu: () => void;
-}
 
 function computeParrotMultiplier(combo: number): number {
   if (combo >= 12) return 5;
@@ -40,8 +40,12 @@ function computeParrotMultiplier(combo: number): number {
   return 1;
 }
 
-export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
+export const PatternParrotGame: React.FC<CommonArcadeGameProps> = ({
   focusKeys,
+  lockFocusKeys = false,
+  autoStart = false,
+  backLabel = 'Kembali ke Menu Game',
+  onSessionComplete,
   onBackToMenu,
 }) => {
   const {
@@ -61,12 +65,16 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
 
     const adaptivePreset: ParrotKeyPreset = {
       id: 'default-fj',
-      label: `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
-      desc: 'Latihan memori pola untuk tombol yang paling sering keliru.',
+      label: lockFocusKeys
+        ? `Latihan 08: [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`
+        : `Fokus Weak Keys [${cleanFocus.map((k) => k.toUpperCase()).join(', ')}]`,
+      desc: lockFocusKeys
+        ? 'Fokus terkunci pada tombol Latihan 08.'
+        : 'Latihan memori pola untuk tombol yang paling sering keliru.',
       keys: cleanFocus,
     };
-    return [adaptivePreset, ...PARROT_KEY_PRESETS];
-  }, [focusKeys]);
+    return lockFocusKeys ? [adaptivePreset] : [adaptivePreset, ...PARROT_KEY_PRESETS];
+  }, [focusKeys, lockFocusKeys]);
 
   const [selectedPreset, setSelectedPreset] = useState<ParrotKeyPreset>(
     () => availablePresets[0]!
@@ -215,9 +223,17 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         topWeakKeys,
         reason,
       });
+      onSessionComplete?.({
+        score: scoreRef.current,
+        wpm: finalWpm,
+        accuracy: finalAcc,
+        hitsCount: hitsRef.current,
+        elapsedSeconds: Math.round(sec),
+        weakKeys: { ...weakKeysRef.current },
+      });
       setPhase('summary');
     },
-    [triggerSuccessSound]
+    [triggerSuccessSound, onSessionComplete]
   );
 
   const startGame = useCallback(() => {
@@ -249,6 +265,14 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
     startRound(1);
     setPhase('playing');
   }, [startRound]);
+
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      startGame();
+    }
+  }, [autoStart, startGame]);
 
   const handleReplayPattern = useCallback(() => {
     if (phase !== 'playing' || isPaused || subPhaseRef.current !== 'recall') return;
@@ -468,7 +492,7 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
           className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Kembali ke Menu Game</span>
+          <span>{backLabel}</span>
         </button>
 
         <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 text-white shadow-xl space-y-6">
@@ -490,6 +514,9 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
                 <p className="text-xs sm:text-sm text-emerald-50">
                   Dengarkan nyanyian pola huruf dari Beo Tropis 3D, lalu ketik ulang urutannya dari ingatan!
                 </p>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/20 border border-white/30 px-3 py-0.5 text-xs font-extrabold text-white">
+                  <span>Tombol: {selectedPreset.keys.slice(0, 8).map((k) => k.toUpperCase()).join(', ')}{selectedPreset.keys.length > 8 ? ' ...' : ''}</span>
+                </div>
               </div>
             </div>
 
@@ -645,6 +672,7 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         summary={summary}
         onPlayAgain={startGame}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
     );
   }
@@ -670,6 +698,7 @@ export const PatternParrotGame: React.FC<PatternParrotGameProps> = ({
         onTogglePause={() => setIsPaused((p) => !p)}
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
       />
 
       {/* 3D Tropical Jungle + Parrot + Sharp Pattern Speech Cards */}
