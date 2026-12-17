@@ -583,6 +583,7 @@ export const WordBubblesGame: React.FC<CommonArcadeGameProps> = ({
 
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <button
           type="button"
@@ -725,6 +726,7 @@ export const WordBubblesGame: React.FC<CommonArcadeGameProps> = ({
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -740,7 +742,7 @@ export const WordBubblesGame: React.FC<CommonArcadeGameProps> = ({
   }
 
   return (
-    <div className={`space-y-3.5 max-w-4xl mx-auto select-none ${isShaking ? 'translate-x-1' : ''}`}>
+    <div className={`h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none ${isShaking ? 'translate-x-1' : ''}`}>
       <GameHudBar
         hp={hp}
         maxHp={BUBBLES_MAX_HP}
@@ -760,7 +762,7 @@ export const WordBubblesGame: React.FC<CommonArcadeGameProps> = ({
 
       {/* Pastel 3D Sky & Soap Bubbles Arena + Projected Word Labels */}
       <div
-        className={`relative rounded-3xl border shadow-lg overflow-hidden transition-colors duration-200 ${
+        className={`relative flex-1 min-h-0 w-full rounded-2xl border shadow-lg overflow-hidden transition-colors duration-200 ${
           isEscapeFlash
             ? 'border-rose-500 ring-4 ring-rose-500/40'
             : 'border-violet-400/40'

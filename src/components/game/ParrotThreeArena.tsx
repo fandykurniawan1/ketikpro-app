@@ -529,7 +529,7 @@ export const ParrotThreeArena = forwardRef<ParrotThreeArenaHandle, ParrotThreeAr
       <div
         ref={containerRef}
         data-testid="pattern-parrot-three-canvas"
-        className="w-full h-[270px] sm:h-[320px] rounded-t-3xl overflow-hidden bg-gradient-to-b from-cyan-100 to-emerald-100"
+        className="w-full h-full rounded-t-2xl overflow-hidden bg-gradient-to-b from-cyan-100 to-emerald-100"
       />
     );
   }

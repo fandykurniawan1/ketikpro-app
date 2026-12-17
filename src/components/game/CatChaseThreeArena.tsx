@@ -745,7 +745,7 @@ export const CatChaseThreeArena = forwardRef<CatChaseThreeArenaHandle, CatChaseT
       <div
         ref={containerRef}
         data-testid="cat-chase-three-canvas"
-        className="w-full h-[315px] sm:h-[365px] rounded-2xl overflow-hidden bg-gradient-to-b from-sky-200 to-emerald-200"
+        className="w-full h-full rounded-2xl overflow-hidden bg-gradient-to-b from-sky-200 to-emerald-200"
       />
     );
   }

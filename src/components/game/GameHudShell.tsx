@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   ArrowLeft,
   Clock,
   Heart,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
@@ -49,7 +51,7 @@ export interface ArcadeGameSummary {
 interface GameHudBarProps {
   hp: number;
   maxHp: number;
-  timeLeft: number;
+  timeLeft?: number;
   wpm: number;
   accuracy: number;
   score: number;
@@ -61,6 +63,7 @@ interface GameHudBarProps {
   onFinishEarly: () => void;
   onBackToMenu: () => void;
   backLabel?: string;
+  extraInfo?: React.ReactNode;
 }
 
 export const GameHudBar: React.FC<GameHudBarProps> = ({
@@ -78,27 +81,58 @@ export const GameHudBar: React.FC<GameHudBarProps> = ({
   onFinishEarly,
   onBackToMenu,
   backLabel = 'Kembali ke Menu Game',
+  extraInfo,
 }) => {
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      if (typeof document !== 'undefined') {
+        setIsFullscreen(Boolean(document.fullscreenElement));
+      }
+    };
+    syncFullscreen();
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    if (typeof document === 'undefined') return;
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
+      } else {
+        await document.exitFullscreen?.();
+      }
+    } catch {
+      // Abaikan jika kebijakan browser memblokir fullscreen di iframe/headless
+    }
+  }, []);
+
   const mult = combo >= 12 ? 5 : combo >= 9 ? 4 : combo >= 6 ? 3 : combo >= 3 ? 2 : 1;
 
   return (
-    <div className="rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 sm:px-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+    <div
+      data-testid="floating-game-hud"
+      className="shrink-0 rounded-2xl border border-border/80 bg-card/90 backdrop-blur-md px-2.5 py-1.5 sm:px-4 sm:py-2 shadow-sm flex flex-wrap items-center justify-between gap-2"
+    >
       {/* Left: Back + HP + Timer */}
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={onBackToMenu}
           data-testid="game-back-btn"
-          className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/90 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           title={backLabel}
           aria-label={backLabel}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span className="hidden md:inline">{backLabel}</span>
         </button>
 
-        <div className="flex flex-col gap-1" title={`Nyawa: ${hp}/${maxHp}`}>
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            <Heart className="h-3 w-3 text-rose-500 fill-rose-500" />
+        <div className="flex flex-col gap-0.5" title={`Nyawa: ${hp}/${maxHp}`}>
+          <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+            <Heart className="h-2.5 w-2.5 text-rose-500 fill-rose-500" />
             <span>Nyawa</span>
           </div>
           <div className="flex items-center gap-1">
@@ -109,7 +143,7 @@ export const GameHudBar: React.FC<GameHudBarProps> = ({
               return (
                 <span
                   key={i}
-                  className={`h-2.5 w-5 rounded-full transition-all duration-200 ${
+                  className={`h-2 w-4 sm:w-4.5 rounded-full transition-all duration-200 ${
                     filled ? barColor : 'bg-muted'
                   }`}
                 />
@@ -118,95 +152,110 @@ export const GameHudBar: React.FC<GameHudBarProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Clock
-            className={`h-4 w-4 ${timeLeft <= 15 ? 'text-rose-500 animate-pulse' : 'text-primary'}`}
-          />
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-none">
-              Waktu
-            </div>
-            <div
-              className={`font-mono text-sm sm:text-base font-black leading-tight ${
-                timeLeft <= 15 ? 'text-rose-500' : 'text-foreground'
-              }`}
-            >
-              {timeLeft}s
+        {typeof timeLeft === 'number' && (
+          <div className="flex items-center gap-1.5">
+            <Clock
+              className={`h-3.5 w-3.5 ${timeLeft <= 15 ? 'text-rose-500 animate-pulse' : 'text-primary'}`}
+            />
+            <div>
+              <div className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground leading-none">
+                Waktu
+              </div>
+              <div
+                className={`font-mono text-xs sm:text-sm font-black leading-tight ${
+                  timeLeft <= 15 ? 'text-rose-500' : 'text-foreground'
+                }`}
+              >
+                {timeLeft}s
+              </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {extraInfo}
       </div>
 
       {/* Center: WPM, Accuracy, Score, Combo */}
-      <div className="flex items-center gap-3 sm:gap-5">
+      <div className="flex items-center gap-2.5 sm:gap-4">
         <div className="text-center">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
-            <Zap className="h-3 w-3 text-amber-500" />
+          <div className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
+            <Zap className="h-2.5 w-2.5 text-amber-500" />
             <span>WPM</span>
           </div>
-          <div className="font-mono text-base font-black text-foreground">{wpm}</div>
+          <div className="font-mono text-sm sm:text-base font-black text-foreground leading-tight">{wpm}</div>
         </div>
 
         <div className="text-center">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
-            <Target className="h-3 w-3 text-emerald-500" />
+          <div className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
+            <Target className="h-2.5 w-2.5 text-emerald-500" />
             <span>Akurasi</span>
           </div>
-          <div className="font-mono text-base font-black text-emerald-600 dark:text-emerald-400">
+          <div className="font-mono text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400 leading-tight">
             {accuracy}%
           </div>
         </div>
 
         <div className="text-center">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground leading-none">
             Skor
           </div>
-          <div className="font-mono text-lg font-black text-primary">{score}</div>
+          <div className="font-mono text-base sm:text-lg font-black text-primary leading-tight">{score}</div>
         </div>
 
         <div
-          className={`rounded-xl border px-2.5 py-1 text-center transition-all ${
+          className={`rounded-xl border px-2 py-0.5 text-center transition-all ${
             mult > 1
               ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300 scale-105'
               : 'border-border bg-muted/40 text-muted-foreground'
           }`}
         >
           <div className="text-[9px] font-bold uppercase tracking-wider leading-none">Combo</div>
-          <div className="font-mono text-sm font-black leading-tight">
+          <div className="font-mono text-xs sm:text-sm font-black leading-tight">
             ×{mult} <span className="text-[10px] opacity-80">({combo})</span>
           </div>
         </div>
       </div>
 
-      {/* Right: Mute, Pause (Esc), Selesai */}
-      <div className="flex items-center gap-1.5">
+      {/* Right: Mute, Pause (Esc), Fullscreen, Selesai */}
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={onToggleMute}
           data-testid="game-mute-btn"
-          className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          className="rounded-xl border border-border bg-background/90 p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           title={isMuted ? 'Nyalakan Audio' : 'Bisukan Audio'}
           aria-label={isMuted ? 'Nyalakan Audio' : 'Bisukan Audio'}
         >
-          {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
         </button>
 
         <button
           type="button"
           onClick={onTogglePause}
           data-testid="game-pause-btn"
-          className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          className="rounded-xl border border-border bg-background/90 p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           title={isPaused ? 'Lanjutkan (Esc)' : 'Jeda (Esc)'}
           aria-label={isPaused ? 'Lanjutkan' : 'Jeda'}
         >
-          {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+          {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleFullscreen}
+          data-testid="game-fullscreen-btn"
+          className="rounded-xl border border-border bg-background/90 p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh Browser'}
+          aria-label={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh Browser'}
+        >
+          {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
         </button>
 
         <button
           type="button"
           onClick={onFinishEarly}
           data-testid="game-finish-btn"
-          className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          className="rounded-xl border border-border bg-background/90 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
         >
           Selesai
         </button>
@@ -229,8 +278,8 @@ export const GameSummaryCard: React.FC<GameSummaryCardProps> = ({
   backLabel = 'Kembali ke Menu Game',
 }) => {
   return (
-    <div className="max-w-2xl mx-auto py-4">
-      <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xl space-y-6 text-center">
+    <div className="h-full w-full overflow-y-auto flex items-center justify-center p-4">
+      <div className="max-w-2xl w-full rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xl space-y-6 text-center">
         <div className="space-y-2">
           {summary.isNewBest && summary.score > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 px-3.5 py-1 text-xs font-extrabold text-amber-600 dark:text-amber-400">

@@ -6,12 +6,6 @@ import {
   Sparkles,
   Trophy,
   Waves,
-  Heart,
-  Zap,
-  Target,
-  Volume2,
-  VolumeX,
-  Pause,
   Droplets,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -28,6 +22,7 @@ import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
 import {
+  GameHudBar,
   GameSummaryCard,
   type ArcadeGameSummary,
   type CommonArcadeGameProps,
@@ -637,7 +632,6 @@ export const RainGame: React.FC<CommonArcadeGameProps> = ({
   const nextChar = prioritizedDrop
     ? (prioritizedDrop.word[prioritizedDrop.typedCount] ?? prioritizedDrop.word[0] ?? '')
     : '';
-  const multiplier = computeRainMultiplier(combo);
   const hasEnglishOption = Boolean(selectedLevel.wordsEn && selectedLevel.wordsEn.length > 0);
 
   // ==========================================
@@ -645,6 +639,7 @@ export const RainGame: React.FC<CommonArcadeGameProps> = ({
   // ==========================================
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
@@ -769,6 +764,7 @@ export const RainGame: React.FC<CommonArcadeGameProps> = ({
           </button>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -790,136 +786,37 @@ export const RainGame: React.FC<CommonArcadeGameProps> = ({
   // RENDER 3: ACTIVE RAIN LAKE ARENA + KEYBOARD
   // ==========================================
   return (
-    <div className={`space-y-3 max-w-5xl mx-auto select-none transition-transform ${isShaking ? 'translate-x-1' : ''}`}>
-      {/* Clean Wave & Integrity HUD Bar */}
-      <div className="rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 sm:px-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 sm:gap-4">
-          <button
-            type="button"
-            onClick={onBackToMenu}
-            data-testid="game-back-btn"
-            className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-            title={backLabel}
-            aria-label={backLabel}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-
-          {/* Tanggul Air / Integrity (5 bar) */}
-          <div className="flex flex-col gap-1" title={`Tanggul Air: ${hp}/${BUBBLES_MAX_HP}`}>
-            <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Heart className="h-3 w-3 text-rose-500 fill-rose-500" />
-              <span>Tanggul Air</span>
-            </div>
-            <div className="flex items-center gap-1" data-testid="rain-hp-bars">
-              {Array.from({ length: BUBBLES_MAX_HP }).map((_, i) => {
-                const filled = i < hp;
-                const barColor =
-                  hp <= 1 ? 'bg-rose-500' : hp <= 3 ? 'bg-amber-500' : 'bg-emerald-500';
-                return (
-                  <span
-                    key={i}
-                    className={`h-2.5 w-5 rounded-full transition-all duration-200 ${
-                      filled ? barColor : 'bg-muted'
-                    }`}
-                  />
-                );
-              })}
-            </div>
+    <div
+      className={`h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none transition-transform ${
+        isShaking ? 'translate-x-1' : ''
+      }`}
+    >
+      <GameHudBar
+        hp={hp}
+        maxHp={BUBBLES_MAX_HP}
+        wpm={wpm}
+        accuracy={accuracy}
+        score={score}
+        combo={combo}
+        isPaused={isPaused}
+        isMuted={soundTheme === 'off'}
+        onToggleMute={() => changeSoundTheme(soundTheme === 'off' ? 'mechanical' : 'off')}
+        onTogglePause={() => setIsPaused((p) => !p)}
+        onFinishEarly={() => finishSession('timeup')}
+        onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
+        extraInfo={
+          <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-2.5 py-1">
+            <Waves className="h-3.5 w-3.5 text-sky-500" />
+            <span className="font-mono text-xs font-black text-foreground">
+              Wave {wave} · {(1 + (wave - 1) * 0.14).toFixed(1)}×
+            </span>
           </div>
-
-          {/* Wave & Speed */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-2.5 py-1">
-            <Waves className="h-4 w-4 text-sky-500" />
-            <div>
-              <div className="text-[9px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 leading-none">
-                Gelombang
-              </div>
-              <div className="font-mono text-xs sm:text-sm font-black text-foreground leading-tight">
-                Wave {wave} · {(1 + (wave - 1) * 0.14).toFixed(1)}×
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Center Metrics */}
-        <div className="flex items-center gap-3 sm:gap-5">
-          <div className="text-center">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
-              <Zap className="h-3 w-3 text-amber-500" />
-              <span>WPM</span>
-            </div>
-            <div className="font-mono text-base font-black text-foreground">{wpm}</div>
-          </div>
-
-          <div className="text-center">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
-              <Target className="h-3 w-3 text-emerald-500" />
-              <span>Akurasi</span>
-            </div>
-            <div className="font-mono text-base font-black text-emerald-600 dark:text-emerald-400">
-              {accuracy}%
-            </div>
-          </div>
-
-          <div className="text-center">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Skor
-            </div>
-            <div className="font-mono text-lg font-black text-primary" data-testid="rain-score">
-              {score}
-            </div>
-          </div>
-
-          <div
-            className={`rounded-xl border px-2.5 py-1 text-center transition-all ${
-              multiplier > 1
-                ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300 scale-105'
-                : 'border-border bg-muted/40 text-muted-foreground'
-            }`}
-          >
-            <div className="text-[9px] font-bold uppercase tracking-wider leading-none">Combo</div>
-            <div className="font-mono text-sm font-black leading-tight">
-              ×{multiplier} <span className="text-[10px] opacity-80">({combo})</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Controls */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => changeSoundTheme(soundTheme === 'off' ? 'mechanical' : 'off')}
-            data-testid="rain-mute-btn"
-            className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-            title={soundTheme === 'off' ? 'Nyalakan Audio' : 'Bisukan Audio'}
-          >
-            {soundTheme === 'off' ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsPaused((p) => !p)}
-            data-testid="rain-pause-btn"
-            className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-            title={isPaused ? 'Lanjutkan' : 'Jeda'}
-          >
-            {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => finishSession('timeup')}
-            data-testid="rain-finish-btn"
-            className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-          >
-            Selesai
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Rain Cloud & Lake Canvas (Three.js 3D Backdrop + Glass Teardrop Overlay) */}
-      <div className="relative h-[380px] w-full overflow-hidden rounded-3xl border border-sky-500/35 bg-gradient-to-b from-[#071329] via-[#0c2348] to-[#0e3966] shadow-xl">
+      <div className="relative flex-1 min-h-0 w-full overflow-hidden rounded-2xl border border-sky-500/35 bg-gradient-to-b from-[#071329] via-[#0c2348] to-[#0e3966] shadow-xl">
         {/* Three.js Atmospheric 3D Canvas (Clouds, Ambient Rain Streaks, Lake Ripples & Particle Bursts) */}
         <RainThreeBackdrop ref={threeRef} wave={wave} isPaused={isPaused} />
 

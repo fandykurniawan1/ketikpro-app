@@ -2,14 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ArrowLeft,
   RotateCcw,
-  Volume2,
-  VolumeX,
-  Pause,
   Play,
-  Heart,
-  Clock,
-  Zap,
-  Target,
   Trophy,
   Sparkles,
   AlertTriangle,
@@ -27,7 +20,8 @@ import { getGameBestScore, saveGameScore } from '@/core/storage/gameStorage';
 import { recordKeyPress } from '@/core/storage/weakKeyStorage';
 import { recordActivityProgress } from '@/core/storage/gamificationStorage';
 import { useSound } from '@/hooks/useSound';
-import type { CommonArcadeGameProps } from './GameHudShell';
+import { GameHudBar, type CommonArcadeGameProps } from './GameHudShell';
+import { MiniVirtualKeyboard } from './MiniVirtualKeyboard';
 
 interface ActiveBubble {
   id: number;
@@ -60,12 +54,6 @@ const BUBBLE_PALETTES = [
   'from-indigo-300/80 via-violet-400/55 to-purple-600/75 border-indigo-200/80 shadow-indigo-500/30',
   'from-pink-300/80 via-rose-400/55 to-rose-500/75 border-pink-200/80 shadow-rose-500/30',
   'from-amber-200/85 via-orange-300/60 to-amber-500/75 border-amber-100/80 shadow-amber-500/30',
-];
-
-const MINI_KEYBOARD_ROWS: string[][] = [
-  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';'],
-  ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
 ];
 
 function computeMultiplier(combo: number): number {
@@ -607,19 +595,13 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
   const targetChar = prioritizedBubble
     ? prioritizedBubble.text[prioritizedBubble.typedCount] ?? prioritizedBubble.text[0] ?? ''
     : '';
-  const targetFinger = targetChar ? fingerMap[targetChar.toLowerCase()] ?? -1 : -1;
-  const targetFingerName = targetFinger >= 0 ? fingerNames[targetFinger] : null;
-  const multiplier = computeMultiplier(combo);
-
-  const toggleSound = () => {
-    changeSoundTheme(soundTheme === 'off' ? 'mechanical' : 'off');
-  };
 
   // ==========================================
   // RENDER 1: LEVEL SELECTION SCREEN
   // ==========================================
   if (phase === 'select') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="space-y-6 max-w-5xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
@@ -746,6 +728,7 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
           </button>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -754,7 +737,8 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
   // ==========================================
   if (phase === 'summary' && summary) {
     return (
-      <div className="max-w-2xl mx-auto space-y-6 py-4">
+      <div className="h-full w-full overflow-y-auto flex items-center justify-center p-4">
+      <div className="max-w-2xl w-full space-y-6 py-4">
         <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xl space-y-6 text-center">
           <div className="space-y-2">
             {summary.isNewBest && summary.score > 0 ? (
@@ -899,6 +883,7 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -907,148 +892,30 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
   // ==========================================
   return (
     <div
-      className={`space-y-3 max-w-5xl mx-auto select-none transition-transform duration-150 ${
+      className={`h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none transition-transform duration-150 ${
         isShaking ? 'translate-x-1 -translate-y-0.5' : ''
       }`}
     >
-      {/* Top HUD Bar */}
-      <div className="rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 sm:px-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Back + Integrity HP (5 bars) & Timer */}
-        <div className="flex items-center gap-3 sm:gap-4">
-          <button
-            type="button"
-            onClick={onBackToMenu}
-            data-testid="game-back-btn"
-            className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-            title={backLabel}
-            aria-label={backLabel}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-
-          <div className="flex flex-col gap-1" title={`Integrity: ${hp}/${BUBBLES_MAX_HP}`}>
-            <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Heart className="h-3 w-3 text-rose-500 fill-rose-500" />
-              <span>Integrity</span>
-            </div>
-            <div className="flex items-center gap-1">
-              {Array.from({ length: BUBBLES_MAX_HP }).map((_, i) => {
-                const filled = i < hp;
-                const barColor =
-                  hp <= 1
-                    ? 'bg-rose-500'
-                    : hp <= 3
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500';
-                return (
-                  <span
-                    key={i}
-                    className={`h-2.5 w-6 rounded-full transition-all duration-200 ${
-                      filled ? barColor : 'bg-muted'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="h-8 w-px bg-border hidden sm:block" />
-
-          <div className="flex items-center gap-2">
-            <Clock
-              className={`h-4 w-4 ${
-                timeLeft <= 15 ? 'text-rose-500 animate-pulse' : 'text-cyan-500'
-              }`}
-            />
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-none">
-                Waktu
-              </div>
-              <div
-                className={`font-mono text-base font-black leading-tight ${
-                  timeLeft <= 15 ? 'text-rose-500' : 'text-foreground'
-                }`}
-              >
-                {timeLeft}s
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Center: Live WPM, Accuracy, Score, Combo */}
-        <div className="flex items-center gap-3 sm:gap-5">
-          <div className="text-center">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
-              <Zap className="h-3 w-3 text-amber-500" />
-              <span>WPM</span>
-            </div>
-            <div className="font-mono text-base font-black text-foreground">{wpm}</div>
-          </div>
-
-          <div className="text-center">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
-              <Target className="h-3 w-3 text-emerald-500" />
-              <span>Akurasi</span>
-            </div>
-            <div className="font-mono text-base font-black text-emerald-600 dark:text-emerald-400">
-              {accuracy}%
-            </div>
-          </div>
-
-          <div className="text-center">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Skor
-            </div>
-            <div className="font-mono text-lg font-black text-primary">{score}</div>
-          </div>
-
-          <div
-            className={`rounded-xl border px-2.5 py-1 text-center transition-all ${
-              multiplier > 1
-                ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300 scale-105'
-                : 'border-border bg-muted/40 text-muted-foreground'
-            }`}
-          >
-            <div className="text-[9px] font-bold uppercase tracking-wider leading-none">Combo</div>
-            <div className="font-mono text-sm font-black leading-tight">
-              ×{multiplier} <span className="text-[10px] opacity-80">({combo})</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Sound, Pause, Exit */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={toggleSound}
-            className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title={soundTheme === 'off' ? 'Nyalakan Suara' : 'Matikan Suara'}
-          >
-            {soundTheme === 'off' ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsPaused((p) => !p)}
-            className="rounded-xl border border-border bg-background p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title={isPaused ? 'Lanjutkan (Esc)' : 'Jeda (Esc)'}
-          >
-            {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => finishSession('timeup')}
-            className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            Selesai
-          </button>
-        </div>
-      </div>
+      <GameHudBar
+        hp={hp}
+        maxHp={BUBBLES_MAX_HP}
+        timeLeft={timeLeft}
+        wpm={wpm}
+        accuracy={accuracy}
+        score={score}
+        combo={combo}
+        isPaused={isPaused}
+        isMuted={soundTheme === 'off'}
+        onToggleMute={() => changeSoundTheme(soundTheme === 'off' ? 'mechanical' : 'off')}
+        onTogglePause={() => setIsPaused((p) => !p)}
+        onFinishEarly={() => finishSession('timeup')}
+        onBackToMenu={onBackToMenu}
+        backLabel={backLabel}
+      />
 
       {/* Ocean / Sky Bubble Arena */}
       <div
-        className={`relative h-[340px] sm:h-[380px] w-full overflow-hidden rounded-3xl border shadow-lg transition-colors ${
+        className={`relative flex-1 min-h-0 w-full overflow-hidden rounded-2xl border shadow-lg transition-colors ${
           isShaking
             ? 'border-rose-500 ring-2 ring-rose-500/40'
             : 'border-cyan-500/30'
@@ -1146,80 +1013,11 @@ export const BubblesGame: React.FC<CommonArcadeGameProps> = ({
       </div>
 
       {/* Minimalist QWERTY Finger-Coded Virtual Keyboard */}
-      <div className="rounded-2xl border border-border bg-card p-3 sm:p-4 shadow-xs space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-bold uppercase tracking-wider text-muted-foreground">
-              Target Tertinggi:
-            </span>
-            {targetChar ? (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-0.5 font-mono font-black text-primary uppercase">
-                <span>{targetChar}</span>
-                {targetFingerName && (
-                  <span className="font-sans text-[11px] font-semibold text-foreground">
-                    · {targetFingerName}
-                  </span>
-                )}
-              </span>
-            ) : (
-              <span className="text-muted-foreground italic">Menunggu gelembung...</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: 'var(--finger-0)' }} />
-            <span>Kelingking</span>
-            <span className="inline-block h-2.5 w-2.5 rounded-full ml-1" style={{ background: 'var(--finger-1)' }} />
-            <span>Manis</span>
-            <span className="inline-block h-2.5 w-2.5 rounded-full ml-1" style={{ background: 'var(--finger-2)' }} />
-            <span>Tengah</span>
-            <span className="inline-block h-2.5 w-2.5 rounded-full ml-1" style={{ background: 'var(--finger-3)' }} />
-            <span>Telunjuk</span>
-          </div>
-        </div>
-
-        <div className="flex flex-col items-center gap-1.5">
-          {MINI_KEYBOARD_ROWS.map((row, rIdx) => (
-            <div
-              key={rIdx}
-              className="flex items-center justify-center gap-1 sm:gap-1.5"
-              style={{ paddingLeft: `${rIdx * 16}px` }}
-            >
-              {row.map((keyId) => {
-                const fingerIdx = fingerMap[keyId] ?? 0;
-                const isTarget = targetChar.toLowerCase() === keyId;
-                const isHomeBump = keyId === 'f' || keyId === 'j';
-                const recentHit =
-                  lastHitKey &&
-                  Date.now() - lastHitKey.at < 260 &&
-                  lastHitKey.key === keyId
-                    ? lastHitKey.ok
-                      ? 'ok'
-                      : 'bad'
-                    : undefined;
-
-                return (
-                  <div
-                    key={keyId}
-                    data-active={isTarget ? 'true' : undefined}
-                    data-hit={recentHit}
-                    className={`key-cap relative grid h-9 w-8 sm:h-10 sm:w-10 place-items-center rounded-lg font-mono text-xs sm:text-sm font-bold uppercase transition-all ${
-                      isTarget ? 'ring-2 ring-primary scale-105 z-10 shadow-md' : 'opacity-90'
-                    }`}
-                    style={{ ['--finger' as string]: `var(--finger-${fingerIdx})` }}
-                    title={`${keyId.toUpperCase()} (${fingerNames[fingerIdx]})`}
-                  >
-                    <span>{keyId}</span>
-                    {isHomeBump && (
-                      <span className="absolute bottom-1 h-0.5 w-3 rounded-full bg-current opacity-80" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
+      <MiniVirtualKeyboard
+        targetChar={targetChar}
+        lastHit={lastHitKey}
+        caption="Target Tertinggi:"
+      />
     </div>
   );
 };

@@ -681,7 +681,7 @@ export const SpaceThreeArena = forwardRef<SpaceThreeArenaHandle, SpaceThreeArena
       <div
         ref={containerRef}
         data-testid="space-typer-three-canvas"
-        className="w-full h-[355px] sm:h-[395px] rounded-2xl overflow-hidden bg-slate-950"
+        className="w-full h-full rounded-2xl overflow-hidden bg-slate-950"
       />
     );
   }

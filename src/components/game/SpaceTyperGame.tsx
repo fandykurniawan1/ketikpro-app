@@ -566,6 +566,7 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
 
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <button
           type="button"
@@ -708,6 +709,7 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -723,7 +725,7 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
   }
 
   return (
-    <div className="space-y-3.5 max-w-4xl mx-auto select-none">
+    <div className="h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none">
       <GameHudBar
         hp={hp}
         maxHp={BUBBLES_MAX_HP}
@@ -743,7 +745,7 @@ export const SpaceTyperGame: React.FC<CommonArcadeGameProps> = ({
 
       {/* 3D Deep Space Arena + Projected Word Labels */}
       <div
-        className={`relative rounded-3xl border shadow-xl overflow-hidden transition-colors duration-200 ${
+        className={`relative flex-1 min-h-0 w-full rounded-2xl border shadow-xl overflow-hidden transition-colors duration-200 ${
           isShieldFlash
             ? 'border-rose-500 ring-4 ring-rose-500/45'
             : 'border-indigo-500/40'

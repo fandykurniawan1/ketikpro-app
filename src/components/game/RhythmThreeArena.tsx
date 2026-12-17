@@ -700,7 +700,7 @@ export const RhythmThreeArena = forwardRef<RhythmThreeArenaHandle, RhythmThreeAr
       <div
         ref={containerRef}
         data-testid="rhythm-keys-three-canvas"
-        className="w-full h-[335px] sm:h-[395px] rounded-2xl overflow-hidden bg-slate-950"
+        className="w-full h-full rounded-2xl overflow-hidden bg-slate-950"
       />
     );
   }

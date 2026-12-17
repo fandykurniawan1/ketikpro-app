@@ -554,6 +554,7 @@ export const RhythmKeysGame: React.FC<CommonArcadeGameProps> = ({
 
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <button
           type="button"
@@ -711,6 +712,7 @@ export const RhythmKeysGame: React.FC<CommonArcadeGameProps> = ({
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -726,7 +728,7 @@ export const RhythmKeysGame: React.FC<CommonArcadeGameProps> = ({
   }
 
   return (
-    <div className="space-y-3.5 max-w-4xl mx-auto select-none">
+    <div className="h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none">
       <GameHudBar
         hp={hp}
         maxHp={BUBBLES_MAX_HP}
@@ -742,23 +744,18 @@ export const RhythmKeysGame: React.FC<CommonArcadeGameProps> = ({
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
         backLabel={backLabel}
+        extraInfo={
+          <div className="hidden lg:flex items-center gap-2 rounded-xl border border-purple-500/30 bg-slate-950/90 text-white px-2.5 py-1 text-xs">
+            <span className="font-extrabold text-cyan-300">{selectedDifficulty.bpm} BPM</span>
+            <span className="text-slate-500">·</span>
+            <span className="font-bold text-amber-300">P:{perfectCount}</span>
+            <span className="font-bold text-emerald-300">G:{goodCount}</span>
+          </div>
+        }
       />
 
-      {/* Tempo & Timing Breakdown Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-500/25 bg-slate-950/90 text-white px-4 py-2 text-xs">
-        <div className="flex items-center gap-3">
-          <span className="font-extrabold text-cyan-300">{selectedDifficulty.bpm} BPM</span>
-          <span className="text-slate-500">|</span>
-          <span className="font-bold text-amber-300">PERFECT: {perfectCount}</span>
-          <span className="font-bold text-emerald-300">GOOD: {goodCount}</span>
-        </div>
-        <div className="text-[11px] font-semibold text-indigo-200">
-          {selectedPreset.label} · {selectedDifficulty.label}
-        </div>
-      </div>
-
       {/* 3D Note Highway + Floating Timing Judgments */}
-      <div className="relative rounded-3xl border border-purple-500/40 bg-slate-950 shadow-xl overflow-hidden">
+      <div className="relative flex-1 min-h-0 w-full rounded-2xl border border-purple-500/40 bg-slate-950 shadow-xl overflow-hidden">
         <RhythmThreeArena
           ref={threeRef}
           laneLabels={laneLayout.laneLabels}

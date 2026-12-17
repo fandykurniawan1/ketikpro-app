@@ -451,6 +451,7 @@ export const WhackAKeyGame: React.FC<CommonArcadeGameProps> = ({
   // ==========================================
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
@@ -610,6 +611,7 @@ export const WhackAKeyGame: React.FC<CommonArcadeGameProps> = ({
           </button>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -632,7 +634,7 @@ export const WhackAKeyGame: React.FC<CommonArcadeGameProps> = ({
   // ==========================================
   return (
     <div
-      className={`space-y-3 max-w-5xl mx-auto select-none transition-transform duration-150 ${
+      className={`h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none transition-transform duration-150 ${
         isShaking ? 'translate-x-1 -translate-y-0.5' : ''
       }`}
     >
@@ -655,7 +657,7 @@ export const WhackAKeyGame: React.FC<CommonArcadeGameProps> = ({
 
       {/* 3D Meadow Canvas Container */}
       <div
-        className={`relative h-[350px] sm:h-[390px] w-full overflow-hidden rounded-3xl border shadow-xl transition-colors ${
+        className={`relative flex-1 min-h-0 w-full overflow-hidden rounded-2xl border shadow-xl transition-colors ${
           isShaking ? 'border-rose-500 ring-2 ring-rose-500/40' : 'border-emerald-500/35'
         } bg-sky-200`}
       >

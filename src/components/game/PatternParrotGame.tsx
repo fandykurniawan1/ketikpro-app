@@ -485,6 +485,7 @@ export const PatternParrotGame: React.FC<CommonArcadeGameProps> = ({
 
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <button
           type="button"
@@ -663,6 +664,7 @@ export const PatternParrotGame: React.FC<CommonArcadeGameProps> = ({
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -683,7 +685,7 @@ export const PatternParrotGame: React.FC<CommonArcadeGameProps> = ({
     subPhase === 'recall' && !(selectedDifficulty.allowEasyHint && easyHintEnabled);
 
   return (
-    <div className="space-y-3.5 max-w-4xl mx-auto select-none">
+    <div className="h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none">
       <GameHudBar
         hp={hp}
         maxHp={PARROT_MAX_HP}
@@ -702,38 +704,40 @@ export const PatternParrotGame: React.FC<CommonArcadeGameProps> = ({
       />
 
       {/* 3D Tropical Jungle + Parrot + Sharp Pattern Speech Cards */}
-      <div className="relative rounded-3xl border border-emerald-500/35 bg-gradient-to-b from-cyan-50 via-emerald-50 to-lime-100 dark:from-slate-950 dark:via-emerald-950 dark:to-teal-950 shadow-lg overflow-hidden">
-        <ParrotThreeArena ref={threeRef} isPaused={isPaused} />
+      <div className="relative flex-1 min-h-0 w-full flex flex-col rounded-2xl border border-emerald-500/35 bg-gradient-to-b from-cyan-50 via-emerald-50 to-lime-100 dark:from-slate-950 dark:via-emerald-950 dark:to-teal-950 shadow-lg overflow-hidden">
+        <div className="relative flex-1 min-h-0 w-full overflow-hidden">
+          <ParrotThreeArena ref={threeRef} isPaused={isPaused} />
 
-        {/* Phase & Round Pill + Replay Control */}
-        <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10">
-          <div className="flex items-center gap-2 rounded-2xl bg-slate-950/75 backdrop-blur-xs px-3.5 py-1.5 text-white shadow-md">
-            <span className="rounded-lg bg-amber-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
-              Ronde {round}
-            </span>
-            <span
-              data-testid="parrot-subphase-label"
-              className="text-xs font-bold text-emerald-200"
-            >
-              {subPhase === 'showing' ? 'Perhatikan!' : 'Giliranmu!'}
-            </span>
+          {/* Phase & Round Pill + Replay Control */}
+          <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10">
+            <div className="flex items-center gap-2 rounded-2xl bg-slate-950/75 backdrop-blur-xs px-3.5 py-1.5 text-white shadow-md">
+              <span className="rounded-lg bg-amber-400 px-2 py-0.5 text-[11px] font-black text-slate-950">
+                Ronde {round}
+              </span>
+              <span
+                data-testid="parrot-subphase-label"
+                className="text-xs font-bold text-emerald-200"
+              >
+                {subPhase === 'showing' ? 'Perhatikan!' : 'Giliranmu!'}
+              </span>
+            </div>
+
+            {subPhase === 'recall' && (
+              <button
+                type="button"
+                data-testid="parrot-replay-btn"
+                onClick={handleReplayPattern}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-white/95 hover:bg-white border border-amber-300 px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-md cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
+                <span>Putar Ulang Pola (-10 Poin)</span>
+              </button>
+            )}
           </div>
-
-          {subPhase === 'recall' && (
-            <button
-              type="button"
-              data-testid="parrot-replay-btn"
-              onClick={handleReplayPattern}
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-white/95 hover:bg-white border border-amber-300 px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-md cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
-              <span>Putar Ulang Pola (-10 Poin)</span>
-            </button>
-          )}
         </div>
 
         {/* Speech Bubble Pattern Tiles Panel below 3D Parrot */}
-        <div className="p-4 sm:p-5 space-y-3 text-center border-t border-emerald-500/20 bg-card/85 backdrop-blur-xs">
+        <div className="shrink-0 px-3 py-2.5 sm:px-4 sm:py-3 space-y-2 text-center border-t border-emerald-500/20 bg-card/85 backdrop-blur-xs">
           <div className="text-xs sm:text-sm font-bold text-foreground">{statusNote}</div>
 
           {selectedDifficulty.recallTimeLimitMs && subPhase === 'recall' && (

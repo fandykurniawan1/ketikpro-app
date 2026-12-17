@@ -493,6 +493,7 @@ export const LetterGardenGame: React.FC<CommonArcadeGameProps> = ({
 
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <button
           type="button"
@@ -651,6 +652,7 @@ export const LetterGardenGame: React.FC<CommonArcadeGameProps> = ({
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -668,7 +670,7 @@ export const LetterGardenGame: React.FC<CommonArcadeGameProps> = ({
   const mult = computeAccuracyMultiplier(streak);
 
   return (
-    <div className="space-y-3.5 max-w-4xl mx-auto select-none">
+    <div className="h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none">
       <GameHudBar
         hp={hp}
         maxHp={BUBBLES_MAX_HP}
@@ -684,27 +686,20 @@ export const LetterGardenGame: React.FC<CommonArcadeGameProps> = ({
         onFinishEarly={() => finishSession('timeup')}
         onBackToMenu={onBackToMenu}
         backLabel={backLabel}
+        extraInfo={
+          <div className="hidden lg:flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs">
+            <Flower2 className="h-3.5 w-3.5 text-pink-500" />
+            <span data-testid="garden-bloom-count" className="font-extrabold text-emerald-700 dark:text-emerald-300">
+              {bloomsCount} Mekar
+            </span>
+            <span className="text-muted-foreground">·</span>
+            <span className="font-bold text-amber-600 dark:text-amber-300">×{mult}</span>
+          </div>
+        }
       />
 
-      {/* Accuracy-first Garden Status Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-50/70 dark:bg-emerald-950/30 px-4 py-2 text-xs">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-300">
-            <Flower2 className="h-4 w-4 text-pink-500" />
-            <span data-testid="garden-bloom-count">{bloomsCount} Bunga Mekar</span>
-          </span>
-          <span className="text-muted-foreground">|</span>
-          <span className="font-bold text-amber-600 dark:text-amber-300">
-            Streak Akurasi: {streak} (×{mult})
-          </span>
-        </div>
-        <div className="text-[11px] font-semibold text-muted-foreground">
-          {selectedPreset.label} · {selectedDifficulty.label}
-        </div>
-      </div>
-
       {/* 3D Sunny Garden Arena + Projected Floating Praise */}
-      <div className="relative rounded-3xl border border-emerald-500/30 bg-card shadow-lg overflow-hidden">
+      <div className="relative flex-1 min-h-0 w-full rounded-2xl border border-emerald-500/30 bg-card shadow-lg overflow-hidden">
         <GardenThreeArena
           ref={threeRef}
           potCount={selectedDifficulty.potCount}

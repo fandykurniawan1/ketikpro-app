@@ -949,7 +949,7 @@ export const GardenThreeArena = forwardRef<GardenThreeArenaHandle, GardenThreeAr
       <div
         ref={containerRef}
         data-testid="letter-garden-three-canvas"
-        className="w-full h-[330px] sm:h-[395px] rounded-2xl overflow-hidden bg-gradient-to-b from-sky-200 to-emerald-100"
+        className="w-full h-full rounded-2xl overflow-hidden bg-gradient-to-b from-sky-200 to-emerald-100"
       />
     );
   }

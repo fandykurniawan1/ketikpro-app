@@ -501,6 +501,7 @@ export const CatChaseGame: React.FC<CommonArcadeGameProps> = ({
 
   if (phase === 'ready') {
     return (
+      <div className="h-full w-full overflow-y-auto p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <button
           type="button"
@@ -663,6 +664,7 @@ export const CatChaseGame: React.FC<CommonArcadeGameProps> = ({
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -678,7 +680,7 @@ export const CatChaseGame: React.FC<CommonArcadeGameProps> = ({
   }
 
   return (
-    <div className="space-y-3.5 max-w-4xl mx-auto select-none">
+    <div className="h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-hidden select-none">
       <GameHudBar
         hp={hp}
         maxHp={BUBBLES_MAX_HP}
@@ -697,7 +699,7 @@ export const CatChaseGame: React.FC<CommonArcadeGameProps> = ({
       />
 
       {/* Urgency & Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-50/75 dark:bg-emerald-950/35 px-4 py-2 text-xs">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-50/75 dark:bg-emerald-950/35 px-4 py-1.5 text-xs">
         <div className="flex items-center gap-3 min-w-[210px] flex-1">
           <span className="font-bold text-emerald-800 dark:text-emerald-200 whitespace-nowrap">
             Waktu Tangkap ({urgentChar.toUpperCase()}):
@@ -717,7 +719,7 @@ export const CatChaseGame: React.FC<CommonArcadeGameProps> = ({
       </div>
 
       {/* 3D Meadow Chase Arena + Floating Catch Score Popups */}
-      <div className="relative rounded-3xl border border-emerald-500/35 bg-card shadow-lg overflow-hidden">
+      <div className="relative flex-1 min-h-0 w-full rounded-2xl border border-emerald-500/35 bg-card shadow-lg overflow-hidden">
         <CatChaseThreeArena
           ref={threeRef}
           bounceFreq={selectedDifficulty.bounceFreq}

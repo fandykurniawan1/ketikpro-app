@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useMatch } from 'react-router-dom';
 import {
   LayoutDashboard,
   GraduationCap,
@@ -49,6 +49,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     loadGamificationState()
   );
   const [isBadgesModalOpen, setIsBadgesModalOpen] = useState(false);
+  const gamePlayMatch = useMatch('/game/:gameId');
+  const isFullViewportGame = Boolean(gamePlayMatch?.params?.gameId);
 
   useEffect(() => {
     const refresh = () => setGamification(loadGamificationState());
@@ -65,6 +67,25 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const toggleSound = () => {
     changeSoundTheme(soundTheme === 'off' ? 'mechanical' : 'off');
   };
+
+  if (isFullViewportGame) {
+    return (
+      <div
+        className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground transition-colors"
+        data-testid="full-viewport-shell"
+      >
+        <main className="flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
+          {children}
+        </main>
+        <BadgesModal
+          isOpen={isBadgesModalOpen}
+          onClose={() => setIsBadgesModalOpen(false)}
+          state={gamification}
+        />
+        <BadgeUnlockToast />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row bg-background text-foreground transition-colors">

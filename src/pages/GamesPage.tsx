@@ -102,16 +102,23 @@ export const GamesPage: React.FC = () => {
   const ActiveGameComponent = gameId ? GAME_COMPONENTS[gameId] : undefined;
   if (ActiveGameComponent) {
     return (
-      <div className="space-y-4">
-        <MobileKeyboardGuard />
-        <ActiveGameComponent
-          focusKeys={focusKeys}
-          lockFocusKeys={isFromLatihan08}
-          autoStart={isFromLatihan08}
-          backLabel={isFromLatihan08 ? 'Kembali ke Latihan 08' : 'Kembali ke Menu Game'}
-          onSessionComplete={isFromLatihan08 ? handleLessonSessionComplete : undefined}
-          onBackToMenu={handleBackToMenu}
-        />
+      <div
+        className="h-screen w-screen overflow-hidden flex flex-col bg-background relative"
+        data-testid="game-full-viewport"
+      >
+        <div className="pointer-events-auto absolute top-14 inset-x-3 z-50">
+          <MobileKeyboardGuard />
+        </div>
+        <div className="flex-1 min-h-0 h-full w-full flex flex-col overflow-hidden">
+          <ActiveGameComponent
+            focusKeys={focusKeys}
+            lockFocusKeys={isFromLatihan08}
+            autoStart={isFromLatihan08}
+            backLabel={isFromLatihan08 ? 'Kembali ke Latihan 08' : 'Kembali ke Menu Game'}
+            onSessionComplete={isFromLatihan08 ? handleLessonSessionComplete : undefined}
+            onBackToMenu={handleBackToMenu}
+          />
+        </div>
       </div>
     );
   }

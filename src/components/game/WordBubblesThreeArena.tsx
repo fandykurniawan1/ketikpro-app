@@ -530,7 +530,7 @@ export const WordBubblesThreeArena = forwardRef<
     <div
       ref={containerRef}
       data-testid="word-bubbles-three-canvas"
-      className="w-full h-[355px] sm:h-[395px] rounded-2xl overflow-hidden bg-gradient-to-b from-violet-200 via-sky-200 to-cyan-100"
+      className="w-full h-full rounded-2xl overflow-hidden bg-gradient-to-b from-violet-200 via-sky-200 to-cyan-100"
     />
   );
 });
