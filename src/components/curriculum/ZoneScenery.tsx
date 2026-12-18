@@ -25,7 +25,7 @@ export const ZoneScenery: React.FC<ZoneSceneryProps> = ({
     <div
       aria-hidden="true"
       data-testid={`zone-scenery-${zoneId}`}
-      className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+      className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0 opacity-75 dark:opacity-55"
     >
       {zoneId === 'meadow' && (
         <>

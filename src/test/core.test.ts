@@ -2294,15 +2294,15 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
       expect(layout.buildCompletedPathD(0)).toBe('');
 
       for (const n of layout.nodes) {
-        expect(n.xPct).toBeGreaterThanOrEqual(20);
-        expect(n.xPct).toBeLessThanOrEqual(80);
+        expect(n.xPct).toBeGreaterThanOrEqual(27);
+        expect(n.xPct).toBeLessThanOrEqual(73);
         expect(n.yPx).toBeGreaterThan(0);
         expect(n.yPx).toBeLessThan(layout.totalHeightPx);
       }
 
       // Verifikasi jembatan kurva S antarzona (Level 1 -> Level 2) dengan phaseOffset
       const zone1Layout = computeWindingMapLayout(5, { phaseOffset: 0, nextZoneFirstXPct: 50 });
-      const zone2FirstXPct = 50 + 27 * Math.sin(5 * 1.12 - 0.55);
+      const zone2FirstXPct = 50 + 23 * Math.sin(5 * 1.12 - 0.55);
       const zone1WithExactBridge = computeWindingMapLayout(5, {
         phaseOffset: 0,
         nextZoneFirstXPct: zone2FirstXPct,

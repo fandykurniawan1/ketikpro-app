@@ -449,7 +449,7 @@ export const LearnThreeBackground: React.FC<LearnThreeBackgroundProps> = ({
       ref={containerRef}
       data-testid="learn-three-background"
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none z-0 opacity-80 dark:opacity-65"
+      className="fixed inset-0 pointer-events-none z-0 opacity-50 dark:opacity-35"
     />
   );
 };

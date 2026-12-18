@@ -144,7 +144,7 @@ export const CurriculumPage: React.FC = () => {
   // Hitung phaseOffset dan koordinat sambungan kurva antarzona agar Level 1 -> Level 4 mengalir mulus
   const zoneChainMeta = useMemo(() => {
     const calcXPct = (globalNodeIdx: number) =>
-      50 + 27 * Math.sin(globalNodeIdx * 1.12 - 0.55);
+      50 + 23 * Math.sin(globalNodeIdx * 1.12 - 0.55);
 
     let offset = 0;
     return displayedLevels.map((lv, idx) => {
@@ -266,7 +266,7 @@ export const CurriculumPage: React.FC = () => {
 
   return (
     <div
-      className="relative min-h-[calc(100vh-8rem)] overflow-x-hidden"
+      className="relative min-h-[calc(100vh-8rem)] overflow-x-clip"
       onClick={() => {
         setSelectedLessonId(null);
         setFocusedNodeTarget(null);
@@ -278,19 +278,19 @@ export const CurriculumPage: React.FC = () => {
         hoverPulseRef={hoverPulseRef}
       />
 
-      <div className="relative z-10 space-y-7 animate-in fade-in duration-300">
-        {/* Cheerful Playful Hero Banner */}
+      <div className="relative z-10 space-y-4 animate-in fade-in duration-300">
+        {/* Compact Cheerful Hero Banner (No Backdrop Blur for 60 FPS) */}
         <section
-          className="rounded-3xl border-2 border-b-[5px] border-orange-300/80 dark:border-orange-500/40 bg-gradient-to-br from-amber-50/95 via-orange-50/90 to-sky-50/90 dark:from-slate-900/90 dark:via-orange-950/35 dark:to-slate-900/90 backdrop-blur-xl p-5 sm:p-7 shadow-lg space-y-5"
+          className="rounded-3xl border-2 border-b-[4px] border-orange-300/80 dark:border-orange-500/40 bg-gradient-to-br from-amber-50/95 via-orange-50/95 to-sky-50/95 dark:from-slate-900/95 dark:via-orange-950/50 dark:to-slate-900/95 p-4 sm:p-5 shadow-md space-y-3.5"
           data-testid="learn-hero-banner"
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/25 border border-amber-400/50 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-orange-700 dark:text-amber-300">
-                <Sparkles className="h-3.5 w-3.5" />
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+            <div className="space-y-1 max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-400/45 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-orange-700 dark:text-amber-300">
+                <Sparkles className="h-3 w-3" />
                 <span>Petualangan Mengetik 10 Jari</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+              <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-foreground">
                 Peta Belajar Mengetik 10 Jari
               </h1>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
@@ -300,40 +300,40 @@ export const CurriculumPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {nextLesson && (
                 <button
                   type="button"
                   onClick={handleContinueLearningClick}
                   data-testid="continue-learning-btn"
-                  className="squishy-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-4 border-orange-700 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-105 cursor-pointer"
+                  className="squishy-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-4 border-orange-700 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md hover:brightness-105 cursor-pointer"
                 >
-                  <Play className="h-4 w-4 fill-current" />
+                  <Play className="h-3.5 w-3.5 fill-current" />
                   <span>Lanjutkan Latihan</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               )}
 
               <Link
                 to="/pengaturan"
                 onClick={playPopSfx}
-                className="inline-flex items-center gap-2 rounded-2xl border-2 border-b-4 border-border bg-card/90 hover:bg-muted px-4 py-2.5 text-xs font-bold text-foreground active:translate-y-0.5 active:border-b-2 transition-all shadow-2xs"
+                className="squishy-btn inline-flex items-center gap-1.5 rounded-2xl border-2 border-b-[3px] border-border bg-card/95 hover:bg-muted px-3.5 py-2 text-xs font-bold text-foreground shadow-2xs"
               >
-                <Sliders className="h-4 w-4 text-primary" />
+                <Sliders className="h-3.5 w-3.5 text-primary" />
                 <span>Atur Kriteria</span>
               </Link>
             </div>
           </div>
 
           {/* Mascot Encouragement + Overall Progress + Stars / XP / Streak */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch pt-1">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
             {/* Mascot + Progress Bar */}
-            <div className="lg:col-span-7 rounded-2xl border-2 border-amber-200/80 dark:border-amber-500/25 bg-white/80 dark:bg-card/80 backdrop-blur-md p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-3.5 shadow-2xs">
+            <div className="lg:col-span-7 rounded-2xl border-2 border-amber-200/80 dark:border-amber-500/25 bg-white/95 dark:bg-card/95 p-3 sm:p-3.5 flex flex-col sm:flex-row items-center gap-3 shadow-2xs">
               <KetikCatMascot />
 
-              <div className="flex-1 w-full space-y-2">
+              <div className="flex-1 w-full space-y-1.5">
                 {/* Cheerful Mascot Speech Bubble */}
-                <div className="rounded-xl bg-amber-100/80 dark:bg-amber-500/15 border border-amber-300/60 dark:border-amber-400/30 px-3 py-1.5 text-xs">
+                <div className="rounded-xl bg-amber-100/85 dark:bg-amber-500/15 border border-amber-300/60 dark:border-amber-400/30 px-2.5 py-1 text-xs">
                   <span className="font-extrabold text-orange-800 dark:text-amber-200">
                     {motivation.headline}{' '}
                   </span>
@@ -345,16 +345,16 @@ export const CurriculumPage: React.FC = () => {
                 {/* Progress Bar */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-muted-foreground uppercase tracking-wider text-[11px]">
+                    <span className="text-muted-foreground uppercase tracking-wider text-[10px]">
                       Progres Keseluruhan
                     </span>
-                    <span className="font-mono text-foreground" data-testid="learn-progress-text">
+                    <span className="font-mono text-foreground text-xs" data-testid="learn-progress-text">
                       {completedCount}/{allLessons.length} Modul ({progressPercent}%)
                     </span>
                   </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-muted border border-amber-200/70 dark:border-border">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-muted border border-amber-200/70 dark:border-border">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style={{ width: `${Math.max(progressPercent, completedCount > 0 ? 5 : 0)}%` }}
                     />
                   </div>
@@ -362,41 +362,41 @@ export const CurriculumPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 3 Adventure Stat Tiles */}
-            <div className="lg:col-span-5 grid grid-cols-3 gap-2.5">
-              <div className="rounded-2xl border-2 border-b-4 border-amber-300/80 dark:border-amber-500/35 bg-white/85 dark:bg-card/85 backdrop-blur-md p-3 flex flex-col justify-center items-center text-center gap-1">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-400/20 text-amber-500">
-                  <Star className="h-4.5 w-4.5 fill-amber-400 text-amber-500" />
+            {/* 3 Compact Adventure Stat Tiles */}
+            <div className="lg:col-span-5 grid grid-cols-3 gap-2">
+              <div className="rounded-2xl border-2 border-b-[3px] border-amber-300/80 dark:border-amber-500/35 bg-white/95 dark:bg-card/95 p-2.5 flex flex-col justify-center items-center text-center gap-0.5">
+                <span className="grid h-7 w-7 place-items-center rounded-xl bg-amber-400/20 text-amber-500">
+                  <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
                 </span>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   Bintang
                 </div>
-                <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                <div className="font-mono text-sm font-black text-foreground">
                   {earnedStars}
                   <span className="text-[11px] font-semibold text-muted-foreground">/{maxStars}</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border-2 border-b-4 border-sky-300/80 dark:border-sky-500/35 bg-white/85 dark:bg-card/85 backdrop-blur-md p-3 flex flex-col justify-center items-center text-center gap-1">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-sky-400/20 text-sky-600 dark:text-sky-400">
-                  <Zap className="h-4.5 w-4.5" />
+              <div className="rounded-2xl border-2 border-b-[3px] border-sky-300/80 dark:border-sky-500/35 bg-white/95 dark:bg-card/95 p-2.5 flex flex-col justify-center items-center text-center gap-0.5">
+                <span className="grid h-7 w-7 place-items-center rounded-xl bg-sky-400/20 text-sky-600 dark:text-sky-400">
+                  <Zap className="h-4 w-4" />
                 </span>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   Total XP
                 </div>
-                <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                <div className="font-mono text-sm font-black text-foreground">
                   {gamification.totalXp}
                 </div>
               </div>
 
-              <div className="rounded-2xl border-2 border-b-4 border-orange-300/80 dark:border-orange-500/35 bg-white/85 dark:bg-card/85 backdrop-blur-md p-3 flex flex-col justify-center items-center text-center gap-1">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-orange-400/20 text-orange-500">
-                  <Flame className="h-4.5 w-4.5 fill-orange-500/85" />
+              <div className="rounded-2xl border-2 border-b-[3px] border-orange-300/80 dark:border-orange-500/35 bg-white/95 dark:bg-card/95 p-2.5 flex flex-col justify-center items-center text-center gap-0.5">
+                <span className="grid h-7 w-7 place-items-center rounded-xl bg-orange-400/20 text-orange-500">
+                  <Flame className="h-4 w-4 fill-orange-500/85" />
                 </span>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   Streak
                 </div>
-                <div className="font-mono text-sm sm:text-base font-black text-foreground">
+                <div className="font-mono text-sm font-black text-foreground">
                   {gamification.streakDays} Hari
                 </div>
               </div>
@@ -406,16 +406,16 @@ export const CurriculumPage: React.FC = () => {
 
         {/* Master Completion Celebration Banner */}
         {isMasterPassed && (
-          <div className="rounded-3xl border-2 border-b-[5px] border-amber-400 bg-gradient-to-r from-amber-100/90 via-orange-50/90 to-emerald-100/90 dark:from-amber-950/60 dark:to-emerald-950/60 backdrop-blur-md p-6 shadow-md flex flex-col sm:flex-row items-center gap-5">
-            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-amber-400/25 text-amber-500 shrink-0">
-              <Trophy className="h-8 w-8" />
+          <div className="rounded-3xl border-2 border-b-[4px] border-amber-400 bg-gradient-to-r from-amber-100/95 via-orange-50/95 to-emerald-100/95 dark:from-amber-950/85 dark:to-emerald-950/85 p-5 shadow-md flex flex-col sm:flex-row items-center gap-4">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-400/25 text-amber-500 shrink-0">
+              <Trophy className="h-7 w-7" />
             </div>
-            <div className="space-y-1 text-center sm:text-left">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-xs font-extrabold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+            <div className="space-y-0.5 text-center sm:text-left">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
                 <Sparkles className="h-3 w-3" />
                 <span>Gelar Kehormatan</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">
+              <h2 className="text-lg sm:text-xl font-extrabold text-foreground">
                 Selamat! Kamu Adalah Master Touch Typing
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground">
@@ -425,83 +425,84 @@ export const CurriculumPage: React.FC = () => {
           </div>
         )}
 
-        {/* Tactile Filter Bar + Level 1 Guide Toggle */}
-        <section className="space-y-3">
-          <div className="rounded-2xl border-2 border-b-4 border-border/85 bg-card/85 backdrop-blur-md p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter baris modul">
-              {CURRICULUM_FILTER_OPTIONS.map((opt) => {
-                const isActive = activeFilter === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    data-testid={`filter-chip-${opt.id}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleFilterChipClick(opt.id);
-                    }}
-                    className={`spring-chip rounded-xl px-3.5 py-1.5 text-xs font-extrabold cursor-pointer ${
-                      isActive
-                        ? 'bg-primary text-primary-foreground border-b-[3px] border-orange-700 shadow-sm -translate-y-0.5'
-                        : 'border border-b-[3px] border-border bg-background/90 text-muted-foreground hover:text-foreground hover:bg-muted/85'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                data-testid="jump-zone-level-4"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  playPopSfx();
-                  setSelectedLessonId(null);
-                  if (activeFilter === 'game') setActiveFilter('all');
-                  window.setTimeout(() => smoothScrollToZone(4), 60);
-                }}
-                className="spring-chip rounded-xl px-3 py-1.5 text-xs font-extrabold border border-b-[3px] border-violet-300/80 dark:border-violet-500/40 bg-violet-50/90 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100/80 cursor-pointer"
-              >
-                🚀 Zona Angkasa (Lv 4)
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Compass className="h-4 w-4 text-primary shrink-0" />
-              <span className="font-bold text-foreground">{activeFilterMeta.label}:</span>
-              <span>{activeFilterMeta.desc}</span>
-            </div>
-          </div>
-
-          {/* Collapsible Level 1 Orientation Guide */}
-          <div className="space-y-2.5">
+        {/* Slim Sticky Zone Filter Bar (Backdrop Blur Applied Exclusively to Sticky Bar & Open Popover) */}
+        <div
+          data-testid="sticky-zone-filter-bar"
+          className="sticky top-2.5 z-35 rounded-2xl border-2 border-b-[3px] border-border/85 bg-card/90 backdrop-blur-md px-3 py-2 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2"
+        >
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter baris modul">
+            {CURRICULUM_FILTER_OPTIONS.map((opt) => {
+              const isActive = activeFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  data-testid={`filter-chip-${opt.id}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleFilterChipClick(opt.id);
+                  }}
+                  className={`spring-chip rounded-xl px-3 py-1 text-xs font-extrabold cursor-pointer ${
+                    isActive
+                      ? 'bg-primary text-primary-foreground border-b-[3px] border-orange-700 shadow-xs -translate-y-0.5'
+                      : 'border border-b-[2px] border-border bg-background/95 text-muted-foreground hover:text-foreground hover:bg-muted/85'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
             <button
               type="button"
-              onClick={() => {
+              data-testid="jump-zone-level-4"
+              onClick={(e) => {
+                e.stopPropagation();
                 playPopSfx();
-                setShowLevelOneGuide((prev) => !prev);
+                setSelectedLessonId(null);
+                if (activeFilter === 'game') setActiveFilter('all');
+                window.setTimeout(() => smoothScrollToZone(4), 60);
               }}
-              className="w-full flex items-center justify-between rounded-2xl border-2 border-b-4 border-sky-200 dark:border-border bg-sky-50/80 dark:bg-card/85 backdrop-blur-md px-4 py-3 text-xs sm:text-sm font-extrabold text-foreground hover:bg-sky-100/80 dark:hover:bg-muted/60 transition-all shadow-2xs cursor-pointer"
+              className="spring-chip rounded-xl px-2.5 py-1 text-xs font-extrabold border border-b-[2px] border-violet-300/80 dark:border-violet-500/40 bg-violet-50/95 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 hover:bg-violet-100/90 cursor-pointer"
             >
-              <span className="flex items-center gap-2 text-sky-700 dark:text-sky-300">
-                <Hand className="h-4 w-4" />
-                <span>Panduan Posisi Jari Level 1: Home Row, Postur, &amp; Penanda F / J</span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-bold">
-                {showLevelOneGuide ? 'Sembunyikan' : 'Lihat Panduan'}
-                {showLevelOneGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </span>
+              🚀 Zona Angkasa (Lv 4)
             </button>
-
-            {showLevelOneGuide && (
-              <div className="rounded-2xl border-2 border-border/80 bg-card/90 backdrop-blur-md p-2 shadow-sm">
-                <LevelOneGuide />
-              </div>
-            )}
           </div>
-        </section>
+
+          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground shrink-0">
+            <Compass className="h-3.5 w-3.5 text-primary shrink-0" />
+            <span className="font-bold text-foreground">{activeFilterMeta.label}:</span>
+            <span className="truncate max-w-[240px] sm:max-w-none">{activeFilterMeta.desc}</span>
+          </div>
+        </div>
+
+        {/* Collapsible Level 1 Orientation Guide */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              playPopSfx();
+              setShowLevelOneGuide((prev) => !prev);
+            }}
+            className="w-full flex items-center justify-between rounded-2xl border-2 border-b-[3px] border-sky-200 dark:border-border bg-sky-50/95 dark:bg-card/95 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-foreground hover:bg-sky-100/90 dark:hover:bg-muted/70 transition-colors shadow-2xs cursor-pointer"
+          >
+            <span className="flex items-center gap-2 text-sky-700 dark:text-sky-300">
+              <Hand className="h-4 w-4" />
+              <span>Panduan Posisi Jari Level 1: Home Row, Postur, &amp; Penanda F / J</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-bold">
+              {showLevelOneGuide ? 'Sembunyikan' : 'Lihat Panduan'}
+              {showLevelOneGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </span>
+          </button>
+
+          {showLevelOneGuide && (
+            <div className="rounded-2xl border-2 border-border/80 bg-card/95 p-2 shadow-sm">
+              <LevelOneGuide />
+            </div>
+          )}
+        </div>
 
         {/* Candy-Crush-Style Continuous Top-to-Bottom Winding Level Map */}
         <div
@@ -509,8 +510,8 @@ export const CurriculumPage: React.FC = () => {
           data-testid="winding-adventure-map"
           className={
             activeFilter === 'game'
-              ? 'space-y-6'
-              : 'rounded-[2rem] border-2 border-b-[6px] border-white/75 dark:border-white/15 shadow-xl overflow-visible scroll-mt-4'
+              ? 'space-y-6 scroll-mt-20'
+              : 'rounded-[2rem] border-2 border-b-[5px] border-white/80 dark:border-white/15 shadow-xl overflow-visible scroll-mt-20'
           }
         >
           {zoneChainMeta.map((meta) => {

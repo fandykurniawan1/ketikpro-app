@@ -234,7 +234,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Padang Rumput Home Row',
     zoneEmoji: '🌿',
     containerClass:
-      'from-emerald-100/92 via-lime-50/92 to-teal-100/92 dark:from-emerald-950/88 dark:via-teal-950/82 dark:to-emerald-900/85 border-emerald-300/90 dark:border-emerald-500/40',
+      'from-emerald-100/92 via-lime-50/92 to-sky-50/92 dark:from-emerald-950/90 dark:via-teal-950/86 dark:to-sky-950/88 border-emerald-200/80 dark:border-emerald-500/30',
     headerBadgeClass: 'bg-emerald-600 text-white',
     roadBorderHex: '#86efac',
     roadFillHex: '#f0fdf4',
@@ -248,7 +248,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Petualangan Awan Top Row',
     zoneEmoji: '☁️',
     containerClass:
-      'from-sky-100/92 via-cyan-50/92 to-blue-100/92 dark:from-sky-950/88 dark:via-cyan-950/82 dark:to-blue-950/85 border-sky-300/90 dark:border-sky-500/40',
+      'from-sky-50/92 via-cyan-50/90 to-amber-50/92 dark:from-sky-950/88 dark:via-cyan-950/84 dark:to-amber-950/84 border-sky-200/80 dark:border-sky-500/30',
     headerBadgeClass: 'bg-sky-600 text-white',
     roadBorderHex: '#7dd3fc',
     roadFillHex: '#f0f9ff',
@@ -262,7 +262,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Pesisir Pasir Bottom Row',
     zoneEmoji: '🏖️',
     containerClass:
-      'from-orange-100/92 via-amber-50/92 to-rose-100/90 dark:from-orange-950/88 dark:via-amber-950/80 dark:to-rose-950/82 border-orange-300/90 dark:border-orange-500/40',
+      'from-amber-50/92 via-orange-50/90 to-violet-50/92 dark:from-amber-950/84 dark:via-orange-950/82 dark:to-violet-950/86 border-orange-200/80 dark:border-orange-500/30',
     headerBadgeClass: 'bg-orange-500 text-white',
     roadBorderHex: '#fdba74',
     roadFillHex: '#fff7ed',
@@ -276,7 +276,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Galaksi Kombinasi Huruf',
     zoneEmoji: '🚀',
     containerClass:
-      'from-violet-100/92 via-purple-50/92 to-indigo-100/92 dark:from-violet-950/88 dark:via-purple-950/84 dark:to-indigo-950/85 border-violet-300/90 dark:border-violet-500/40',
+      'from-violet-50/92 via-purple-50/90 to-indigo-100/92 dark:from-violet-950/86 dark:via-purple-950/86 dark:to-indigo-950/90 border-violet-200/80 dark:border-violet-500/30',
     headerBadgeClass: 'bg-violet-600 text-white',
     roadBorderHex: '#c4b5fd',
     roadFillHex: '#f5f3ff',
@@ -357,9 +357,9 @@ export function computeWindingMapLayout(
 
   const nodes: WindingNodeCoord[] = [];
   for (let i = 0; i < count; i++) {
-    // Organic S-curve across [23% .. 77%] horizontal span following global phaseOffset
+    // Organic S-curve across [27% .. 73%] horizontal span for generous laptop/tablet breathing room
     const wave = Math.sin((phaseOffset + i) * 1.12 - 0.55);
-    const xPct = 50 + 27 * wave;
+    const xPct = 50 + 23 * wave;
     const xView = (xPct / 100) * viewWidth;
     const yPx = topPadPx + i * rowGapPx;
     nodes.push({ index: i, xPct, xView, yPx });

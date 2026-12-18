@@ -299,13 +299,13 @@ body {
 }
 
 .animate-popover-pop-in {
-  animation: popover-pop-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: popover-pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
 /* Magnetic / Spring Hover Node + Dynamic Ground Shadow */
 .spring-node {
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .spring-node:hover {
@@ -314,39 +314,39 @@ body {
 }
 
 .spring-node:active {
-  transform: scale(0.92, 1.06) translate3d(0, 3px, 0);
+  transform: scale(0.94, 1.04) translate3d(0, 3px, 0);
 }
 
 .node-ground-shadow {
   transition:
-    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 0.28s ease;
-  opacity: 0.44;
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.42;
   transform: scaleX(1) scaleY(1);
 }
 
 .node-group:hover .node-ground-shadow {
-  opacity: 0.24;
+  opacity: 0.22;
   transform: scaleX(1.24) scaleY(1.15);
 }
 
 .squishy-btn {
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .squishy-btn:hover {
   will-change: transform;
-  transform: scale(1.05) translate3d(0, -2px, 0);
+  transform: scale(1.04) translate3d(0, -2px, 0);
 }
 
 .squishy-btn:active {
-  transform: scale(0.92, 1.06) translate3d(0, 3px, 0);
+  transform: scale(0.94, 1.04) translate3d(0, 2px, 0);
 }
 
 .spring-chip {
   transition:
-    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 0.2s ease;
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .spring-chip:hover {
@@ -403,7 +403,7 @@ body {
 }
 
 .animate-mascot-joy-jump {
-  animation: mascot-joy-jump 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  animation: mascot-joy-jump 0.85s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   will-change: transform;
 }
 
@@ -547,7 +547,7 @@ body {
 }
 
 .animate-mascot-squash-bounce {
-  animation: mascot-squash-bounce 0.62s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: mascot-squash-bounce 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -595,7 +595,7 @@ body {
 }
 
 .animate-speech-pop {
-  animation: speech-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: speech-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Click Ripple Ring, Confetti Spark, Glossy Shimmer Sweep & Staggered Scroll Reveal */
@@ -655,8 +655,8 @@ body {
 
 .scroll-reveal-item {
   transition:
-    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 0.42s ease-out;
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .scroll-reveal-item[data-revealed="false"] {

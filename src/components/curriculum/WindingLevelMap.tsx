@@ -488,9 +488,9 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
     () =>
       computeWindingMapLayout(level.lessons.length, {
         viewWidth: 1000,
-        rowGapPx: 112,
-        topPadPx: 132, // Room for floating Zone Header Banner without covering node #1
-        bottomPadPx: 104,
+        rowGapPx: 122,
+        topPadPx: 136, // Generous breathing room under floating zone header
+        bottomPadPx: 112,
         phaseOffset,
         prevZoneLastXPct,
         nextZoneFirstXPct,
@@ -535,16 +535,8 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
       ref={zoneRef}
       id={`winding-zone-level-${level.level}`}
       data-testid={`winding-zone-level-${level.level}`}
-      className={`relative bg-gradient-to-b scroll-mt-4 ${theme.containerClass} ${cornerClass}`}
+      className={`relative bg-gradient-to-b scroll-mt-20 ${theme.containerClass} ${cornerClass}`}
     >
-      {/* Top Soft Blend Seam from Previous Zone */}
-      {!isFirstZone && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-white/35 dark:from-slate-950/30 to-transparent z-0"
-        />
-      )}
-
       {/* Continuous Top-to-Bottom Winding Path Canvas */}
       <div
         className="relative w-full overflow-visible px-2 sm:px-4"
@@ -609,20 +601,30 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
         >
           {combinedFullPathD && (
             <>
+              {/* Soft layered ambient shadow under the winding path */}
               <path
                 d={combinedFullPathD}
                 fill="none"
-                stroke="rgba(15, 23, 42, 0.11)"
-                strokeWidth="36"
+                stroke="rgba(15, 23, 42, 0.08)"
+                strokeWidth="44"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                transform="translate(0, 5)"
+                transform="translate(0, 6)"
+              />
+              {/* Crisp soft-white outer halo stroke so road stays legible over every pastel zone */}
+              <path
+                d={combinedFullPathD}
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.9)"
+                strokeWidth="37"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
               <path
                 d={combinedFullPathD}
                 fill="none"
                 stroke={theme.roadBorderHex}
-                strokeWidth="30"
+                strokeWidth="29"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -630,7 +632,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 d={combinedFullPathD}
                 fill="none"
                 stroke={theme.roadFillHex}
-                strokeWidth="22"
+                strokeWidth="21"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -981,10 +983,10 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                     onSelectLesson(isPinned ? null : lesson.id);
                     onFocusNodeTarget?.(isPinned ? null : { id: lesson.id, xPct: coord.xPct });
                   }}
-                  className={`spring-node group relative flex items-center justify-center border-2 border-b-[6px] shadow-[0_8px_18px_-4px_rgba(15,23,42,0.24)] dark:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.55)] cursor-pointer overflow-hidden ${
-                    isGameNode ? 'h-16 w-16 rounded-[1.35rem]' : 'h-14 w-14 rounded-full'
+                  className={`spring-node group relative flex items-center justify-center border-2 border-b-[5px] shadow-[0_10px_22px_-6px_rgba(15,23,42,0.22),0_3px_6px_-2px_rgba(15,23,42,0.12)] dark:shadow-[0_10px_24px_-6px_rgba(0,0,0,0.55)] cursor-pointer overflow-hidden ${
+                    isGameNode ? 'h-16 w-16 rounded-2xl' : 'h-14 w-14 rounded-full'
                   } ${nodeButtonClass} ${
-                    isPinned ? 'ring-4 ring-primary ring-offset-2 ring-offset-background scale-110' : ''
+                    isPinned ? 'ring-4 ring-primary ring-offset-2 ring-offset-background scale-108' : ''
                   }`}
                 >
                   {isGameNode && (
@@ -1029,7 +1031,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 <div
                   data-testid={`lesson-popover-${lesson.id}`}
                   onClick={(e) => e.stopPropagation()}
-                  className={`absolute w-[min(80vw,300px)] rounded-3xl border-2 border-b-[5px] border-primary/50 bg-card/98 dark:bg-slate-900/98 backdrop-blur-xl p-4 shadow-2xl z-50 animate-popover-pop-in ${horizontalPosClass} ${
+                  className={`absolute w-[min(80vw,300px)] rounded-3xl border-2 border-b-[5px] border-primary/50 bg-card/95 dark:bg-slate-900/95 backdrop-blur-md p-4 shadow-2xl z-50 animate-popover-pop-in ${horizontalPosClass} ${
                     openAbove ? 'bottom-[calc(100%+18px)]' : 'top-[calc(100%+10px)]'
                   }`}
                 >
