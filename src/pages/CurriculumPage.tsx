@@ -71,13 +71,22 @@ const KetikCatMascot: React.FC = () => (
 
 export const CurriculumPage: React.FC = () => {
   const { results, passed, getBestStars, criteria } = useUserProgress();
-  const { triggerBubblePopSound } = useSound();
+  const { triggerBubblePopSound, triggerMascotSqueakSound } = useSound();
   const [showLevelOneGuide, setShowLevelOneGuide] = useState(false);
   const [activeFilter, setActiveFilter] = useState<CurriculumFilterId>('all');
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [focusedNodeTarget, setFocusedNodeTarget] = useState<{
+    id: string;
+    xPct: number;
+  } | null>(null);
   const [gamification, setGamification] = useState<GamificationState>(() =>
     loadGamificationState()
   );
+
+  // Refs for smooth zone & active-node scrolling
+  const mapAnchorRef = useRef<HTMLDivElement | null>(null);
+  const zoneRefs = useRef<Record<number, HTMLElement | null>>({});
+  const didInitialAutoScrollRef = useRef(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -127,10 +136,106 @@ export const CurriculumPage: React.FC = () => {
     [passed]
   );
 
-  const filteredLevels = useMemo(
-    () => filterCurriculumLevels(curriculum, activeFilter),
+  const displayedLevels = useMemo(
+    () => (activeFilter === 'game' ? filterCurriculumLevels(curriculum, 'game') : curriculum),
     [activeFilter]
   );
+
+  // Hitung phaseOffset dan koordinat sambungan kurva antarzona agar Level 1 -> Level 4 mengalir mulus
+  const zoneChainMeta = useMemo(() => {
+    const calcXPct = (globalNodeIdx: number) =>
+      50 + 27 * Math.sin(globalNodeIdx * 1.12 - 0.55);
+
+    let offset = 0;
+    return displayedLevels.map((lv, idx) => {
+      const count = lv.lessons.length;
+      const startOffset = offset;
+      offset += count;
+      const prevLv = idx > 0 ? displayedLevels[idx - 1]! : null;
+      const nextLv = idx < displayedLevels.length - 1 ? displayedLevels[idx + 1]! : null;
+
+      const prevZoneLastXPct =
+        activeFilter !== 'game' && prevLv && prevLv.lessons.length > 0
+          ? calcXPct(startOffset - 1)
+          : null;
+      const nextZoneFirstXPct =
+        activeFilter !== 'game' && nextLv && nextLv.lessons.length > 0
+          ? calcXPct(startOffset + count)
+          : null;
+      const prevZoneCompleted = prevLv
+        ? prevLv.lessons.length > 0 && prevLv.lessons.every((l) => passed.has(l.id))
+        : false;
+
+      return {
+        level: lv,
+        phaseOffset: activeFilter !== 'game' ? startOffset : 0,
+        isFirstZone: idx === 0,
+        isLastZone: idx === displayedLevels.length - 1,
+        prevZoneLastXPct,
+        nextZoneFirstXPct,
+        prevZoneCompleted,
+      };
+    });
+  }, [displayedLevels, activeFilter, passed]);
+
+  // Smooth scroll otomatis ke node aktif saat membuka halaman jika progres sudah melewati 4 modul awal
+  useEffect(() => {
+    if (didInitialAutoScrollRef.current) return;
+    didInitialAutoScrollRef.current = true;
+    if (!nextLesson || activeFilter === 'game') return;
+    const idx = lessonIndexMap.get(nextLesson.id) ?? 0;
+    if (idx < 4) return;
+
+    const timer = window.setTimeout(() => {
+      const nodeEl = document.querySelector(`[data-testid="lesson-card-${nextLesson.id}"]`);
+      nodeEl?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [nextLesson, activeFilter, lessonIndexMap]);
+
+  const smoothScrollToZone = (levelNum: number | null) => {
+    window.requestAnimationFrame(() => {
+      if (levelNum === null) {
+        mapAnchorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      const target =
+        zoneRefs.current[levelNum] ??
+        document.getElementById(`winding-zone-level-${levelNum}`);
+      target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  const handleFilterChipClick = (filterId: CurriculumFilterId) => {
+    playPopSfx();
+    setSelectedLessonId(null);
+    setActiveFilter(filterId);
+
+    const filterTargetLevel: Record<CurriculumFilterId, number | null> = {
+      all: null,
+      'home-row': 1,
+      'top-row': 2,
+      'bottom-row': 3,
+      game: null,
+    };
+
+    window.setTimeout(() => {
+      smoothScrollToZone(filterTargetLevel[filterId]);
+    }, 60);
+  };
+
+  const handleContinueLearningClick = () => {
+    playPopSfx();
+    if (!nextLesson) return;
+    if (activeFilter === 'game') {
+      setActiveFilter('all');
+    }
+    window.setTimeout(() => {
+      const nodeEl = document.querySelector(`[data-testid="lesson-card-${nextLesson.id}"]`);
+      nodeEl?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      setSelectedLessonId(nextLesson.id);
+    }, 80);
+  };
 
   const lastLevel = curriculum[curriculum.length - 1];
   const isMasterPassed = lastLevel
@@ -162,7 +267,10 @@ export const CurriculumPage: React.FC = () => {
   return (
     <div
       className="relative min-h-[calc(100vh-8rem)] overflow-x-hidden"
-      onClick={() => setSelectedLessonId(null)}
+      onClick={() => {
+        setSelectedLessonId(null);
+        setFocusedNodeTarget(null);
+      }}
     >
       {/* Subtle 60 FPS Three.js Floating Keycaps & Confetti Backdrop */}
       <LearnThreeBackground
@@ -194,16 +302,16 @@ export const CurriculumPage: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {nextLesson && (
-                <Link
-                  to={`/latihan/${nextLesson.id}`}
-                  onClick={playPopSfx}
+                <button
+                  type="button"
+                  onClick={handleContinueLearningClick}
                   data-testid="continue-learning-btn"
-                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-4 border-orange-700 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-0 transition-all"
+                  className="squishy-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-4 border-orange-700 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-105 cursor-pointer"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>Lanjutkan Latihan</span>
                   <ArrowRight className="h-4 w-4" />
-                </Link>
+                </button>
               )}
 
               <Link
@@ -330,9 +438,9 @@ export const CurriculumPage: React.FC = () => {
                     role="tab"
                     aria-selected={isActive}
                     data-testid={`filter-chip-${opt.id}`}
-                    onClick={() => {
-                      playPopSfx();
-                      setActiveFilter(opt.id);
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleFilterChipClick(opt.id);
                     }}
                     className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
                       isActive
@@ -344,6 +452,20 @@ export const CurriculumPage: React.FC = () => {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                data-testid="jump-zone-level-4"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playPopSfx();
+                  setSelectedLessonId(null);
+                  if (activeFilter === 'game') setActiveFilter('all');
+                  window.setTimeout(() => smoothScrollToZone(4), 60);
+                }}
+                className="rounded-xl px-3 py-1.5 text-xs font-extrabold border border-b-[3px] border-violet-300/80 dark:border-violet-500/40 bg-violet-50/90 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100/80 transition-all cursor-pointer active:translate-y-0.5 active:border-b"
+              >
+                🚀 Zona Angkasa (Lv 4)
+              </button>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -381,9 +503,18 @@ export const CurriculumPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Candy-Crush-Style Winding Level Map Zones */}
-        <div className="space-y-8" data-testid="winding-adventure-map">
-          {filteredLevels.map((lv) => {
+        {/* Candy-Crush-Style Continuous Top-to-Bottom Winding Level Map */}
+        <div
+          ref={mapAnchorRef}
+          data-testid="winding-adventure-map"
+          className={
+            activeFilter === 'game'
+              ? 'space-y-6'
+              : 'rounded-[2rem] border-2 border-b-[6px] border-white/75 dark:border-white/15 shadow-xl overflow-visible scroll-mt-4'
+          }
+        >
+          {zoneChainMeta.map((meta) => {
+            const lv = meta.level;
             const levelCriteria = criteria[lv.level] ?? defaultPassCriteria[lv.level]!;
             return (
               <WindingLevelMap
@@ -400,6 +531,18 @@ export const CurriculumPage: React.FC = () => {
                 onHoverKeys={handleCardHover}
                 onLeaveKeys={handleCardLeave}
                 onNodeClickSfx={playPopSfx}
+                onMascotSqueak={triggerMascotSqueakSound}
+                focusedNodeTarget={focusedNodeTarget}
+                onFocusNodeTarget={setFocusedNodeTarget}
+                phaseOffset={meta.phaseOffset}
+                isFirstZone={meta.isFirstZone}
+                isLastZone={meta.isLastZone}
+                prevZoneLastXPct={meta.prevZoneLastXPct}
+                nextZoneFirstXPct={meta.nextZoneFirstXPct}
+                prevZoneCompleted={meta.prevZoneCompleted}
+                zoneRef={(el) => {
+                  zoneRefs.current[lv.level] = el;
+                }}
               />
             );
           })}

@@ -883,3 +883,23 @@ export function playSpaceShieldHitSound(): void {
   osc.start(now);
   osc.stop(now + 0.24);
 }
+
+/** Suara squeak/pop lembut ramah anak saat maskot di peta belajar disentuh/diklik */
+export function playMascotSqueakSound(pitchOffset = 0): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const baseFreq = 620 + (pitchOffset % 5) * 65;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.48, now + 0.09);
+  gain.gain.setValueAtTime(0.11, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.12);
+}

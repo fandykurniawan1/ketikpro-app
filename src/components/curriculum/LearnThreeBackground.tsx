@@ -230,10 +230,10 @@ export const LearnThreeBackground: React.FC<LearnThreeBackgroundProps> = ({
         basePos: new THREE.Vector3(...spec.pos),
         baseRot,
         phase: idx * 0.95,
-        floatAmp: 0.24 + (idx % 3) * 0.07,
-        floatFreq: 0.55 + (idx % 4) * 0.12,
-        rotSpeedX: (idx % 2 === 0 ? 1 : -1) * 0.18,
-        rotSpeedY: (idx % 3 === 0 ? 1 : -1) * 0.26,
+        floatAmp: 0.22 + (idx % 3) * 0.06,
+        floatFreq: 0.42 + (idx % 4) * 0.08,
+        rotSpeedX: (idx % 2 === 0 ? 1 : -1) * 0.14,
+        rotSpeedY: (idx % 3 === 0 ? 1 : -1) * 0.2,
         topMaterial: topMat,
         baseEmissiveHex: spec.emissiveHex,
       };
@@ -359,31 +359,33 @@ export const LearnThreeBackground: React.FC<LearnThreeBackgroundProps> = ({
       }
       hoverSpinBoost = Math.max(0, hoverSpinBoost - dt * 1.4);
 
-      // Gentle cursor parallax
-      currentPointer.x += (targetPointer.x - currentPointer.x) * Math.min(1, dt * 3.5);
-      currentPointer.y += (targetPointer.y - currentPointer.y) * Math.min(1, dt * 3.5);
+      // Frame-rate independent gentle cursor parallax damping
+      const pointerAlpha = 1 - Math.exp(-4.2 * dt);
+      currentPointer.x += (targetPointer.x - currentPointer.x) * pointerAlpha;
+      currentPointer.y += (targetPointer.y - currentPointer.y) * pointerAlpha;
 
-      worldGroup.rotation.y = currentPointer.x * 0.08;
-      worldGroup.rotation.x = currentPointer.y * 0.05;
-      pulseLight.intensity = 0.75 + hoverSpinBoost * 0.95;
+      worldGroup.rotation.y = currentPointer.x * 0.07;
+      worldGroup.rotation.x = currentPointer.y * 0.045;
+      pulseLight.intensity = 0.72 + hoverSpinBoost * 0.85;
 
       const hoveredList = hoveredKeysRef.current;
+      const glowAlpha = 1 - Math.exp(-6.5 * dt);
 
       for (const item of keycapItems) {
         const isMatchedKey = hoveredList.includes(item.label);
-        const activeBoost = isMatchedKey ? 1.15 : hoverSpinBoost * 0.45;
+        const activeBoost = isMatchedKey ? 1.0 : hoverSpinBoost * 0.35;
         const t = elapsed * item.floatFreq + item.phase;
 
         item.group.position.y = item.basePos.y + Math.sin(t) * item.floatAmp;
-        item.group.position.x = item.basePos.x + Math.cos(t * 0.65) * 0.14;
-        item.group.rotation.x = item.baseRot.x + Math.sin(t * 0.8) * 0.18 + activeBoost * 0.12;
+        item.group.position.x = item.basePos.x + Math.cos(t * 0.65) * 0.12;
+        item.group.rotation.x = item.baseRot.x + Math.sin(t * 0.8) * 0.14 + activeBoost * 0.1;
         item.group.rotation.y =
-          item.baseRot.y + Math.cos(t * 0.7) * 0.24 + (isMatchedKey ? Math.sin(elapsed * 3.2) * 0.25 : 0);
-        item.group.rotation.z = item.baseRot.z + Math.sin(t * 0.5) * 0.1;
+          item.baseRot.y + Math.cos(t * 0.7) * 0.2 + (isMatchedKey ? Math.sin(elapsed * 2.6) * 0.2 : 0);
+        item.group.rotation.z = item.baseRot.z + Math.sin(t * 0.5) * 0.08;
 
-        const targetEmissive = isMatchedKey ? 0.34 : 0.06 + hoverSpinBoost * 0.08;
+        const targetEmissive = isMatchedKey ? 0.32 : 0.05 + hoverSpinBoost * 0.06;
         item.topMaterial.emissiveIntensity +=
-          (targetEmissive - item.topMaterial.emissiveIntensity) * Math.min(1, dt * 6);
+          (targetEmissive - item.topMaterial.emissiveIntensity) * glowAlpha;
       }
 
       // Soft drift for pastel particles

@@ -223,3 +223,389 @@ body {
 .animate-shake {
   animation: balloon-shake 0.28s ease-in-out;
 }
+
+/* Winding Adventure Map 60 FPS GPU-Accelerated Animations */
+@keyframes path-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.animate-path-flow {
+  animation: path-flow 2.2s linear infinite;
+  will-change: stroke-dashoffset;
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes soft-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.52);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.52);
+    opacity: 0;
+  }
+}
+
+.animate-soft-pulse-ring {
+  animation: soft-pulse-ring 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes star-shimmer {
+  0%, 72%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 1px 3px rgba(245, 158, 11, 0.75));
+  }
+  84% {
+    transform: scale(1.18) rotate(-4deg);
+    filter: drop-shadow(0 0 8px rgba(251, 191, 36, 1));
+  }
+}
+
+.animate-star-shimmer {
+  animation: star-shimmer 4.2s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+@keyframes popover-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-popover-pop-in {
+  animation: popover-pop-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.spring-node {
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.22s ease,
+    box-shadow 0.22s ease;
+  will-change: transform;
+}
+
+.spring-node:hover {
+  transform: scale(1.12) translate3d(0, -3px, 0);
+}
+
+.spring-node:active {
+  transform: scale(0.92, 1.06) translate3d(0, 3px, 0);
+}
+
+.squishy-btn {
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+  will-change: transform;
+}
+
+.squishy-btn:hover {
+  transform: scale(1.05) translate3d(0, -1px, 0);
+}
+
+.squishy-btn:active {
+  transform: scale(0.92, 1.06) translate3d(0, 3px, 0);
+}
+
+/* Interactive Mascot Animations */
+@keyframes mascot-idle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.03, 0.97);
+  }
+}
+
+.animate-mascot-idle {
+  animation: mascot-idle 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mascot-paw-wave {
+  0%, 100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+.animate-mascot-paw-wave {
+  transform-origin: center bottom;
+  animation: mascot-paw-wave 1.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mascot-joy-jump {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(0, -15px, 0) scale(1.12, 0.94) rotate(-6deg);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) scale(0.95, 1.08) rotate(3deg);
+  }
+  75% {
+    transform: translate3d(0, -12px, 0) scale(1.1) rotate(5deg);
+  }
+}
+
+.animate-mascot-joy-jump {
+  animation: mascot-joy-jump 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  will-change: transform;
+}
+
+/* Game Node Sparkle Particles & Open Chest Aura */
+@keyframes game-sparkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.65) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22) rotate(22deg);
+  }
+}
+
+.animate-game-sparkle {
+  animation: game-sparkle 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes chest-glow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.14);
+  }
+}
+
+.animate-chest-glow {
+  animation: chest-glow 2.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes scenery-wave {
+  0%, 100% {
+    transform: translate3d(-1.5%, 0, 0);
+  }
+  50% {
+    transform: translate3d(1.5%, -4px, 0);
+  }
+}
+
+.animate-scenery-wave {
+  animation: scenery-wave 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Zone Scenery Subtle Parallax & Floating Keyframes */
+@keyframes scenery-sway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.animate-scenery-sway {
+  transform-origin: bottom center;
+  animation: scenery-sway 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes scenery-drift {
+  0%, 100% {
+    transform: translate3d(-8px, 0, 0);
+  }
+  50% {
+    transform: translate3d(10px, -4px, 0);
+  }
+}
+
+.animate-scenery-drift {
+  animation: scenery-drift 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes scenery-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+
+.animate-scenery-twinkle {
+  animation: scenery-twinkle 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes scenery-butterfly {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  33% {
+    transform: translate3d(8px, -10px, 0) rotate(5deg);
+  }
+  66% {
+    transform: translate3d(-6px, -5px, 0) rotate(-2deg);
+  }
+}
+
+.animate-scenery-butterfly {
+  animation: scenery-butterfly 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Interactive Mascot Blink, Squash-Bounce, Crab Walk, Zero-G Float & Speech Pop */
+@keyframes mascot-blink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.12);
+  }
+}
+
+.animate-mascot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mascot-squash-bounce {
+  0% {
+    transform: scale(1, 1) translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: scale(1.18, 0.82) translate3d(0, 4px, 0) rotate(-4deg);
+  }
+  48% {
+    transform: scale(0.9, 1.14) translate3d(0, -14px, 0) rotate(5deg);
+  }
+  72% {
+    transform: scale(1.06, 0.94) translate3d(0, -2px, 0) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1, 1) translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.animate-mascot-squash-bounce {
+  animation: mascot-squash-bounce 0.62s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+@keyframes mascot-crab-walk {
+  0%, 100% {
+    transform: translate3d(-10px, 0, 0) rotate(-2deg);
+  }
+  25% {
+    transform: translate3d(0, -2px, 0) rotate(2deg);
+  }
+  50% {
+    transform: translate3d(10px, 0, 0) rotate(-2deg);
+  }
+  75% {
+    transform: translate3d(0, -2px, 0) rotate(2deg);
+  }
+}
+
+.animate-mascot-crab-walk {
+  animation: mascot-crab-walk 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mascot-zero-g {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-5deg);
+  }
+  50% {
+    transform: translate3d(4px, -11px, 0) rotate(6deg);
+  }
+}
+
+.animate-mascot-zero-g {
+  animation: mascot-zero-g 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes speech-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-speech-pop {
+  animation: speech-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-path-flow,
+  .animate-gentle-float,
+  .animate-soft-pulse-ring,
+  .animate-star-shimmer,
+  .animate-mascot-idle,
+  .animate-mascot-paw-wave,
+  .animate-mascot-joy-jump,
+  .animate-mascot-blink,
+  .animate-mascot-squash-bounce,
+  .animate-mascot-crab-walk,
+  .animate-mascot-zero-g,
+  .animate-game-sparkle,
+  .animate-chest-glow,
+  .animate-scenery-wave,
+  .animate-scenery-sway,
+  .animate-scenery-drift,
+  .animate-scenery-twinkle,
+  .animate-scenery-butterfly {
+    animation: none !important;
+  }
+}

@@ -111,6 +111,10 @@ import {
   recordActivityProgress,
   resetGamificationState,
 } from '../core/storage/gamificationStorage';
+import {
+  ZONE_MASCOT_SPECS,
+  COMPANION_ENCOURAGEMENTS,
+} from '../components/curriculum/ZoneMascots';
 import type { Result } from '../types/typing';
 
 const createResult = (lessonId: string, accuracy: number, wpm: number): Result => ({
@@ -2293,6 +2297,40 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
         expect(n.yPx).toBeGreaterThan(0);
         expect(n.yPx).toBeLessThan(layout.totalHeightPx);
       }
+
+      // Verifikasi jembatan kurva S antarzona (Level 1 -> Level 2) dengan phaseOffset
+      const zone1Layout = computeWindingMapLayout(5, { phaseOffset: 0, nextZoneFirstXPct: 50 });
+      const zone2FirstXPct = 50 + 27 * Math.sin(5 * 1.12 - 0.55);
+      const zone1WithExactBridge = computeWindingMapLayout(5, {
+        phaseOffset: 0,
+        nextZoneFirstXPct: zone2FirstXPct,
+      });
+      const zone2Layout = computeWindingMapLayout(4, {
+        phaseOffset: 5,
+        prevZoneLastXPct: zone1Layout.nodes[4]!.xPct,
+      });
+      expect(zone1WithExactBridge.exitPathD).toContain('M ');
+      expect(zone1WithExactBridge.exitPathD).toContain('C ');
+      expect(zone1WithExactBridge.exitPathD).not.toContain('NaN');
+      expect(zone2Layout.entryPathD).toContain('M ');
+      expect(zone2Layout.entryPathD).toContain('C ');
+      expect(zone2Layout.entryPathD).not.toContain('NaN');
+      expect(zone2Layout.nodes[0]!.xPct).toBeCloseTo(zone2FirstXPct, 5);
+    });
+
+    it('ZONE_MASCOT_SPECS dan COMPANION_ENCOURAGEMENTS menyediakan 3 maskot per zona Level 1-4 dengan pesan semangat', () => {
+      const zones = ['meadow', 'sky', 'beach', 'space'] as const;
+      for (const z of zones) {
+        const mascots = ZONE_MASCOT_SPECS.filter((m) => m.zoneId === z);
+        expect(mascots.length).toBeGreaterThanOrEqual(3);
+        for (const m of mascots) {
+          expect(m.name.length).toBeGreaterThan(2);
+          expect(m.phrases.length).toBeGreaterThanOrEqual(2);
+          expect(m.topPct).toBeGreaterThan(10);
+          expect(m.topPct).toBeLessThan(90);
+        }
+      }
+      expect(COMPANION_ENCOURAGEMENTS.length).toBeGreaterThanOrEqual(4);
     });
   });
 

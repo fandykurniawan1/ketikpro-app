@@ -33,6 +33,7 @@ import {
   playSpaceLaserPewSound,
   playSpaceAsteroidBoomSound,
   playSpaceShieldHitSound,
+  playMascotSqueakSound,
 } from '@/core/engine/soundEngine';
 
 export function useSound() {
@@ -281,6 +282,15 @@ export function useSound() {
     }
   }, [soundTheme]);
 
+  const triggerMascotSqueakSound = useCallback(
+    (pitchOffset = 0) => {
+      if (soundTheme !== 'off') {
+        playMascotSqueakSound(pitchOffset);
+      }
+    },
+    [soundTheme]
+  );
+
   return {
     soundTheme,
     changeSoundTheme,
@@ -316,5 +326,6 @@ export function useSound() {
     triggerSpaceLaserPewSound,
     triggerSpaceAsteroidBoomSound,
     triggerSpaceShieldHitSound,
+    triggerMascotSqueakSound,
   };
 }

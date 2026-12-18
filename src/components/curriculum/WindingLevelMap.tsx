@@ -25,6 +25,11 @@ import {
   getLevelZoneTheme,
   type LessonProgressStatus,
 } from '@/core/engine/curriculumViewHelpers';
+import { ZoneScenery } from '@/components/curriculum/ZoneScenery';
+import {
+  COMPANION_ENCOURAGEMENTS,
+  ZoneMascots,
+} from '@/components/curriculum/ZoneMascots';
 
 interface WindingLevelMapProps {
   level: Level;
@@ -39,6 +44,9 @@ interface WindingLevelMapProps {
   onHoverKeys: (keys: string[]) => void;
   onLeaveKeys: () => void;
   onNodeClickSfx: () => void;
+  onMascotSqueak: (pitchOffset?: number) => void;
+  focusedNodeTarget?: { id: string; xPct: number } | null;
+  onFocusNodeTarget?: (target: { id: string; xPct: number } | null) => void;
   /** Top-to-bottom unified map props */
   phaseOffset?: number;
   isFirstZone?: boolean;
@@ -49,20 +57,317 @@ interface WindingLevelMapProps {
   zoneRef?: (el: HTMLElement | null) => void;
 }
 
-const ZONE_DECORATIONS: Record<string, string[]> = {
-  meadow: ['🌸', '🌱', '🌼', '🦋', '🍀'],
-  sky: ['☁️', '✨', '🌤️', '🎈', '🕊️'],
-  beach: ['🐚', '☀️', '🌴', '⭐', '🦀'],
-  space: ['🚀', '🪐', '🌟', '☄️', '✨'],
-  master: ['🏆', '🌈', '💎', '⭐', '🎉'],
-};
-
 const ZONE_KEYCAP_PROPS: Record<number, string[]> = {
   1: ['F', 'J', 'D', 'K', 'A', ';'],
   2: ['R', 'U', 'E', 'I', 'W', 'O'],
   3: ['V', 'M', 'C', 'Z', 'X', '/'],
   4: ['A', 'S', 'Y', 'B', 'N', 'Z'],
 };
+
+const GAME_SPARKLE_POSITIONS = [
+  { className: '-top-2 -left-3.5 text-amber-300', delay: '0s', size: 'h-3.5 w-3.5' },
+  { className: '-top-1 -right-3.5 text-pink-300', delay: '0.6s', size: 'h-3 w-3' },
+  { className: '-bottom-1 -left-3 text-fuchsia-300', delay: '1.2s', size: 'h-3 w-3' },
+  { className: '-bottom-2 -right-3 text-yellow-200', delay: '1.75s', size: 'h-3.5 w-3.5' },
+];
+
+const AdventureMascot: React.FC<{
+  mood: 'idle' | 'happy';
+  label: string;
+  lookDirection?: 'left' | 'right';
+  speechText?: string | null;
+  onSqueak?: (pitchOffset?: number) => void;
+  testId?: string;
+}> = ({ mood, label, lookDirection = 'right', speechText, onSqueak, testId }) => {
+  const [localBounce, setLocalBounce] = React.useState(false);
+  const [localBubble, setLocalBubble] = React.useState<string | null>(null);
+  const [msgIdx, setMsgIdx] = React.useState(0);
+  const bubbleTimerRef = React.useRef<number | null>(null);
+  const bounceTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
+      if (bounceTimerRef.current !== null) window.clearTimeout(bounceTimerRef.current);
+    };
+  }, []);
+
+  const triggerTouch = (playSfx: boolean) => {
+    const nextMsg = COMPANION_ENCOURAGEMENTS[msgIdx % COMPANION_ENCOURAGEMENTS.length]!;
+    setMsgIdx((p) => p + 1);
+    setLocalBubble(nextMsg);
+    setLocalBounce(false);
+    window.requestAnimationFrame(() => setLocalBounce(true));
+    if (playSfx) onSqueak?.(2);
+    if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
+    bubbleTimerRef.current = window.setTimeout(() => setLocalBubble(null), 2000);
+    if (bounceTimerRef.current !== null) window.clearTimeout(bounceTimerRef.current);
+    bounceTimerRef.current = window.setTimeout(() => setLocalBounce(false), 650);
+  };
+
+  const isHappy = mood === 'happy';
+  const activeBubble = localBubble ?? speechText ?? null;
+
+  return (
+    <div
+      data-testid={testId}
+      className={`pointer-events-none absolute ${
+        isHappy ? '-top-14' : '-top-13'
+      } left-1/2 -translate-x-1/2 z-30 flex flex-col items-center`}
+    >
+      {activeBubble && (
+        <div
+          data-testid={testId ? `${testId}-speech` : undefined}
+          className="pointer-events-none absolute -top-8 z-40 whitespace-nowrap rounded-2xl border-2 border-orange-300 bg-white/95 dark:bg-slate-900/95 px-2.5 py-0.5 text-[10px] font-extrabold text-orange-700 dark:text-amber-300 shadow-md animate-speech-pop"
+        >
+          {activeBubble}
+        </div>
+      )}
+
+      <button
+        type="button"
+        aria-label="Maskot Ketik Mini — klik untuk menyapa"
+        onClick={(e) => {
+          e.stopPropagation();
+          triggerTouch(true);
+        }}
+        className={`pointer-events-auto cursor-pointer focus:outline-none ${
+          localBounce
+            ? 'animate-mascot-squash-bounce'
+            : isHappy
+              ? 'animate-mascot-joy-jump'
+              : 'animate-mascot-idle'
+        }`}
+      >
+        <div style={{ transform: lookDirection === 'left' ? 'scaleX(-1)' : 'scaleX(1)' }}>
+          <svg viewBox="0 0 54 44" className="h-9 w-11 drop-shadow-sm -mb-1.5" aria-hidden="true">
+            {/* Ears */}
+            <polygon points="11,18 14,5 22,13" fill="#fb923c" stroke="#9a3412" strokeWidth="2" strokeLinejoin="round" />
+            <polygon points="43,18 40,5 32,13" fill="#fb923c" stroke="#9a3412" strokeWidth="2" strokeLinejoin="round" />
+            <polygon points="14,15 16,9 20,13" fill="#fed7aa" />
+            <polygon points="40,15 38,9 34,13" fill="#fed7aa" />
+            {/* Head */}
+            <ellipse cx="27" cy="24" rx="15" ry="12" fill="#fdba74" stroke="#9a3412" strokeWidth="2" />
+            {/* Cute rosy cheeks */}
+            <ellipse cx="17.5" cy="26.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.65" />
+            <ellipse cx="36.5" cy="26.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.65" />
+            {/* Eyes: happy curved vs blinking round */}
+            {isHappy ? (
+              <>
+                <path d="M19 23 Q21.5 19.5 24 23" fill="none" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M30 23 Q32.5 19.5 35 23" fill="none" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" />
+              </>
+            ) : (
+              <g className="animate-mascot-blink">
+                <circle cx="21.5" cy="22.5" r="2.3" fill="#1e293b" />
+                <circle cx="32.5" cy="22.5" r="2.3" fill="#1e293b" />
+                <circle cx="20.8" cy="21.7" r="0.8" fill="#ffffff" />
+                <circle cx="31.8" cy="21.7" r="0.8" fill="#ffffff" />
+              </g>
+            )}
+            <polygon points="25.5,25 28.5,25 27,27.2" fill="#f43f5e" />
+            <path d="M23.5 29 Q27 32 30.5 29" fill="none" stroke="#7c2d12" strokeWidth="1.8" strokeLinecap="round" />
+            {/* Waving Paw */}
+            <g className="animate-mascot-paw-wave" style={{ transformOrigin: '43px 31px' }}>
+              <ellipse cx="45" cy="26" rx="4.2" ry="3.4" fill="#fff7ed" stroke="#9a3412" strokeWidth="1.7" />
+            </g>
+          </svg>
+        </div>
+      </button>
+      <span
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-md whitespace-nowrap border ${
+          isHappy
+            ? 'bg-emerald-500 text-white border-emerald-200'
+            : 'bg-orange-600 text-white border-amber-200'
+        }`}
+      >
+        <Sparkles className="h-2.5 w-2.5" />
+        <span>{label}</span>
+      </span>
+    </div>
+  );
+};
+
+const GAME_SPRITE_PHRASES = ['Bonus Game Seru!', 'Ayo main bareng!', 'Kejar skor tertinggi!'];
+
+const GameNodeSprite: React.FC<{
+  lessonId: string;
+  side: 'left' | 'right';
+  onSqueak?: (pitchOffset?: number) => void;
+}> = ({ lessonId, side, onSqueak }) => {
+  const [speech, setSpeech] = React.useState<string | null>(null);
+  const [bouncing, setBouncing] = React.useState(false);
+  const [idx, setIdx] = React.useState(0);
+  const speechTimer = React.useRef<number | null>(null);
+  const bounceTimer = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (speechTimer.current !== null) window.clearTimeout(speechTimer.current);
+      if (bounceTimer.current !== null) window.clearTimeout(bounceTimer.current);
+    };
+  }, []);
+
+  const react = (playAudio: boolean) => {
+    setSpeech(GAME_SPRITE_PHRASES[idx % GAME_SPRITE_PHRASES.length]!);
+    setIdx((p) => p + 1);
+    setBouncing(false);
+    window.requestAnimationFrame(() => setBouncing(true));
+    if (playAudio) onSqueak?.(4);
+    if (speechTimer.current !== null) window.clearTimeout(speechTimer.current);
+    speechTimer.current = window.setTimeout(() => setSpeech(null), 2000);
+    if (bounceTimer.current !== null) window.clearTimeout(bounceTimer.current);
+    bounceTimer.current = window.setTimeout(() => setBouncing(false), 620);
+  };
+
+  return (
+    <div
+      className={`pointer-events-auto hidden sm:flex absolute top-1/2 -translate-y-1/2 z-20 flex-col items-center ${
+        side === 'left' ? 'right-[calc(100%+10px)]' : 'left-[calc(100%+10px)]'
+      }`}
+    >
+      {speech && (
+        <div
+          data-testid={`game-sprite-speech-${lessonId}`}
+          className="pointer-events-none absolute -top-8 z-40 whitespace-nowrap rounded-2xl border-2 border-fuchsia-300 bg-white/95 dark:bg-slate-900/95 px-2 py-0.5 text-[10px] font-extrabold text-purple-700 dark:text-fuchsia-300 shadow-md animate-speech-pop"
+        >
+          {speech}
+        </div>
+      )}
+      <button
+        type="button"
+        data-testid={`game-sprite-${lessonId}`}
+        aria-label={`Mini Sprite Game ${lessonId}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          react(true);
+        }}
+        onMouseEnter={(e) => {
+          e.stopPropagation();
+          react(false);
+        }}
+        className={`cursor-pointer rounded-xl p-0.5 focus:outline-none hover:scale-110 transition-transform ${
+          bouncing ? 'animate-mascot-squash-bounce' : 'animate-gentle-float'
+        }`}
+      >
+        <svg viewBox="0 0 52 52" className="h-9 w-9 drop-shadow-xs" aria-hidden="true">
+          {/* Tiny gold crown */}
+          <polygon points="16,15 20,6 26,12 32,6 36,15" fill="#fbbf24" stroke="#d97706" strokeWidth="1.6" strokeLinejoin="round" />
+          {/* Cute purple-pink game sprite body */}
+          <circle cx="26" cy="28" r="14" fill="#d946ef" stroke="#86198f" strokeWidth="2" />
+          <g className="animate-mascot-blink">
+            <circle cx="21" cy="26" r="2.2" fill="#ffffff" />
+            <circle cx="31" cy="26" r="2.2" fill="#ffffff" />
+            <circle cx="21.4" cy="26" r="1.1" fill="#1e293b" />
+            <circle cx="31.4" cy="26" r="1.1" fill="#1e293b" />
+          </g>
+          <path d="M22 31.5 Q26 35 30 31.5" fill="none" stroke="#fdf4ff" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Mini gamepad held by sprite */}
+          <rect x="17" y="36" width="18" height="10" rx="5" fill="#38bdf8" stroke="#0369a1" strokeWidth="1.6" />
+          <circle cx="22" cy="41" r="1.6" fill="#fef08a" />
+          <circle cx="30" cy="41" r="1.6" fill="#fda4af" />
+        </svg>
+      </button>
+    </div>
+  );
+};
+
+const MilestoneChest: React.FC<{
+  levelNum: number;
+  isOpen: boolean;
+  doneCount: number;
+  totalCount: number;
+  xPct: number;
+  yPx: number;
+}> = ({ levelNum, isOpen, doneCount, totalCount, xPct, yPx }) => (
+  <div
+    data-testid={`milestone-chest-level-${levelNum}`}
+    data-chest-state={isOpen ? 'open' : 'locked'}
+    aria-label={
+      isOpen
+        ? `Peti Hadiah Level ${levelNum} terbuka`
+        : `Peti Hadiah Level ${levelNum} (${doneCount} dari ${totalCount} modul selesai)`
+    }
+    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center select-none"
+    style={{ left: `${xPct}%`, top: `${yPx}px` }}
+  >
+    <div className="relative flex items-center justify-center">
+      {isOpen && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -m-3 rounded-full bg-amber-300/65 blur-md animate-chest-glow"
+        />
+      )}
+
+      {isOpen && (
+        <div className="absolute -top-5 inset-x-0 flex justify-center gap-1.5 animate-gentle-float">
+          <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-500 animate-star-shimmer" />
+          <Star
+            className="h-4 w-4 -translate-y-1 fill-yellow-300 text-amber-500 animate-star-shimmer"
+            style={{ animationDelay: '0.25s' }}
+          />
+          <Star
+            className="h-3.5 w-3.5 fill-amber-300 text-amber-500 animate-star-shimmer"
+            style={{ animationDelay: '0.5s' }}
+          />
+        </div>
+      )}
+
+      <svg
+        viewBox="0 0 84 72"
+        className={`relative h-14 w-16 sm:h-16 sm:w-20 drop-shadow-md ${
+          isOpen ? 'animate-gentle-float' : ''
+        }`}
+        aria-hidden="true"
+      >
+        <ellipse cx="42" cy="65" rx="28" ry="5" fill="#0f172a" opacity="0.16" />
+        {isOpen ? (
+          <>
+            {/* Open Lid */}
+            <path d="M14,27 C14,12 70,12 70,27 Z" fill="#b45309" stroke="#78350f" strokeWidth="2.5" />
+            <path d="M14,27 H70" stroke="#fbbf24" strokeWidth="4" />
+            {/* Radiant Gold Inside */}
+            <ellipse cx="42" cy="34" rx="22" ry="8" fill="#fef08a" />
+            <circle cx="32" cy="32" r="5" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />
+            <circle cx="42" cy="30" r="5.5" fill="#fde047" stroke="#d97706" strokeWidth="1.5" />
+            <circle cx="52" cy="32" r="5" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />
+            {/* Chest Base */}
+            <rect x="14" y="34" width="56" height="27" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="2.5" />
+            <rect x="22" y="34" width="7" height="27" fill="#fbbf24" />
+            <rect x="55" y="34" width="7" height="27" fill="#fbbf24" />
+            <rect x="37" y="32" width="10" height="10" rx="3" fill="#fde047" stroke="#92400e" strokeWidth="1.8" />
+          </>
+        ) : (
+          <>
+            {/* Closed Curved Lid */}
+            <path d="M14,35 C14,16 70,16 70,35 Z" fill="#b45309" stroke="#78350f" strokeWidth="2.5" />
+            <rect x="22" y="21" width="7" height="14" fill="#fbbf24" />
+            <rect x="55" y="21" width="7" height="14" fill="#fbbf24" />
+            {/* Chest Base */}
+            <rect x="14" y="34" width="56" height="27" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="2.5" />
+            <rect x="22" y="34" width="7" height="27" fill="#fbbf24" />
+            <rect x="55" y="34" width="7" height="27" fill="#fbbf24" />
+            <line x1="14" y1="35" x2="70" y2="35" stroke="#fbbf24" strokeWidth="3.5" />
+            {/* Cute Lock Clasp */}
+            <rect x="36" y="31" width="12" height="13" rx="3.5" fill="#fde047" stroke="#78350f" strokeWidth="2" />
+            <circle cx="42" cy="36.5" r="2" fill="#78350f" />
+            <rect x="41" y="37" width="2" height="4" fill="#78350f" />
+          </>
+        )}
+      </svg>
+    </div>
+
+    <span
+      className={`mt-0.5 rounded-full px-2 py-0.5 text-[9px] font-black shadow-xs border whitespace-nowrap ${
+        isOpen
+          ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white border-amber-200'
+          : 'bg-white/90 dark:bg-slate-900/90 text-amber-800 dark:text-amber-300 border-amber-300/80'
+      }`}
+    >
+      {isOpen ? `Peti Lv ${levelNum} Terbuka!` : `Peti Lv ${levelNum} · ${doneCount}/${totalCount}`}
+    </span>
+  </div>
+);
 
 export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
   level,
@@ -77,6 +382,9 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
   onHoverKeys,
   onLeaveKeys,
   onNodeClickSfx,
+  onMascotSqueak,
+  focusedNodeTarget = null,
+  onFocusNodeTarget,
   phaseOffset = 0,
   isFirstZone = true,
   isLastZone = true,
@@ -100,13 +408,14 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
     };
   }, []);
 
-  const scheduleHoverOpen = (lessonId: string, focusTokens: string[]) => {
+  const scheduleHoverOpen = (lessonId: string, focusTokens: string[], xPct: number) => {
     if (hoverTimerRef.current !== null) {
       window.clearTimeout(hoverTimerRef.current);
       hoverTimerRef.current = null;
     }
     setHoveredLessonId(lessonId);
     onHoverKeys(focusTokens);
+    onFocusNodeTarget?.({ id: lessonId, xPct });
   };
 
   const scheduleHoverClose = () => {
@@ -116,6 +425,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
     hoverTimerRef.current = window.setTimeout(() => {
       setHoveredLessonId(null);
       onLeaveKeys();
+      onFocusNodeTarget?.(null);
     }, 180);
   };
 
@@ -153,7 +463,6 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
     .filter(Boolean)
     .join(' ');
 
-  const decorIcons = ZONE_DECORATIONS[theme.zoneId] ?? ZONE_DECORATIONS.master!;
   const zoneKeycaps = ZONE_KEYCAP_PROPS[level.level] ?? ['A', 'Z', '0', '9'];
 
   // Seamless rounded outer corners only at very top & very bottom of continuous map
@@ -186,6 +495,17 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
         className="relative w-full overflow-visible px-2 sm:px-4"
         style={{ height: `${layout.totalHeightPx}px` }}
       >
+        {/* Layered Kid-Friendly Thematic Vector Scenery Backdrop */}
+        <ZoneScenery
+          zoneId={theme.zoneId}
+          totalHeightPx={layout.totalHeightPx}
+          isFirstZone={isFirstZone}
+          isLastZone={isLastZone}
+        />
+
+        {/* Interactive Thematic Zone Guardian Mascots (Click/Hover-to-React) */}
+        <ZoneMascots zoneId={theme.zoneId} onMascotSqueak={onMascotSqueak} />
+
         {/* Floating Zone Header Pill (sits softly over the top zone space while path connects behind!) */}
         <div className="relative z-20 mx-auto max-w-4xl pt-3.5 px-1 sm:px-2">
           <div className="rounded-2xl border-2 border-white/75 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-4 py-2.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
@@ -221,24 +541,32 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
           </div>
         </div>
 
-        {/* Smooth SVG Road & Inter-Zone Bridges */}
+        {/* Smooth SVG Road & Inter-Zone Bridges with Soft Eye-Friendly Shadow */}
         <svg
           viewBox={`0 0 ${layout.viewWidth} ${layout.totalHeightPx}`}
           preserveAspectRatio="none"
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
-          {combinedFullPathD && (
-            <>
-              <path
-                d={combinedFullPathD}
-                fill="none"
-                stroke="rgba(15, 23, 42, 0.1)"
-                strokeWidth="34"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                transform="translate(0, 5)"
+          <defs>
+            <filter
+              id={`road-soft-shadow-${level.level}`}
+              x="-10%"
+              y="-10%"
+              width="120%"
+              height="120%"
+            >
+              <feDropShadow
+                dx="0"
+                dy="5"
+                stdDeviation="5"
+                floodColor="#0f172a"
+                floodOpacity="0.16"
               />
+            </filter>
+          </defs>
+          {combinedFullPathD && (
+            <g filter={`url(#road-soft-shadow-${level.level})`}>
               <path
                 d={combinedFullPathD}
                 fill="none"
@@ -264,101 +592,151 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 strokeDasharray="10 12"
                 strokeLinecap="round"
               />
-            </>
+            </g>
           )}
 
           {/* Completed entry bridge when previous zone is completed */}
           {prevZoneCompleted && layout.entryPathD && (
-            <path
-              d={layout.entryPathD}
-              fill="none"
-              stroke={theme.completedStrokeHex}
-              strokeOpacity="0.88"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <>
+              <path
+                d={layout.entryPathD}
+                fill="none"
+                stroke={theme.completedStrokeHex}
+                strokeOpacity="0.88"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={layout.entryPathD}
+                fill="none"
+                stroke="#ffffff"
+                strokeOpacity="0.72"
+                strokeWidth="3.5"
+                strokeDasharray="10 12"
+                strokeLinecap="round"
+                className="animate-path-flow"
+              />
+            </>
           )}
 
-          {/* Glowing completed trail within zone */}
+          {/* Glowing completed trail & animated light stream leading to active node */}
           {completedPathD && (
-            <path
-              d={completedPathD}
-              fill="none"
-              stroke={theme.completedStrokeHex}
-              strokeOpacity="0.88"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <>
+              <path
+                d={completedPathD}
+                fill="none"
+                stroke={theme.completedStrokeHex}
+                strokeOpacity="0.32"
+                strokeWidth="15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={completedPathD}
+                fill="none"
+                stroke={theme.completedStrokeHex}
+                strokeOpacity="0.92"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={completedPathD}
+                fill="none"
+                stroke="#ffffff"
+                strokeOpacity="0.78"
+                strokeWidth="3.5"
+                strokeDasharray="10 12"
+                strokeLinecap="round"
+                className="animate-path-flow"
+              />
+            </>
           )}
 
           {/* Completed exit bridge when this zone is fully completed */}
           {allDoneInLevel && layout.exitPathD && (
-            <path
-              d={layout.exitPathD}
-              fill="none"
-              stroke={theme.completedStrokeHex}
-              strokeOpacity="0.88"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <>
+              <path
+                d={layout.exitPathD}
+                fill="none"
+                stroke={theme.completedStrokeHex}
+                strokeOpacity="0.88"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={layout.exitPathD}
+                fill="none"
+                stroke="#ffffff"
+                strokeOpacity="0.72"
+                strokeWidth="3.5"
+                strokeDasharray="10 12"
+                strokeLinecap="round"
+                className="animate-path-flow"
+              />
+            </>
           )}
         </svg>
 
-        {/* Thematic Scenery Props & Decorative Pastel Keycaps Along Bends */}
+        {/* Subtle Decorative Pastel Keycaps Along Outer Curve Bends */}
         {layout.nodes.map((coord, idx) => {
-          if (idx % 2 === 1 && idx !== layout.nodes.length - 1) return null;
+          if (idx % 5 !== 2) return null;
           const isLeftDecor = coord.xPct >= 50;
-          const decorX = isLeftDecor ? '10%' : '88%';
-          const emoji = decorIcons[idx % decorIcons.length]!;
+          const decorX = isLeftDecor ? '14%' : '86%';
           const decorKey = zoneKeycaps[idx % zoneKeycaps.length]!;
           const lookupKey = decorKey.toLowerCase();
           const fIdx = fingerMap[lookupKey];
-          const showKeyProp = idx % 4 === 2;
 
           return (
             <div
-              key={`decor-${idx}`}
+              key={`decor-key-${idx}`}
               aria-hidden="true"
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 select-none flex items-center gap-1.5 opacity-85"
-              style={{ left: decorX, top: `${coord.yPx}px` }}
+              className="pointer-events-none hidden sm:flex absolute -translate-x-1/2 -translate-y-1/2 select-none items-center opacity-80 animate-gentle-float"
+              style={{ left: decorX, top: `${coord.yPx}px`, animationDelay: `${(idx % 4) * 0.45}s` }}
             >
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-white/75 dark:border-white/15 text-xl shadow-2xs backdrop-blur-xs">
-                {emoji}
+              <span
+                className="grid h-9 w-9 place-items-center rounded-xl border-2 border-b-[4px] font-mono text-xs font-black bg-white/90 dark:bg-slate-900/85 text-foreground shadow-xs rotate-6"
+                style={
+                  typeof fIdx === 'number'
+                    ? {
+                        borderColor: `var(--finger-${fIdx})`,
+                        backgroundColor: `color-mix(in oklab, var(--finger-${fIdx}) 22%, var(--card))`,
+                      }
+                    : undefined
+                }
+              >
+                {decorKey}
               </span>
-              {showKeyProp && (
-                <span
-                  className="hidden sm:grid h-8 w-8 place-items-center rounded-xl border-2 border-b-[4px] font-mono text-xs font-black bg-white/85 dark:bg-slate-900/80 text-foreground shadow-xs rotate-6"
-                  style={
-                    typeof fIdx === 'number'
-                      ? {
-                          borderColor: `var(--finger-${fIdx})`,
-                          backgroundColor: `color-mix(in oklab, var(--finger-${fIdx}) 22%, var(--card))`,
-                        }
-                      : undefined
-                  }
-                >
-                  {decorKey}
-                </span>
-              )}
             </div>
           );
         })}
 
-        {/* Grand Finish Flag at End of Map or Zone */}
+        {/* Milestone Treasure Chest at End of Each Zone (Level 1-4) */}
+        {layout.nodes.length > 0 && (
+          <MilestoneChest
+            levelNum={level.level}
+            isOpen={allDoneInLevel}
+            doneCount={doneInLevel}
+            totalCount={level.lessons.length}
+            xPct={layout.nodes[layout.nodes.length - 1]!.xPct >= 50 ? 18 : 82}
+            yPx={layout.nodes[layout.nodes.length - 1]!.yPx}
+          />
+        )}
+
+        {/* Grand Finish Flag at End of Map */}
         {isLastZone && layout.nodes.length > 0 && (
           <div
             aria-hidden="true"
             data-testid="winding-map-finish-flag"
-            className="pointer-events-none absolute -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white border-2 border-white px-3.5 py-1 text-xs font-black shadow-md"
+            className="pointer-events-none absolute -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white border-2 border-white px-4 py-1.5 text-xs font-black shadow-md z-20"
             style={{
               left: `${layout.nodes[layout.nodes.length - 1]!.xPct}%`,
-              top: `${layout.totalHeightPx - 36}px`,
+              top: `${layout.totalHeightPx - 38}px`,
             }}
           >
-            <Flag className="h-3.5 w-3.5" />
+            <Flag className="h-3.5 w-3.5 animate-scenery-sway" />
             <span>Garis Finis Petualangan!</span>
           </div>
         )}
@@ -405,10 +783,22 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 ? '-right-6'
                 : 'left-1/2 -translate-x-1/2';
 
+          const isLookingAtOtherNode = Boolean(
+            isNextPlayerNode && focusedNodeTarget && focusedNodeTarget.id !== lesson.id
+          );
+          const companionLookDir =
+            focusedNodeTarget && focusedNodeTarget.xPct < coord.xPct ? 'left' : 'right';
+          const companionSpeech = isLookingAtOtherNode
+            ? COMPANION_ENCOURAGEMENTS[
+                (focusedNodeTarget!.id.charCodeAt(focusedNodeTarget!.id.length - 1) || 0) %
+                  COMPANION_ENCOURAGEMENTS.length
+              ]!
+            : null;
+
           return (
             <div
               key={lesson.id}
-              onMouseEnter={() => scheduleHoverOpen(lesson.id, focusTokens)}
+              onMouseEnter={() => scheduleHoverOpen(lesson.id, focusTokens, coord.xPct)}
               onMouseLeave={scheduleHoverClose}
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{
@@ -434,9 +824,14 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                     return (
                       <Star
                         key={sIdx}
+                        style={
+                          sIdx <= earnedLessonStars
+                            ? { animationDelay: `${(sIdx - 1) * 0.24}s` }
+                            : undefined
+                        }
                         className={`h-4 w-4 ${rot} ${
                           sIdx <= earnedLessonStars
-                            ? 'fill-amber-400 text-amber-500 drop-shadow-[0_1px_3px_rgba(245,158,11,0.8)]'
+                            ? 'fill-amber-400 text-amber-500 animate-star-shimmer'
                             : 'fill-slate-200/80 text-slate-400'
                         }`}
                       />
@@ -445,14 +840,39 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 </div>
               )}
 
-              {/* Bouncing Player Position Indicator on Active / Next Node */}
+              {/* Interactive Main Companion Mascot on Active Node */}
               {isNextPlayerNode && (
-                <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center animate-bounce">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-600 text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-md whitespace-nowrap border border-amber-200">
-                    <Sparkles className="h-2.5 w-2.5" />
-                    <span>Lanjut!</span>
-                  </span>
-                </div>
+                <AdventureMascot
+                  mood={
+                    hoveredLessonId === lesson.id || isPinned || isLookingAtOtherNode
+                      ? 'happy'
+                      : 'idle'
+                  }
+                  label={hoveredLessonId === lesson.id || isPinned ? 'Ayo!' : 'Lanjut!'}
+                  lookDirection={isLookingAtOtherNode ? companionLookDir : 'right'}
+                  speechText={companionSpeech}
+                  onSqueak={onMascotSqueak}
+                  testId="active-node-mascot"
+                />
+              )}
+
+              {/* Joyful Jumping Mascot Celebration when Hovering Completed Node */}
+              {status === 'completed' && !isNextPlayerNode && (hoveredLessonId === lesson.id || isPinned) && (
+                <AdventureMascot
+                  mood="happy"
+                  label="Hore!"
+                  onSqueak={onMascotSqueak}
+                  testId="completed-node-mascot"
+                />
+              )}
+
+              {/* Special Interactive Mini Sprite next to GAME Nodes */}
+              {isGameNode && (
+                <GameNodeSprite
+                  lessonId={lesson.id}
+                  side={coord.xPct >= 50 ? 'left' : 'right'}
+                  onSqueak={onMascotSqueak}
+                />
               )}
 
               {/* Crown / Boss Badge above Game Nodes */}
@@ -465,15 +885,29 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 </div>
               )}
 
-              {/* Pulse Aura Ring for Active Node */}
+              {/* Subtle Sparkle Juice Particles & Pastel Glow around Special GAME Nodes */}
+              {isGameNode && (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+                  <span className="absolute -inset-2 rounded-[1.6rem] bg-fuchsia-400/25 blur-sm" />
+                  {GAME_SPARKLE_POSITIONS.map((sp, spIdx) => (
+                    <Sparkles
+                      key={spIdx}
+                      style={{ animationDelay: sp.delay }}
+                      className={`absolute ${sp.className} ${sp.size} animate-game-sparkle drop-shadow-[0_0_4px_rgba(244,114,182,0.8)]`}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Smooth GPU Pulse Aura Ring for Active Node */}
               {(status === 'in_progress' || isNextPlayerNode) && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -m-1.5 rounded-full bg-orange-400/45 animate-ping"
+                  className="pointer-events-none absolute inset-0 -m-1.5 rounded-full bg-orange-400/55 animate-soft-pulse-ring"
                 />
               )}
 
-              {/* Tactile 3D Round Level Node */}
+              {/* Tactile 3D Round Level Node with Soft Shadow */}
               <button
                 type="button"
                 data-testid={`lesson-card-${lesson.id}`}
@@ -483,8 +917,9 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                   e.stopPropagation();
                   onNodeClickSfx();
                   onSelectLesson(isPinned ? null : lesson.id);
+                  onFocusNodeTarget?.(isPinned ? null : { id: lesson.id, xPct: coord.xPct });
                 }}
-                className={`group relative flex items-center justify-center border-2 border-b-[6px] shadow-md transition-all duration-150 cursor-pointer hover:scale-110 hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-2 ${
+                className={`spring-node group relative flex items-center justify-center border-2 border-b-[6px] shadow-[0_8px_18px_-4px_rgba(15,23,42,0.24)] dark:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.55)] cursor-pointer ${
                   isGameNode ? 'h-16 w-16 rounded-[1.35rem]' : 'h-14 w-14 rounded-full'
                 } ${nodeButtonClass} ${
                   isPinned ? 'ring-4 ring-primary ring-offset-2 ring-offset-background scale-110' : ''
@@ -524,7 +959,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 <div
                   data-testid={`lesson-popover-${lesson.id}`}
                   onClick={(e) => e.stopPropagation()}
-                  className={`absolute w-[min(80vw,300px)] rounded-3xl border-2 border-b-[5px] border-primary/50 bg-card/98 dark:bg-slate-900/98 backdrop-blur-xl p-4 shadow-2xl z-50 animate-in zoom-in-95 fade-in duration-150 ${horizontalPosClass} ${
+                  className={`absolute w-[min(80vw,300px)] rounded-3xl border-2 border-b-[5px] border-primary/50 bg-card/98 dark:bg-slate-900/98 backdrop-blur-xl p-4 shadow-2xl z-50 animate-popover-pop-in ${horizontalPosClass} ${
                     openAbove ? 'bottom-[calc(100%+18px)]' : 'top-[calc(100%+10px)]'
                   }`}
                 >
@@ -641,7 +1076,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                       to={`/latihan/${lesson.id}`}
                       data-testid={`lesson-start-btn-${lesson.id}`}
                       onClick={onNodeClickSfx}
-                      className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-extrabold text-white shadow-md border-b-[4px] hover:brightness-105 active:translate-y-0.5 active:border-b-0 transition-all ${
+                      className={`squishy-btn inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-extrabold text-white shadow-md border-b-[4px] hover:brightness-105 ${
                         status === 'completed'
                           ? 'bg-emerald-500 border-emerald-700'
                           : isGameNode
