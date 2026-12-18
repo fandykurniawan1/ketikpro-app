@@ -25,11 +25,21 @@ export const ZoneScenery: React.FC<ZoneSceneryProps> = ({
     <div
       aria-hidden="true"
       data-testid={`zone-scenery-${zoneId}`}
-      className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0 opacity-75 dark:opacity-55"
+      className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0 opacity-70 dark:opacity-50"
     >
       {zoneId === 'meadow' && (
         <>
-          {/* Soft green rolling hills at top-left, mid-right, and bottom */}
+          {/* Soft upper pastel clouds & curved meadow side hills */}
+          <svg
+            viewBox="0 0 1200 220"
+            preserveAspectRatio="none"
+            className="hidden sm:block absolute inset-x-0 top-0 h-52 w-full opacity-55 dark:opacity-25"
+          >
+            <path d="M0,180 Q130,115 270,175 T520,210 L0,220 Z" fill="#bbf7d0" opacity="0.6" />
+            <path d="M1200,190 Q1050,110 890,175 T660,215 L1200,220 Z" fill="#86efac" opacity="0.45" />
+          </svg>
+
+          {/* Soft green rolling hills at bottom */}
           <svg
             viewBox="0 0 1200 260"
             preserveAspectRatio="none"
@@ -46,41 +56,135 @@ export const ZoneScenery: React.FC<ZoneSceneryProps> = ({
             />
           </svg>
 
-          {/* Wooden "Start" Signpost near module 01 */}
+          {/* Drifting soft clouds & twinkling fireflies at upper corners */}
+          <div className="hidden sm:block absolute left-6 top-6 opacity-75">
+            <svg viewBox="0 0 120 64" className="h-12 w-24 animate-scenery-drift">
+              <circle cx="38" cy="36" r="18" fill="#ffffff" />
+              <circle cx="62" cy="27" r="21" fill="#ffffff" />
+              <circle cx="84" cy="37" r="16" fill="#ffffff" />
+              <rect x="34" y="34" width="52" height="20" rx="10" fill="#ffffff" />
+            </svg>
+          </div>
+          <div className="hidden sm:block absolute right-8 top-5 opacity-70">
+            <svg
+              viewBox="0 0 120 64"
+              className="h-11 w-22 animate-scenery-drift"
+              style={{ animationDelay: '2.2s' }}
+            >
+              <circle cx="38" cy="36" r="17" fill="#ffffff" />
+              <circle cx="62" cy="28" r="20" fill="#ffffff" />
+              <circle cx="84" cy="37" r="15" fill="#ffffff" />
+              <rect x="34" y="34" width="52" height="19" rx="9" fill="#ffffff" />
+            </svg>
+          </div>
+
+          {/* Flat-3D Pastel Wooden "START" Signpost near module 01 */}
           {isFirstZone && (
-            <div className="absolute left-3 sm:left-8 top-32 opacity-90 dark:opacity-80">
-              <svg viewBox="0 0 130 110" className="h-20 w-24 sm:h-24 sm:w-28 drop-shadow-sm">
-                <rect x="57" y="42" width="14" height="62" rx="5" fill="#92400e" />
-                <rect x="59" y="44" width="4" height="58" rx="2" fill="#b45309" opacity="0.6" />
-                <g className="animate-scenery-sway" style={{ transformOrigin: '64px 44px' }}>
+            <div className="absolute left-3 sm:left-8 top-28 opacity-95 dark:opacity-85">
+              <svg viewBox="0 0 148 124" className="h-22 w-26 sm:h-26 sm:w-32 drop-shadow-sm">
+                {/* Soft ground shadow & curved grass tuft */}
+                <ellipse cx="66" cy="112" rx="34" ry="8" fill="#4ade80" opacity="0.7" />
+                <ellipse cx="66" cy="114" rx="24" ry="5" fill="#16a34a" opacity="0.22" />
+                {/* 3D Wooden Post */}
+                <rect x="57" y="42" width="16" height="68" rx="6" fill="#78350f" />
+                <rect x="59" y="42" width="11" height="66" rx="5" fill="#b45309" />
+                <rect x="61" y="46" width="3.5" height="56" rx="2" fill="#f59e0b" opacity="0.45" />
+                {/* Directional 3D Sign Board */}
+                <g className="animate-scenery-sway" style={{ transformOrigin: '66px 46px' }}>
+                  {/* Thickness bevel bottom */}
                   <path
-                    d="M16,18 H102 L118,34 L102,50 H16 Z"
-                    fill="#f59e0b"
-                    stroke="#b45309"
-                    strokeWidth="3"
+                    d="M16,24 H110 L128,40 L110,56 H16 Z"
+                    fill="#b45309"
+                    stroke="#78350f"
+                    strokeWidth="2.5"
                     strokeLinejoin="round"
                   />
-                  <path d="M22,23 H98" stroke="#fde68a" strokeWidth="3" strokeLinecap="round" opacity="0.65" />
+                  {/* Main bright front face */}
+                  <path
+                    d="M16,16 H110 L128,32 L110,48 H16 Z"
+                    fill="#fbbf24"
+                    stroke="#d97706"
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                  />
+                  {/* Top glossy highlight */}
+                  <path d="M22,22 H104" stroke="#fef3c7" strokeWidth="3.5" strokeLinecap="round" opacity="0.8" />
+                  {/* Twin nails */}
+                  <circle cx="25" cy="32" r="2.3" fill="#92400e" />
+                  <circle cx="65" cy="32" r="2.3" fill="#92400e" opacity="0" />
                   <text
-                    x="60"
-                    y="39"
+                    x="66"
+                    y="38"
                     textAnchor="middle"
                     fill="#78350f"
                     fontSize="16"
                     fontWeight="900"
                     fontFamily="sans-serif"
+                    letterSpacing="0.8"
                   >
                     START
                   </text>
                 </g>
-                <ellipse cx="64" cy="103" rx="22" ry="5" fill="#4ade80" opacity="0.65" />
+                {/* Tiny pastel flowers & mushroom beside signpost */}
+                <g transform="translate(36, 108)">
+                  <line x1="0" y1="0" x2="0" y2="-10" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="0" cy="-12" r="5" fill="#f472b6" />
+                  <circle cx="0" cy="-12" r="2" fill="#fde047" />
+                </g>
+                <g transform="translate(96, 110)">
+                  <rect x="-3" y="-7" width="6" height="8" rx="2" fill="#fef3c7" />
+                  <path d="M-8,-6 Q0,-16 8,-6 Z" fill="#fb7185" />
+                  <circle cx="-2.5" cy="-10" r="1.2" fill="#ffffff" />
+                  <circle cx="3" cy="-9" r="1.2" fill="#ffffff" />
+                </g>
               </svg>
             </div>
           )}
 
+          {/* Balanced Upper-Right Tree & Flower Cluster beside modules 01–03 */}
+          <div className="hidden sm:block absolute right-3 sm:right-9 top-26 opacity-85 dark:opacity-55">
+            <svg viewBox="0 0 132 136" className="h-26 w-26 sm:h-30 sm:w-30 drop-shadow-xs">
+              <ellipse cx="66" cy="122" rx="40" ry="9" fill="#86efac" opacity="0.65" />
+              <rect x="58" y="74" width="16" height="46" rx="6" fill="#92400e" />
+              <rect x="60" y="76" width="5" height="40" rx="2" fill="#b45309" opacity="0.6" />
+              <g className="animate-scenery-sway">
+                <circle cx="66" cy="54" r="32" fill="#4ade80" />
+                <circle cx="46" cy="61" r="21" fill="#34d399" />
+                <circle cx="86" cy="61" r="21" fill="#22c55e" />
+                <circle cx="57" cy="41" r="11" fill="#bbf7d0" opacity="0.55" />
+              </g>
+              <g transform="translate(24, 110)">
+                <circle cx="0" cy="0" r="5" fill="#fb923c" />
+                <circle cx="0" cy="0" r="2.2" fill="#fef08a" />
+              </g>
+              <g transform="translate(106, 112)">
+                <circle cx="0" cy="0" r="5" fill="#f472b6" />
+                <circle cx="0" cy="0" r="2.2" fill="#fde047" />
+              </g>
+            </svg>
+          </div>
+
+          {/* Gentle Twinkling Fireflies in Upper & Mid Meadow */}
+          {[
+            { left: '22%', top: '10%', delay: '0s' },
+            { left: '78%', top: '12%', delay: '1.1s' },
+            { left: '16%', top: '26%', delay: '2.0s' },
+            { left: '84%', top: '34%', delay: '0.6s' },
+          ].map((f, fIdx) => (
+            <svg
+              key={`firefly-${fIdx}`}
+              viewBox="0 0 20 20"
+              className="hidden sm:block absolute h-3.5 w-3.5 animate-scenery-twinkle"
+              style={{ left: f.left, top: f.top, animationDelay: f.delay }}
+            >
+              <circle cx="10" cy="10" r="5" fill="#fef08a" opacity="0.55" />
+              <circle cx="10" cy="10" r="2.5" fill="#fde047" />
+            </svg>
+          ))}
+
           {/* Pastel round trees, swaying flowers & fluttering butterflies on left/right flanks */}
           {Array.from({ length: rowRepeatCount }).map((_, idx) => {
-            const topPct = 14 + ((idx * 80) / rowRepeatCount);
+            const topPct = 20 + ((idx * 72) / rowRepeatCount);
             const onLeft = idx % 2 === 0;
             return (
               <React.Fragment key={`meadow-cluster-${idx}`}>

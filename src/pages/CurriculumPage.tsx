@@ -38,10 +38,10 @@ import { WindingLevelMap } from '@/components/curriculum/WindingLevelMap';
 
 const KetikCatMascot: React.FC = () => (
   <div
-    className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-200 via-orange-200 to-rose-200 dark:from-amber-500/30 dark:to-orange-500/30 border-2 border-amber-300/80 shadow-sm"
+    className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-200 via-orange-200 to-rose-200 dark:from-amber-500/30 dark:to-orange-500/30 border border-amber-300/80 shadow-xs"
     aria-hidden="true"
   >
-    <svg viewBox="0 0 64 64" className="h-13 w-13 drop-shadow-xs animate-[bounce_3s_ease-in-out_infinite]">
+    <svg viewBox="0 0 64 64" className="h-10 w-10 drop-shadow-xs animate-gentle-float">
       {/* Ears */}
       <polygon points="14,26 18,9 29,20" fill="#fb923c" stroke="#c2410c" strokeWidth="2" strokeLinejoin="round" />
       <polygon points="50,26 46,9 35,20" fill="#fb923c" stroke="#c2410c" strokeWidth="2" strokeLinejoin="round" />
@@ -278,26 +278,26 @@ export const CurriculumPage: React.FC = () => {
         hoverPulseRef={hoverPulseRef}
       />
 
-      <div className="relative z-10 space-y-4 animate-in fade-in duration-300">
-        {/* Compact Cheerful Hero Banner (No Backdrop Blur for 60 FPS) */}
+      <div className="relative z-10 space-y-3 animate-in fade-in duration-300">
+        {/* Ultra-Compact Cheerful Hero Banner (Gives Maximum Screen Space to Winding Map) */}
         <section
-          className="rounded-3xl border-2 border-b-[4px] border-orange-300/80 dark:border-orange-500/40 bg-gradient-to-br from-amber-50/95 via-orange-50/95 to-sky-50/95 dark:from-slate-900/95 dark:via-orange-950/50 dark:to-slate-900/95 p-4 sm:p-5 shadow-md space-y-3.5"
+          className="rounded-2xl border border-b-[3px] border-orange-200/90 dark:border-orange-500/35 bg-gradient-to-br from-amber-50/96 via-orange-50/95 to-sky-50/95 dark:from-slate-900/95 dark:via-orange-950/50 dark:to-slate-900/95 p-3.5 sm:p-4 shadow-[0_8px_24px_-8px_rgba(249,115,22,0.16)] space-y-2.5"
           data-testid="learn-hero-banner"
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-            <div className="space-y-1 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-400/45 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-orange-700 dark:text-amber-300">
-                <Sparkles className="h-3 w-3" />
-                <span>Petualangan Mengetik 10 Jari</span>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="space-y-0.5 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-orange-700 dark:text-amber-300">
+                  <Sparkles className="h-2.5 w-2.5" />
+                  <span>Petualangan 10 Jari</span>
+                </span>
+                <span className="hidden sm:inline text-xs text-muted-foreground">
+                  Kuasai <span className="font-mono font-bold text-primary">F &amp; J</span> hingga mengetik tanpa melihat keyboard!
+                </span>
               </div>
-              <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-tight">
                 Peta Belajar Mengetik 10 Jari
               </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Taklukkan misi demi misi dari tombol dasar{' '}
-                <span className="font-mono font-bold text-primary">F &amp; J</span>,{' '}
-                <span className="font-mono font-bold text-primary">D &amp; K</span>, hingga game seru agar jarimu makin lincah tanpa melihat keyboard!
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -306,7 +306,7 @@ export const CurriculumPage: React.FC = () => {
                   type="button"
                   onClick={handleContinueLearningClick}
                   data-testid="continue-learning-btn"
-                  className="squishy-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-4 border-orange-700 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md hover:brightness-105 cursor-pointer"
+                  className="squishy-btn inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-[4px] border-orange-700 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md hover:brightness-105 cursor-pointer"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   <span>Lanjutkan Latihan</span>
@@ -317,7 +317,7 @@ export const CurriculumPage: React.FC = () => {
               <Link
                 to="/pengaturan"
                 onClick={playPopSfx}
-                className="squishy-btn inline-flex items-center gap-1.5 rounded-2xl border-2 border-b-[3px] border-border bg-card/95 hover:bg-muted px-3.5 py-2 text-xs font-bold text-foreground shadow-2xs"
+                className="squishy-btn inline-flex items-center gap-1.5 rounded-2xl border border-b-[3px] border-border bg-card/95 hover:bg-muted px-3 py-2 text-xs font-bold text-foreground shadow-xs"
               >
                 <Sliders className="h-3.5 w-3.5 text-primary" />
                 <span>Atur Kriteria</span>
@@ -325,15 +325,14 @@ export const CurriculumPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Mascot Encouragement + Overall Progress + Stars / XP / Streak */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            {/* Mascot + Progress Bar */}
-            <div className="lg:col-span-7 rounded-2xl border-2 border-amber-200/80 dark:border-amber-500/25 bg-white/95 dark:bg-card/95 p-3 sm:p-3.5 flex flex-col sm:flex-row items-center gap-3 shadow-2xs">
+          {/* Mascot Encouragement + Overall Progress + Elegant Soft-Shadow Stat Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+            {/* Mascot + Animated Progress Bar */}
+            <div className="lg:col-span-7 rounded-2xl border border-b-[3px] border-amber-200/85 dark:border-amber-500/25 bg-white/95 dark:bg-card/95 p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row items-center gap-2.5 shadow-[0_6px_16px_-6px_rgba(15,23,42,0.08)] transition-transform duration-200 hover:-translate-y-0.5">
               <KetikCatMascot />
 
-              <div className="flex-1 w-full space-y-1.5">
-                {/* Cheerful Mascot Speech Bubble */}
-                <div className="rounded-xl bg-amber-100/85 dark:bg-amber-500/15 border border-amber-300/60 dark:border-amber-400/30 px-2.5 py-1 text-xs">
+              <div className="flex-1 w-full space-y-1">
+                <div className="rounded-xl bg-amber-100/80 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-400/25 px-2.5 py-1 text-[11px] sm:text-xs">
                   <span className="font-extrabold text-orange-800 dark:text-amber-200">
                     {motivation.headline}{' '}
                   </span>
@@ -342,61 +341,66 @@ export const CurriculumPage: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Progress Bar */}
+                {/* Smooth Animated Progress Bar */}
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-bold">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
                     <span className="text-muted-foreground uppercase tracking-wider text-[10px]">
                       Progres Keseluruhan
                     </span>
-                    <span className="font-mono text-foreground text-xs" data-testid="learn-progress-text">
+                    <span className="font-mono text-foreground" data-testid="learn-progress-text">
                       {completedCount}/{allLessons.length} Modul ({progressPercent}%)
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-muted border border-amber-200/70 dark:border-border">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-[width] duration-700 ease-out"
                       style={{ width: `${Math.max(progressPercent, completedCount > 0 ? 5 : 0)}%` }}
-                    />
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-transparent via-white/55 to-transparent animate-progress-sheen"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 3 Compact Adventure Stat Tiles */}
+            {/* 3 Elegant Soft-Shadow Stat Cards with Hover Lift */}
             <div className="lg:col-span-5 grid grid-cols-3 gap-2">
-              <div className="rounded-2xl border-2 border-b-[3px] border-amber-300/80 dark:border-amber-500/35 bg-white/95 dark:bg-card/95 p-2.5 flex flex-col justify-center items-center text-center gap-0.5">
-                <span className="grid h-7 w-7 place-items-center rounded-xl bg-amber-400/20 text-amber-500">
-                  <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+              <div className="rounded-2xl border border-b-[3px] border-amber-200/90 dark:border-amber-500/35 bg-white/95 dark:bg-card/95 px-2.5 py-2 flex flex-col justify-center items-center text-center gap-0.5 shadow-[0_6px_16px_-6px_rgba(245,158,11,0.18)] transition-transform duration-200 hover:-translate-y-0.5">
+                <span className="grid h-6 w-6 place-items-center rounded-lg bg-amber-400/20 text-amber-500">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
                 </span>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   Bintang
                 </div>
-                <div className="font-mono text-sm font-black text-foreground">
+                <div className="font-mono text-xs sm:text-sm font-black text-foreground">
                   {earnedStars}
-                  <span className="text-[11px] font-semibold text-muted-foreground">/{maxStars}</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">/{maxStars}</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border-2 border-b-[3px] border-sky-300/80 dark:border-sky-500/35 bg-white/95 dark:bg-card/95 p-2.5 flex flex-col justify-center items-center text-center gap-0.5">
-                <span className="grid h-7 w-7 place-items-center rounded-xl bg-sky-400/20 text-sky-600 dark:text-sky-400">
-                  <Zap className="h-4 w-4" />
+              <div className="rounded-2xl border border-b-[3px] border-sky-200/90 dark:border-sky-500/35 bg-white/95 dark:bg-card/95 px-2.5 py-2 flex flex-col justify-center items-center text-center gap-0.5 shadow-[0_6px_16px_-6px_rgba(14,165,233,0.16)] transition-transform duration-200 hover:-translate-y-0.5">
+                <span className="grid h-6 w-6 place-items-center rounded-lg bg-sky-400/20 text-sky-600 dark:text-sky-400">
+                  <Zap className="h-3.5 w-3.5" />
                 </span>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   Total XP
                 </div>
-                <div className="font-mono text-sm font-black text-foreground">
+                <div className="font-mono text-xs sm:text-sm font-black text-foreground">
                   {gamification.totalXp}
                 </div>
               </div>
 
-              <div className="rounded-2xl border-2 border-b-[3px] border-orange-300/80 dark:border-orange-500/35 bg-white/95 dark:bg-card/95 p-2.5 flex flex-col justify-center items-center text-center gap-0.5">
-                <span className="grid h-7 w-7 place-items-center rounded-xl bg-orange-400/20 text-orange-500">
-                  <Flame className="h-4 w-4 fill-orange-500/85" />
+              <div className="rounded-2xl border border-b-[3px] border-orange-200/90 dark:border-orange-500/35 bg-white/95 dark:bg-card/95 px-2.5 py-2 flex flex-col justify-center items-center text-center gap-0.5 shadow-[0_6px_16px_-6px_rgba(249,115,22,0.18)] transition-transform duration-200 hover:-translate-y-0.5">
+                <span className="grid h-6 w-6 place-items-center rounded-lg bg-orange-400/20 text-orange-500">
+                  <Flame className="h-3.5 w-3.5 fill-orange-500/85" />
                 </span>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   Streak
                 </div>
-                <div className="font-mono text-sm font-black text-foreground">
+                <div className="font-mono text-xs sm:text-sm font-black text-foreground">
                   {gamification.streakDays} Hari
                 </div>
               </div>

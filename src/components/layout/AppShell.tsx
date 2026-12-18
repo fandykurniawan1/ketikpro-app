@@ -212,9 +212,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300"
+                    className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-[width] duration-700 ease-out"
                     style={{ width: `${xpPercent}%` }}
-                  />
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-transparent via-white/50 to-transparent animate-progress-sheen"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

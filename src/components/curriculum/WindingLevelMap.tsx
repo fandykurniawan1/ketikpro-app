@@ -77,10 +77,19 @@ const AdventureMascot: React.FC<{
   mood: 'idle' | 'happy';
   label: string;
   lookDirection?: 'left' | 'right';
+  companionSide?: 'left' | 'right';
   speechText?: string | null;
   onSqueak?: (pitchOffset?: number) => void;
   testId?: string;
-}> = ({ mood, label, lookDirection = 'right', speechText, onSqueak, testId }) => {
+}> = ({
+  mood,
+  label,
+  lookDirection = 'right',
+  companionSide = 'left',
+  speechText,
+  onSqueak,
+  testId,
+}) => {
   const [localBounce, setLocalBounce] = React.useState(false);
   const [localBubble, setLocalBubble] = React.useState<string | null>(null);
   const [msgIdx, setMsgIdx] = React.useState(0);
@@ -112,83 +121,89 @@ const AdventureMascot: React.FC<{
   const activeBubble = localBubble ?? speechText ?? null;
 
   return (
-    <div
-      data-testid={testId}
-      className={`pointer-events-none absolute ${
-        isHappy ? '-top-14' : '-top-13'
-      } left-1/2 -translate-x-1/2 z-30 flex flex-col items-center`}
-    >
-      {activeBubble && (
-        <div
-          data-testid={testId ? `${testId}-speech` : undefined}
-          className="pointer-events-none absolute -top-8 z-40 whitespace-nowrap rounded-2xl border-2 border-orange-300 bg-white/95 dark:bg-slate-900/95 px-2.5 py-0.5 text-[10px] font-extrabold text-orange-700 dark:text-amber-300 shadow-md animate-speech-pop"
+    <div data-testid={testId} className="pointer-events-none absolute inset-0 z-30">
+      {/* Crisp Centered Badge Above Active Node (Never Collides with Cat or Zone Header) */}
+      <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 animate-gentle-float">
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-md whitespace-nowrap border ${
+            isHappy
+              ? 'bg-emerald-500 text-white border-emerald-200'
+              : 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-amber-200'
+          }`}
         >
-          {activeBubble}
-        </div>
-      )}
+          <Sparkles className="h-2.5 w-2.5" />
+          <span>{label}</span>
+        </span>
+      </div>
 
-      <button
-        type="button"
-        aria-label="Maskot Ketik Mini — klik untuk menyapa"
-        onClick={(e) => {
-          e.stopPropagation();
-          setBurstKey((k) => k + 1);
-          triggerTouch(true);
-        }}
-        className={`relative pointer-events-auto cursor-pointer focus:outline-none ${
-          localBounce
-            ? 'animate-mascot-squash-bounce'
-            : isHappy
-              ? 'animate-mascot-joy-jump'
-              : 'animate-mascot-idle'
+      {/* Cute Floating Cat Companion Positioned Gracefully Beside Upper Shoulder of Active Node */}
+      <div
+        className={`pointer-events-none absolute -top-5 flex flex-col items-center ${
+          companionSide === 'left' ? '-left-13' : '-right-13'
         }`}
       >
-        <ClickSparkBurst burstKey={burstKey} ringColorClass="border-orange-400" />
-        <div style={{ transform: lookDirection === 'left' ? 'scaleX(-1)' : 'scaleX(1)' }}>
-          <svg viewBox="0 0 54 44" className="h-9 w-11 drop-shadow-sm -mb-1.5" aria-hidden="true">
-            {/* Ears */}
-            <polygon points="11,18 14,5 22,13" fill="#fb923c" stroke="#9a3412" strokeWidth="2" strokeLinejoin="round" />
-            <polygon points="43,18 40,5 32,13" fill="#fb923c" stroke="#9a3412" strokeWidth="2" strokeLinejoin="round" />
-            <polygon points="14,15 16,9 20,13" fill="#fed7aa" />
-            <polygon points="40,15 38,9 34,13" fill="#fed7aa" />
-            {/* Head */}
-            <ellipse cx="27" cy="24" rx="15" ry="12" fill="#fdba74" stroke="#9a3412" strokeWidth="2" />
-            {/* Cute rosy cheeks */}
-            <ellipse cx="17.5" cy="26.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.65" />
-            <ellipse cx="36.5" cy="26.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.65" />
-            {/* Eyes: happy curved vs blinking round */}
-            {isHappy ? (
-              <>
-                <path d="M19 23 Q21.5 19.5 24 23" fill="none" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" />
-                <path d="M30 23 Q32.5 19.5 35 23" fill="none" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" />
-              </>
-            ) : (
-              <g className="animate-mascot-blink">
-                <circle cx="21.5" cy="22.5" r="2.3" fill="#1e293b" />
-                <circle cx="32.5" cy="22.5" r="2.3" fill="#1e293b" />
-                <circle cx="20.8" cy="21.7" r="0.8" fill="#ffffff" />
-                <circle cx="31.8" cy="21.7" r="0.8" fill="#ffffff" />
+        {activeBubble && (
+          <div
+            data-testid={testId ? `${testId}-speech` : undefined}
+            className="pointer-events-none absolute -top-8 z-40 whitespace-nowrap rounded-2xl border-2 border-orange-300 bg-white/95 dark:bg-slate-900/95 px-2.5 py-0.5 text-[10px] font-extrabold text-orange-700 dark:text-amber-300 shadow-md animate-speech-pop"
+          >
+            {activeBubble}
+          </div>
+        )}
+
+        <button
+          type="button"
+          aria-label="Maskot Ketik Mini — klik untuk menyapa"
+          onClick={(e) => {
+            e.stopPropagation();
+            setBurstKey((k) => k + 1);
+            triggerTouch(true);
+          }}
+          className={`relative pointer-events-auto cursor-pointer focus:outline-none ${
+            localBounce
+              ? 'animate-mascot-squash-bounce'
+              : isHappy
+                ? 'animate-mascot-joy-jump'
+                : 'animate-gentle-float'
+          }`}
+        >
+          <ClickSparkBurst burstKey={burstKey} ringColorClass="border-orange-400" />
+          <div style={{ transform: lookDirection === 'left' ? 'scaleX(-1)' : 'scaleX(1)' }}>
+            <svg viewBox="0 0 54 44" className="h-10 w-12 drop-shadow-sm" aria-hidden="true">
+              {/* Ears */}
+              <polygon points="11,18 14,5 22,13" fill="#fb923c" stroke="#9a3412" strokeWidth="2" strokeLinejoin="round" />
+              <polygon points="43,18 40,5 32,13" fill="#fb923c" stroke="#9a3412" strokeWidth="2" strokeLinejoin="round" />
+              <polygon points="14,15 16,9 20,13" fill="#fed7aa" />
+              <polygon points="40,15 38,9 34,13" fill="#fed7aa" />
+              {/* Head */}
+              <ellipse cx="27" cy="24" rx="15" ry="12" fill="#fdba74" stroke="#9a3412" strokeWidth="2" />
+              {/* Cute rosy cheeks */}
+              <ellipse cx="17.5" cy="26.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.65" />
+              <ellipse cx="36.5" cy="26.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.65" />
+              {/* Eyes: happy curved vs blinking round */}
+              {isHappy ? (
+                <>
+                  <path d="M19 23 Q21.5 19.5 24 23" fill="none" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M30 23 Q32.5 19.5 35 23" fill="none" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" />
+                </>
+              ) : (
+                <g className="animate-mascot-blink">
+                  <circle cx="21.5" cy="22.5" r="2.3" fill="#1e293b" />
+                  <circle cx="32.5" cy="22.5" r="2.3" fill="#1e293b" />
+                  <circle cx="20.8" cy="21.7" r="0.8" fill="#ffffff" />
+                  <circle cx="31.8" cy="21.7" r="0.8" fill="#ffffff" />
+                </g>
+              )}
+              <polygon points="25.5,25 28.5,25 27,27.2" fill="#f43f5e" />
+              <path d="M23.5 29 Q27 32 30.5 29" fill="none" stroke="#7c2d12" strokeWidth="1.8" strokeLinecap="round" />
+              {/* Waving Paw */}
+              <g className="animate-mascot-paw-wave" style={{ transformOrigin: '43px 31px' }}>
+                <ellipse cx="45" cy="26" rx="4.2" ry="3.4" fill="#fff7ed" stroke="#9a3412" strokeWidth="1.7" />
               </g>
-            )}
-            <polygon points="25.5,25 28.5,25 27,27.2" fill="#f43f5e" />
-            <path d="M23.5 29 Q27 32 30.5 29" fill="none" stroke="#7c2d12" strokeWidth="1.8" strokeLinecap="round" />
-            {/* Waving Paw */}
-            <g className="animate-mascot-paw-wave" style={{ transformOrigin: '43px 31px' }}>
-              <ellipse cx="45" cy="26" rx="4.2" ry="3.4" fill="#fff7ed" stroke="#9a3412" strokeWidth="1.7" />
-            </g>
-          </svg>
-        </div>
-      </button>
-      <span
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-md whitespace-nowrap border ${
-          isHappy
-            ? 'bg-emerald-500 text-white border-emerald-200'
-            : 'bg-orange-600 text-white border-amber-200'
-        }`}
-      >
-        <Sparkles className="h-2.5 w-2.5" />
-        <span>{label}</span>
-      </span>
+            </svg>
+          </div>
+        </button>
+      </div>
     </div>
   );
 };
@@ -488,8 +503,8 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
     () =>
       computeWindingMapLayout(level.lessons.length, {
         viewWidth: 1000,
-        rowGapPx: 122,
-        topPadPx: 136, // Generous breathing room under floating zone header
+        rowGapPx: 124,
+        topPadPx: 152, // Generous headroom below floating Zone Header Banner
         bottomPadPx: 112,
         phaseOffset,
         prevZoneLastXPct,
@@ -601,12 +616,12 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
         >
           {combinedFullPathD && (
             <>
-              {/* Soft layered ambient shadow under the winding path */}
+              {/* Soft layered ambient shadow under the 3D pastel winding path */}
               <path
                 d={combinedFullPathD}
                 fill="none"
-                stroke="rgba(15, 23, 42, 0.08)"
-                strokeWidth="44"
+                stroke="rgba(15, 23, 42, 0.09)"
+                strokeWidth="48"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 transform="translate(0, 6)"
@@ -615,8 +630,8 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
               <path
                 d={combinedFullPathD}
                 fill="none"
-                stroke="rgba(255, 255, 255, 0.9)"
-                strokeWidth="37"
+                stroke="rgba(255, 255, 255, 0.92)"
+                strokeWidth="40"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -624,7 +639,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 d={combinedFullPathD}
                 fill="none"
                 stroke={theme.roadBorderHex}
-                strokeWidth="29"
+                strokeWidth="31"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -632,7 +647,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 d={combinedFullPathD}
                 fill="none"
                 stroke={theme.roadFillHex}
-                strokeWidth="21"
+                strokeWidth="23"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -640,10 +655,11 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 d={combinedFullPathD}
                 fill="none"
                 stroke={theme.roadDashHex}
-                strokeOpacity="0.65"
-                strokeWidth="4"
+                strokeOpacity="0.62"
+                strokeWidth="4.2"
                 strokeDasharray="10 12"
                 strokeLinecap="round"
+                className="animate-path-flow"
               />
             </>
           )}
@@ -901,6 +917,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                   }
                   label={hoveredLessonId === lesson.id || isPinned ? 'Ayo!' : 'Lanjut!'}
                   lookDirection={isLookingAtOtherNode ? companionLookDir : 'right'}
+                  companionSide={coord.xPct < 36 ? 'right' : 'left'}
                   speechText={companionSpeech}
                   onSqueak={onMascotSqueak}
                   testId="active-node-mascot"
@@ -912,6 +929,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 <AdventureMascot
                   mood="happy"
                   label="Hore!"
+                  companionSide={coord.xPct < 36 ? 'right' : 'left'}
                   onSqueak={onMascotSqueak}
                   testId="completed-node-mascot"
                 />
@@ -998,7 +1016,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                   )}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1 inset-x-2.5 h-3 rounded-full bg-white/40 blur-[0.5px]"
+                    className="pointer-events-none absolute top-1 inset-x-2.5 h-2.5 rounded-full bg-white/45 blur-[0.5px]"
                   />
                   <div className="relative flex flex-col items-center leading-none">
                     {isGameNode ? (
@@ -1013,13 +1031,13 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 </button>
               </div>
 
-              {/* Node Short Caption Pill Underneath */}
-              <div className="pointer-events-none mt-1.5 flex flex-col items-center">
+              {/* High-Contrast Pill Label Anchored Below Node (Does Not Shift Node Center off Road!) */}
+              <div className="pointer-events-none absolute top-[calc(100%+7px)] left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
                 <span
-                  className={`max-w-[140px] sm:max-w-[170px] truncate rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-extrabold shadow-2xs border ${
+                  className={`max-w-[152px] sm:max-w-[186px] truncate rounded-full px-3 py-0.5 text-[10.5px] sm:text-[11px] font-extrabold shadow-sm border ${
                     isGameNode
-                      ? 'bg-purple-50/95 dark:bg-purple-950/90 text-purple-800 dark:text-purple-200 border-purple-300/80'
-                      : 'bg-white/90 dark:bg-slate-900/90 text-foreground border-border/80'
+                      ? 'bg-purple-50/96 dark:bg-purple-950/95 text-purple-800 dark:text-purple-200 border-purple-300/90'
+                      : 'bg-white/96 dark:bg-slate-900/95 text-foreground border-border/90'
                   }`}
                 >
                   {lesson.title}
