@@ -335,19 +335,20 @@ export const LearnThreeBackground: React.FC<LearnThreeBackgroundProps> = ({
     resizeObserver.observe(container);
     window.addEventListener('resize', handleResize);
 
-    // Animation loop paused when tab hidden
+    // Animation loop paused completely when tab hidden via visibilitychange
     let rafId = 0;
+    let isDisposed = false;
     let lastTime = performance.now();
     let elapsed = 0;
     let hoverSpinBoost = 0;
     let lastSeenPulse = hoverPulseRef.current;
 
     const animate = (now: number) => {
-      rafId = requestAnimationFrame(animate);
-      if (document.hidden) {
-        lastTime = now;
+      if (isDisposed || document.hidden) {
+        rafId = 0;
         return;
       }
+      rafId = requestAnimationFrame(animate);
 
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
@@ -402,10 +403,27 @@ export const LearnThreeBackground: React.FC<LearnThreeBackgroundProps> = ({
       renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!isDisposed && !rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    if (!document.hidden) {
+      rafId = requestAnimationFrame(animate);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      isDisposed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', onPointerMove);

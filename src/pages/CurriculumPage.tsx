@@ -442,10 +442,10 @@ export const CurriculumPage: React.FC = () => {
                       e.stopPropagation();
                       handleFilterChipClick(opt.id);
                     }}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+                    className={`spring-chip rounded-xl px-3.5 py-1.5 text-xs font-extrabold cursor-pointer ${
                       isActive
                         ? 'bg-primary text-primary-foreground border-b-[3px] border-orange-700 shadow-sm -translate-y-0.5'
-                        : 'border border-b-[3px] border-border bg-background/85 text-muted-foreground hover:text-foreground hover:bg-muted/80 active:translate-y-0.5 active:border-b'
+                        : 'border border-b-[3px] border-border bg-background/90 text-muted-foreground hover:text-foreground hover:bg-muted/85'
                     }`}
                   >
                     {opt.label}
@@ -462,7 +462,7 @@ export const CurriculumPage: React.FC = () => {
                   if (activeFilter === 'game') setActiveFilter('all');
                   window.setTimeout(() => smoothScrollToZone(4), 60);
                 }}
-                className="rounded-xl px-3 py-1.5 text-xs font-extrabold border border-b-[3px] border-violet-300/80 dark:border-violet-500/40 bg-violet-50/90 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100/80 transition-all cursor-pointer active:translate-y-0.5 active:border-b"
+                className="spring-chip rounded-xl px-3 py-1.5 text-xs font-extrabold border border-b-[3px] border-violet-300/80 dark:border-violet-500/40 bg-violet-50/90 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100/80 cursor-pointer"
               >
                 🚀 Zona Angkasa (Lv 4)
               </button>

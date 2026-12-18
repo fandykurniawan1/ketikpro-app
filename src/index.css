@@ -235,8 +235,7 @@ body {
 }
 
 .animate-path-flow {
-  animation: path-flow 2.2s linear infinite;
-  will-change: stroke-dashoffset;
+  animation: path-flow 2.4s linear infinite;
 }
 
 @keyframes gentle-float {
@@ -250,7 +249,6 @@ body {
 
 .animate-gentle-float {
   animation: gentle-float 2.8s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes soft-pulse-ring {
@@ -273,26 +271,26 @@ body {
   will-change: transform, opacity;
 }
 
+/* Pure GPU transform + opacity star shimmer (zero filter repaints) */
 @keyframes star-shimmer {
   0%, 72%, 100% {
-    transform: scale(1);
-    filter: drop-shadow(0 1px 3px rgba(245, 158, 11, 0.75));
+    transform: scale(1) rotate(0deg);
+    opacity: 0.94;
   }
   84% {
-    transform: scale(1.18) rotate(-4deg);
-    filter: drop-shadow(0 0 8px rgba(251, 191, 36, 1));
+    transform: scale(1.18) rotate(-5deg);
+    opacity: 1;
   }
 }
 
 .animate-star-shimmer {
   animation: star-shimmer 4.2s ease-in-out infinite;
-  will-change: transform, filter;
 }
 
 @keyframes popover-pop-in {
   0% {
     opacity: 0;
-    transform: scale(0.88) translate3d(0, 10px, 0);
+    transform: scale(0.84) translate3d(0, 10px, 0);
   }
   100% {
     opacity: 1;
@@ -305,36 +303,58 @@ body {
   will-change: transform, opacity;
 }
 
+/* Magnetic / Spring Hover Node + Dynamic Ground Shadow */
 .spring-node {
-  transition:
-    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-    filter 0.22s ease,
-    box-shadow 0.22s ease;
-  will-change: transform;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .spring-node:hover {
-  transform: scale(1.12) translate3d(0, -3px, 0);
+  will-change: transform;
+  transform: scale(1.08) translate3d(0, -6px, 0);
 }
 
 .spring-node:active {
   transform: scale(0.92, 1.06) translate3d(0, 3px, 0);
 }
 
-.squishy-btn {
+.node-ground-shadow {
   transition:
     transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-    filter 0.2s ease,
-    box-shadow 0.2s ease;
-  will-change: transform;
+    opacity 0.28s ease;
+  opacity: 0.44;
+  transform: scaleX(1) scaleY(1);
+}
+
+.node-group:hover .node-ground-shadow {
+  opacity: 0.24;
+  transform: scaleX(1.24) scaleY(1.15);
+}
+
+.squishy-btn {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .squishy-btn:hover {
-  transform: scale(1.05) translate3d(0, -1px, 0);
+  will-change: transform;
+  transform: scale(1.05) translate3d(0, -2px, 0);
 }
 
 .squishy-btn:active {
   transform: scale(0.92, 1.06) translate3d(0, 3px, 0);
+}
+
+.spring-chip {
+  transition:
+    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease;
+}
+
+.spring-chip:hover {
+  transform: translate3d(0, -2px, 0) scale(1.04);
+}
+
+.spring-chip:active {
+  transform: translate3d(0, 2px, 0) scale(0.94, 1.04);
 }
 
 /* Interactive Mascot Animations */
@@ -401,7 +421,6 @@ body {
 
 .animate-game-sparkle {
   animation: game-sparkle 2.4s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 @keyframes chest-glow {
@@ -417,7 +436,6 @@ body {
 
 .animate-chest-glow {
   animation: chest-glow 2.5s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 @keyframes scenery-wave {
@@ -447,7 +465,6 @@ body {
 .animate-scenery-sway {
   transform-origin: bottom center;
   animation: scenery-sway 5.5s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes scenery-drift {
@@ -477,7 +494,6 @@ body {
 
 .animate-scenery-twinkle {
   animation: scenery-twinkle 3.4s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 @keyframes scenery-butterfly {
@@ -494,7 +510,6 @@ body {
 
 .animate-scenery-butterfly {
   animation: scenery-butterfly 6.5s ease-in-out infinite;
-  will-change: transform;
 }
 
 /* Interactive Mascot Blink, Squash-Bounce, Crab Walk, Zero-G Float & Speech Pop */
@@ -511,7 +526,6 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   animation: mascot-blink 4.5s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes mascot-squash-bounce {
@@ -554,7 +568,6 @@ body {
 
 .animate-mascot-crab-walk {
   animation: mascot-crab-walk 5.2s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes mascot-zero-g {
@@ -568,7 +581,6 @@ body {
 
 .animate-mascot-zero-g {
   animation: mascot-zero-g 4.4s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes speech-pop {
@@ -584,7 +596,77 @@ body {
 
 .animate-speech-pop {
   animation: speech-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Click Ripple Ring, Confetti Spark, Glossy Shimmer Sweep & Staggered Scroll Reveal */
+@keyframes click-ripple-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+.animate-click-ripple-ring {
+  animation: click-ripple-ring 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
+}
+
+@keyframes click-confetti-pop {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx, 20px), var(--ty, -20px), 0) scale(0.25);
+  }
+}
+
+.animate-click-confetti-pop {
+  animation: click-confetti-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes glossy-sweep {
+  0%, 62% {
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.65;
+  }
+  88% {
+    transform: translate3d(230%, 0, 0) skewX(-22deg);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(230%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-glossy-sweep {
+  animation: glossy-sweep 4.4s ease-in-out infinite;
+}
+
+.scroll-reveal-item {
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.42s ease-out;
+}
+
+.scroll-reveal-item[data-revealed="false"] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.92);
+}
+
+.scroll-reveal-item[data-revealed="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -599,6 +681,9 @@ body {
   .animate-mascot-squash-bounce,
   .animate-mascot-crab-walk,
   .animate-mascot-zero-g,
+  .animate-click-ripple-ring,
+  .animate-click-confetti-pop,
+  .animate-glossy-sweep,
   .animate-game-sparkle,
   .animate-chest-glow,
   .animate-scenery-wave,
@@ -607,5 +692,11 @@ body {
   .animate-scenery-twinkle,
   .animate-scenery-butterfly {
     animation: none !important;
+  }
+
+  .scroll-reveal-item {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

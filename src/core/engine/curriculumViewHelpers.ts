@@ -234,7 +234,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Padang Rumput Home Row',
     zoneEmoji: '🌿',
     containerClass:
-      'from-emerald-100/85 via-lime-50/85 to-teal-100/85 dark:from-emerald-950/65 dark:via-teal-950/55 dark:to-emerald-900/60 border-emerald-300/90 dark:border-emerald-500/40',
+      'from-emerald-100/92 via-lime-50/92 to-teal-100/92 dark:from-emerald-950/88 dark:via-teal-950/82 dark:to-emerald-900/85 border-emerald-300/90 dark:border-emerald-500/40',
     headerBadgeClass: 'bg-emerald-600 text-white',
     roadBorderHex: '#86efac',
     roadFillHex: '#f0fdf4',
@@ -248,7 +248,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Petualangan Awan Top Row',
     zoneEmoji: '☁️',
     containerClass:
-      'from-sky-100/85 via-cyan-50/85 to-blue-100/85 dark:from-sky-950/65 dark:via-cyan-950/55 dark:to-blue-950/60 border-sky-300/90 dark:border-sky-500/40',
+      'from-sky-100/92 via-cyan-50/92 to-blue-100/92 dark:from-sky-950/88 dark:via-cyan-950/82 dark:to-blue-950/85 border-sky-300/90 dark:border-sky-500/40',
     headerBadgeClass: 'bg-sky-600 text-white',
     roadBorderHex: '#7dd3fc',
     roadFillHex: '#f0f9ff',
@@ -262,7 +262,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Pesisir Pasir Bottom Row',
     zoneEmoji: '🏖️',
     containerClass:
-      'from-orange-100/85 via-amber-50/85 to-rose-100/80 dark:from-orange-950/65 dark:via-amber-950/50 dark:to-rose-950/55 border-orange-300/90 dark:border-orange-500/40',
+      'from-orange-100/92 via-amber-50/92 to-rose-100/90 dark:from-orange-950/88 dark:via-amber-950/80 dark:to-rose-950/82 border-orange-300/90 dark:border-orange-500/40',
     headerBadgeClass: 'bg-orange-500 text-white',
     roadBorderHex: '#fdba74',
     roadFillHex: '#fff7ed',
@@ -276,7 +276,7 @@ const ZONE_THEMES: Record<number, LevelZoneTheme> = {
     zoneSubtitle: 'Galaksi Kombinasi Huruf',
     zoneEmoji: '🚀',
     containerClass:
-      'from-violet-100/85 via-purple-50/85 to-indigo-100/85 dark:from-violet-950/70 dark:via-purple-950/60 dark:to-indigo-950/65 border-violet-300/90 dark:border-violet-500/40',
+      'from-violet-100/92 via-purple-50/92 to-indigo-100/92 dark:from-violet-950/88 dark:via-purple-950/84 dark:to-indigo-950/85 border-violet-300/90 dark:border-violet-500/40',
     headerBadgeClass: 'bg-violet-600 text-white',
     roadBorderHex: '#c4b5fd',
     roadFillHex: '#f5f3ff',
@@ -294,7 +294,7 @@ export function getLevelZoneTheme(levelNum: number): LevelZoneTheme {
     zoneSubtitle: 'Tantangan Lanjutan 10 Jari',
     zoneEmoji: '🏆',
     containerClass:
-      'from-amber-100/85 via-rose-50/85 to-fuchsia-100/80 dark:from-amber-950/60 dark:via-rose-950/50 dark:to-fuchsia-950/55 border-amber-300/90 dark:border-amber-500/40',
+      'from-amber-100/92 via-rose-50/92 to-fuchsia-100/90 dark:from-amber-950/86 dark:via-rose-950/80 dark:to-fuchsia-950/82 border-amber-300/90 dark:border-amber-500/40',
     headerBadgeClass: 'bg-amber-600 text-white',
     roadBorderHex: '#fcd34d',
     roadFillHex: '#fffbeb',

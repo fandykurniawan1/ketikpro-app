@@ -115,6 +115,8 @@ import {
   ZONE_MASCOT_SPECS,
   COMPANION_ENCOURAGEMENTS,
 } from '../components/curriculum/ZoneMascots';
+import { computeStaggerDelayMs } from '../hooks/useScrollReveal';
+import { CLICK_SPARK_ANGLES } from '../components/curriculum/ClickSparkBurst';
 import type { Result } from '../types/typing';
 
 const createResult = (lessonId: string, accuracy: number, wpm: number): Result => ({
@@ -2331,6 +2333,18 @@ describe('Sistem Statistik dan Evaluasi (WPM, CPM, Akurasi, Prioritas, & Remedia
         }
       }
       expect(COMPANION_ENCOURAGEMENTS.length).toBeGreaterThanOrEqual(4);
+    });
+
+    it('computeStaggerDelayMs dan CLICK_SPARK_ANGLES menghasilkan jeda scroll-reveal berurutan dan 6 sudut spark merata', () => {
+      expect(computeStaggerDelayMs(0)).toBe(0);
+      expect(computeStaggerDelayMs(1)).toBe(45);
+      expect(computeStaggerDelayMs(5)).toBe(225);
+      expect(computeStaggerDelayMs(6)).toBe(0);
+      expect(computeStaggerDelayMs(-2)).toBe(0);
+
+      expect(CLICK_SPARK_ANGLES).toHaveLength(6);
+      expect(CLICK_SPARK_ANGLES[0]).toBe(0);
+      expect(CLICK_SPARK_ANGLES[5]).toBe(300);
     });
   });
 

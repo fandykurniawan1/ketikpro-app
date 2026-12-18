@@ -30,6 +30,8 @@ import {
   COMPANION_ENCOURAGEMENTS,
   ZoneMascots,
 } from '@/components/curriculum/ZoneMascots';
+import { ClickSparkBurst } from '@/components/curriculum/ClickSparkBurst';
+import { computeStaggerDelayMs, useScrollReveal } from '@/hooks/useScrollReveal';
 
 interface WindingLevelMapProps {
   level: Level;
@@ -82,6 +84,7 @@ const AdventureMascot: React.FC<{
   const [localBounce, setLocalBounce] = React.useState(false);
   const [localBubble, setLocalBubble] = React.useState<string | null>(null);
   const [msgIdx, setMsgIdx] = React.useState(0);
+  const [burstKey, setBurstKey] = React.useState(0);
   const bubbleTimerRef = React.useRef<number | null>(null);
   const bounceTimerRef = React.useRef<number | null>(null);
 
@@ -129,9 +132,10 @@ const AdventureMascot: React.FC<{
         aria-label="Maskot Ketik Mini — klik untuk menyapa"
         onClick={(e) => {
           e.stopPropagation();
+          setBurstKey((k) => k + 1);
           triggerTouch(true);
         }}
-        className={`pointer-events-auto cursor-pointer focus:outline-none ${
+        className={`relative pointer-events-auto cursor-pointer focus:outline-none ${
           localBounce
             ? 'animate-mascot-squash-bounce'
             : isHappy
@@ -139,6 +143,7 @@ const AdventureMascot: React.FC<{
               : 'animate-mascot-idle'
         }`}
       >
+        <ClickSparkBurst burstKey={burstKey} ringColorClass="border-orange-400" />
         <div style={{ transform: lookDirection === 'left' ? 'scaleX(-1)' : 'scaleX(1)' }}>
           <svg viewBox="0 0 54 44" className="h-9 w-11 drop-shadow-sm -mb-1.5" aria-hidden="true">
             {/* Ears */}
@@ -198,6 +203,7 @@ const GameNodeSprite: React.FC<{
   const [speech, setSpeech] = React.useState<string | null>(null);
   const [bouncing, setBouncing] = React.useState(false);
   const [idx, setIdx] = React.useState(0);
+  const [burstKey, setBurstKey] = React.useState(0);
   const speechTimer = React.useRef<number | null>(null);
   const bounceTimer = React.useRef<number | null>(null);
 
@@ -240,16 +246,18 @@ const GameNodeSprite: React.FC<{
         aria-label={`Mini Sprite Game ${lessonId}`}
         onClick={(e) => {
           e.stopPropagation();
+          setBurstKey((k) => k + 1);
           react(true);
         }}
         onMouseEnter={(e) => {
           e.stopPropagation();
           react(false);
         }}
-        className={`cursor-pointer rounded-xl p-0.5 focus:outline-none hover:scale-110 transition-transform ${
+        className={`relative cursor-pointer rounded-xl p-0.5 focus:outline-none hover:scale-110 transition-transform ${
           bouncing ? 'animate-mascot-squash-bounce' : 'animate-gentle-float'
         }`}
       >
+        <ClickSparkBurst burstKey={burstKey} ringColorClass="border-fuchsia-400" />
         <svg viewBox="0 0 52 52" className="h-9 w-9 drop-shadow-xs" aria-hidden="true">
           {/* Tiny gold crown */}
           <polygon points="16,15 20,6 26,12 32,6 36,15" fill="#fbbf24" stroke="#d97706" strokeWidth="1.6" strokeLinejoin="round" />
@@ -279,95 +287,138 @@ const MilestoneChest: React.FC<{
   totalCount: number;
   xPct: number;
   yPx: number;
-}> = ({ levelNum, isOpen, doneCount, totalCount, xPct, yPx }) => (
-  <div
-    data-testid={`milestone-chest-level-${levelNum}`}
-    data-chest-state={isOpen ? 'open' : 'locked'}
-    aria-label={
-      isOpen
-        ? `Peti Hadiah Level ${levelNum} terbuka`
-        : `Peti Hadiah Level ${levelNum} (${doneCount} dari ${totalCount} modul selesai)`
-    }
-    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center select-none"
-    style={{ left: `${xPct}%`, top: `${yPx}px` }}
-  >
-    <div className="relative flex items-center justify-center">
-      {isOpen && (
+}> = ({ levelNum, isOpen, doneCount, totalCount, xPct, yPx }) => {
+  const { ref: revealRef, isVisible } = useScrollReveal<HTMLDivElement>();
+  return (
+    <div
+      ref={revealRef}
+      data-revealed={isVisible ? 'true' : 'false'}
+      data-testid={`milestone-chest-level-${levelNum}`}
+      data-chest-state={isOpen ? 'open' : 'locked'}
+      aria-label={
+        isOpen
+          ? `Peti Hadiah Level ${levelNum} terbuka`
+          : `Peti Hadiah Level ${levelNum} (${doneCount} dari ${totalCount} modul selesai)`
+      }
+      className="scroll-reveal-item pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center select-none"
+      style={{ left: `${xPct}%`, top: `${yPx}px` }}
+    >
+      <div className="relative flex items-center justify-center overflow-hidden rounded-2xl p-1">
+        {isOpen && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -m-3 rounded-full bg-amber-300/65 blur-md animate-chest-glow"
+          />
+        )}
+
+        {isOpen && (
+          <div className="absolute -top-5 inset-x-0 flex justify-center gap-1.5 animate-gentle-float">
+            <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-500 animate-star-shimmer" />
+            <Star
+              className="h-4 w-4 -translate-y-1 fill-yellow-300 text-amber-500 animate-star-shimmer"
+              style={{ animationDelay: '0.25s' }}
+            />
+            <Star
+              className="h-3.5 w-3.5 fill-amber-300 text-amber-500 animate-star-shimmer"
+              style={{ animationDelay: '0.5s' }}
+            />
+          </div>
+        )}
+
+        <svg
+          viewBox="0 0 84 72"
+          className={`relative h-14 w-16 sm:h-16 sm:w-20 drop-shadow-md ${
+            isOpen ? 'animate-gentle-float' : ''
+          }`}
+          aria-hidden="true"
+        >
+          <ellipse cx="42" cy="65" rx="28" ry="5" fill="#0f172a" opacity="0.16" />
+          {isOpen ? (
+            <>
+              {/* Open Lid */}
+              <path d="M14,27 C14,12 70,12 70,27 Z" fill="#b45309" stroke="#78350f" strokeWidth="2.5" />
+              <path d="M14,27 H70" stroke="#fbbf24" strokeWidth="4" />
+              {/* Radiant Gold Inside */}
+              <ellipse cx="42" cy="34" rx="22" ry="8" fill="#fef08a" />
+              <circle cx="32" cy="32" r="5" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />
+              <circle cx="42" cy="30" r="5.5" fill="#fde047" stroke="#d97706" strokeWidth="1.5" />
+              <circle cx="52" cy="32" r="5" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />
+              {/* Chest Base */}
+              <rect x="14" y="34" width="56" height="27" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="2.5" />
+              <rect x="22" y="34" width="7" height="27" fill="#fbbf24" />
+              <rect x="55" y="34" width="7" height="27" fill="#fbbf24" />
+              <rect x="37" y="32" width="10" height="10" rx="3" fill="#fde047" stroke="#92400e" strokeWidth="1.8" />
+            </>
+          ) : (
+            <>
+              {/* Closed Curved Lid */}
+              <path d="M14,35 C14,16 70,16 70,35 Z" fill="#b45309" stroke="#78350f" strokeWidth="2.5" />
+              <rect x="22" y="21" width="7" height="14" fill="#fbbf24" />
+              <rect x="55" y="21" width="7" height="14" fill="#fbbf24" />
+              {/* Chest Base */}
+              <rect x="14" y="34" width="56" height="27" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="2.5" />
+              <rect x="22" y="34" width="7" height="27" fill="#fbbf24" />
+              <rect x="55" y="34" width="7" height="27" fill="#fbbf24" />
+              <line x1="14" y1="35" x2="70" y2="35" stroke="#fbbf24" strokeWidth="3.5" />
+              {/* Cute Lock Clasp */}
+              <rect x="36" y="31" width="12" height="13" rx="3.5" fill="#fde047" stroke="#78350f" strokeWidth="2" />
+              <circle cx="42" cy="36.5" r="2" fill="#78350f" />
+              <rect x="41" y="37" width="2" height="4" fill="#78350f" />
+            </>
+          )}
+        </svg>
+
+        {/* Periodic Diagonal Glossy Shimmer Sweep across Milestone Chest */}
         <span
           aria-hidden="true"
-          className="absolute inset-0 -m-3 rounded-full bg-amber-300/65 blur-md animate-chest-glow"
+          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-glossy-sweep"
+          style={{ animationDelay: `${(levelNum % 3) * 0.85}s` }}
         />
-      )}
+      </div>
 
-      {isOpen && (
-        <div className="absolute -top-5 inset-x-0 flex justify-center gap-1.5 animate-gentle-float">
-          <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-500 animate-star-shimmer" />
-          <Star
-            className="h-4 w-4 -translate-y-1 fill-yellow-300 text-amber-500 animate-star-shimmer"
-            style={{ animationDelay: '0.25s' }}
-          />
-          <Star
-            className="h-3.5 w-3.5 fill-amber-300 text-amber-500 animate-star-shimmer"
-            style={{ animationDelay: '0.5s' }}
-          />
-        </div>
-      )}
-
-      <svg
-        viewBox="0 0 84 72"
-        className={`relative h-14 w-16 sm:h-16 sm:w-20 drop-shadow-md ${
-          isOpen ? 'animate-gentle-float' : ''
+      <span
+        className={`mt-0.5 rounded-full px-2 py-0.5 text-[9px] font-black shadow-xs border whitespace-nowrap ${
+          isOpen
+            ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white border-amber-200'
+            : 'bg-white/95 dark:bg-slate-900/95 text-amber-800 dark:text-amber-300 border-amber-300/80'
         }`}
-        aria-hidden="true"
       >
-        <ellipse cx="42" cy="65" rx="28" ry="5" fill="#0f172a" opacity="0.16" />
-        {isOpen ? (
-          <>
-            {/* Open Lid */}
-            <path d="M14,27 C14,12 70,12 70,27 Z" fill="#b45309" stroke="#78350f" strokeWidth="2.5" />
-            <path d="M14,27 H70" stroke="#fbbf24" strokeWidth="4" />
-            {/* Radiant Gold Inside */}
-            <ellipse cx="42" cy="34" rx="22" ry="8" fill="#fef08a" />
-            <circle cx="32" cy="32" r="5" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />
-            <circle cx="42" cy="30" r="5.5" fill="#fde047" stroke="#d97706" strokeWidth="1.5" />
-            <circle cx="52" cy="32" r="5" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />
-            {/* Chest Base */}
-            <rect x="14" y="34" width="56" height="27" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="2.5" />
-            <rect x="22" y="34" width="7" height="27" fill="#fbbf24" />
-            <rect x="55" y="34" width="7" height="27" fill="#fbbf24" />
-            <rect x="37" y="32" width="10" height="10" rx="3" fill="#fde047" stroke="#92400e" strokeWidth="1.8" />
-          </>
-        ) : (
-          <>
-            {/* Closed Curved Lid */}
-            <path d="M14,35 C14,16 70,16 70,35 Z" fill="#b45309" stroke="#78350f" strokeWidth="2.5" />
-            <rect x="22" y="21" width="7" height="14" fill="#fbbf24" />
-            <rect x="55" y="21" width="7" height="14" fill="#fbbf24" />
-            {/* Chest Base */}
-            <rect x="14" y="34" width="56" height="27" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="2.5" />
-            <rect x="22" y="34" width="7" height="27" fill="#fbbf24" />
-            <rect x="55" y="34" width="7" height="27" fill="#fbbf24" />
-            <line x1="14" y1="35" x2="70" y2="35" stroke="#fbbf24" strokeWidth="3.5" />
-            {/* Cute Lock Clasp */}
-            <rect x="36" y="31" width="12" height="13" rx="3.5" fill="#fde047" stroke="#78350f" strokeWidth="2" />
-            <circle cx="42" cy="36.5" r="2" fill="#78350f" />
-            <rect x="41" y="37" width="2" height="4" fill="#78350f" />
-          </>
-        )}
-      </svg>
+        {isOpen ? `Peti Lv ${levelNum} Terbuka!` : `Peti Lv ${levelNum} · ${doneCount}/${totalCount}`}
+      </span>
     </div>
+  );
+};
 
-    <span
-      className={`mt-0.5 rounded-full px-2 py-0.5 text-[9px] font-black shadow-xs border whitespace-nowrap ${
-        isOpen
-          ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white border-amber-200'
-          : 'bg-white/90 dark:bg-slate-900/90 text-amber-800 dark:text-amber-300 border-amber-300/80'
-      }`}
+const ScrollRevealNodeWrapper: React.FC<{
+  staggerIdx: number;
+  xPct: number;
+  yPx: number;
+  zIndex: number;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  children: React.ReactNode;
+}> = ({ staggerIdx, xPct, yPx, zIndex, onMouseEnter, onMouseLeave, children }) => {
+  const { ref, isVisible } = useScrollReveal<HTMLDivElement>({
+    initiallyVisible: staggerIdx < 3,
+  });
+  return (
+    <div
+      ref={ref}
+      data-revealed={isVisible ? 'true' : 'false'}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      className="scroll-reveal-item absolute -translate-x-1/2 -translate-y-1/2"
+      style={{
+        left: `${xPct}%`,
+        top: `${yPx}px`,
+        zIndex,
+        transitionDelay: `${computeStaggerDelayMs(staggerIdx)}ms`,
+      }}
     >
-      {isOpen ? `Peti Lv ${levelNum} Terbuka!` : `Peti Lv ${levelNum} · ${doneCount}/${totalCount}`}
-    </span>
-  </div>
-);
+      {children}
+    </div>
+  );
+};
 
 export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
   level,
@@ -398,7 +449,11 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
   const allDoneInLevel = level.lessons.length > 0 && doneInLevel === level.lessons.length;
 
   const [hoveredLessonId, setHoveredLessonId] = React.useState<string | null>(null);
+  const [nodeBurstKeys, setNodeBurstKeys] = React.useState<Record<string, number>>({});
   const hoverTimerRef = React.useRef<number | null>(null);
+  const { ref: headerRevealRef, isVisible: headerRevealed } = useScrollReveal<HTMLDivElement>({
+    initiallyVisible: isFirstZone,
+  });
 
   React.useEffect(() => {
     return () => {
@@ -480,7 +535,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
       ref={zoneRef}
       id={`winding-zone-level-${level.level}`}
       data-testid={`winding-zone-level-${level.level}`}
-      className={`relative bg-gradient-to-b backdrop-blur-md scroll-mt-4 ${theme.containerClass} ${cornerClass}`}
+      className={`relative bg-gradient-to-b scroll-mt-4 ${theme.containerClass} ${cornerClass}`}
     >
       {/* Top Soft Blend Seam from Previous Zone */}
       {!isFirstZone && (
@@ -507,8 +562,12 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
         <ZoneMascots zoneId={theme.zoneId} onMascotSqueak={onMascotSqueak} />
 
         {/* Floating Zone Header Pill (sits softly over the top zone space while path connects behind!) */}
-        <div className="relative z-20 mx-auto max-w-4xl pt-3.5 px-1 sm:px-2">
-          <div className="rounded-2xl border-2 border-white/75 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-4 py-2.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
+        <div
+          ref={headerRevealRef}
+          data-revealed={headerRevealed ? 'true' : 'false'}
+          className="scroll-reveal-item relative z-20 mx-auto max-w-4xl pt-3.5 px-1 sm:px-2"
+        >
+          <div className="rounded-2xl border-2 border-white/80 dark:border-white/15 bg-white/90 dark:bg-slate-900/90 px-4 py-2.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span
@@ -541,32 +600,24 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
           </div>
         </div>
 
-        {/* Smooth SVG Road & Inter-Zone Bridges with Soft Eye-Friendly Shadow */}
+        {/* Smooth SVG Road & Inter-Zone Bridges with Lightweight Soft Static Shadow (Zero Filter Repaint) */}
         <svg
           viewBox={`0 0 ${layout.viewWidth} ${layout.totalHeightPx}`}
           preserveAspectRatio="none"
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
-          <defs>
-            <filter
-              id={`road-soft-shadow-${level.level}`}
-              x="-10%"
-              y="-10%"
-              width="120%"
-              height="120%"
-            >
-              <feDropShadow
-                dx="0"
-                dy="5"
-                stdDeviation="5"
-                floodColor="#0f172a"
-                floodOpacity="0.16"
-              />
-            </filter>
-          </defs>
           {combinedFullPathD && (
-            <g filter={`url(#road-soft-shadow-${level.level})`}>
+            <>
+              <path
+                d={combinedFullPathD}
+                fill="none"
+                stroke="rgba(15, 23, 42, 0.11)"
+                strokeWidth="36"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                transform="translate(0, 5)"
+              />
               <path
                 d={combinedFullPathD}
                 fill="none"
@@ -592,7 +643,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 strokeDasharray="10 12"
                 strokeLinecap="round"
               />
-            </g>
+            </>
           )}
 
           {/* Completed entry bridge when previous zone is completed */}
@@ -796,16 +847,14 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
             : null;
 
           return (
-            <div
+            <ScrollRevealNodeWrapper
               key={lesson.id}
+              staggerIdx={idx}
+              xPct={coord.xPct}
+              yPx={coord.yPx}
+              zIndex={isPopoverOpen ? 45 : isNextPlayerNode ? 25 : 15}
               onMouseEnter={() => scheduleHoverOpen(lesson.id, focusTokens, coord.xPct)}
               onMouseLeave={scheduleHoverClose}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{
-                left: `${coord.xPct}%`,
-                top: `${coord.yPx}px`,
-                zIndex: isPopoverOpen ? 45 : isNextPlayerNode ? 25 : 15,
-              }}
             >
               {/* 1–3 Arched Gold Stars above Completed Nodes */}
               {status === 'completed' && (
@@ -907,39 +956,60 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                 />
               )}
 
-              {/* Tactile 3D Round Level Node with Soft Shadow */}
-              <button
-                type="button"
-                data-testid={`lesson-card-${lesson.id}`}
-                aria-expanded={isPopoverOpen}
-                aria-label={`${lessonNum} - ${lesson.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onNodeClickSfx();
-                  onSelectLesson(isPinned ? null : lesson.id);
-                  onFocusNodeTarget?.(isPinned ? null : { id: lesson.id, xPct: coord.xPct });
-                }}
-                className={`spring-node group relative flex items-center justify-center border-2 border-b-[6px] shadow-[0_8px_18px_-4px_rgba(15,23,42,0.24)] dark:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.55)] cursor-pointer ${
-                  isGameNode ? 'h-16 w-16 rounded-[1.35rem]' : 'h-14 w-14 rounded-full'
-                } ${nodeButtonClass} ${
-                  isPinned ? 'ring-4 ring-primary ring-offset-2 ring-offset-background scale-110' : ''
-                }`}
-              >
+              {/* Magnetic Node Group with Dynamic Underlay Ground Shadow + Click Ripple/Confetti */}
+              <div className="node-group relative flex items-center justify-center">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1 inset-x-2.5 h-3 rounded-full bg-white/40 blur-[0.5px]"
+                  className="node-ground-shadow pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-3 w-12 rounded-full bg-slate-900/35 blur-[2px]"
                 />
-                <div className="relative flex flex-col items-center leading-none">
-                  {isGameNode ? (
-                    <>
-                      <Gamepad2 className="h-4.5 w-4.5 mb-0.5 drop-shadow-xs" />
-                      <span className="font-mono text-xs font-black">{lessonNum}</span>
-                    </>
-                  ) : (
-                    <span className="font-mono text-sm sm:text-base font-black">{lessonNum}</span>
+                <ClickSparkBurst
+                  burstKey={nodeBurstKeys[lesson.id] ?? 0}
+                  ringColorClass={isGameNode ? 'border-fuchsia-400' : 'border-amber-400'}
+                />
+                <button
+                  type="button"
+                  data-testid={`lesson-card-${lesson.id}`}
+                  aria-expanded={isPopoverOpen}
+                  aria-label={`${lessonNum} - ${lesson.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onNodeClickSfx();
+                    setNodeBurstKeys((prev) => ({
+                      ...prev,
+                      [lesson.id]: (prev[lesson.id] ?? 0) + 1,
+                    }));
+                    onSelectLesson(isPinned ? null : lesson.id);
+                    onFocusNodeTarget?.(isPinned ? null : { id: lesson.id, xPct: coord.xPct });
+                  }}
+                  className={`spring-node group relative flex items-center justify-center border-2 border-b-[6px] shadow-[0_8px_18px_-4px_rgba(15,23,42,0.24)] dark:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.55)] cursor-pointer overflow-hidden ${
+                    isGameNode ? 'h-16 w-16 rounded-[1.35rem]' : 'h-14 w-14 rounded-full'
+                  } ${nodeButtonClass} ${
+                    isPinned ? 'ring-4 ring-primary ring-offset-2 ring-offset-background scale-110' : ''
+                  }`}
+                >
+                  {isGameNode && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-glossy-sweep"
+                      style={{ animationDelay: `${(idx % 4) * 0.7}s` }}
+                    />
                   )}
-                </div>
-              </button>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1 inset-x-2.5 h-3 rounded-full bg-white/40 blur-[0.5px]"
+                  />
+                  <div className="relative flex flex-col items-center leading-none">
+                    {isGameNode ? (
+                      <>
+                        <Gamepad2 className="h-4.5 w-4.5 mb-0.5 drop-shadow-xs" />
+                        <span className="font-mono text-xs font-black">{lessonNum}</span>
+                      </>
+                    ) : (
+                      <span className="font-mono text-sm sm:text-base font-black">{lessonNum}</span>
+                    )}
+                  </div>
+                </button>
+              </div>
 
               {/* Node Short Caption Pill Underneath */}
               <div className="pointer-events-none mt-1.5 flex flex-col items-center">
@@ -1099,7 +1169,7 @@ export const WindingLevelMap: React.FC<WindingLevelMapProps> = ({
                   </div>
                 </div>
               )}
-            </div>
+            </ScrollRevealNodeWrapper>
           );
         })}
       </div>

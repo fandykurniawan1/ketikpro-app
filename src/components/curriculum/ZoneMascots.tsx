@@ -1,6 +1,8 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import type { LevelZoneTheme } from '@/core/engine/curriculumViewHelpers';
+import { computeStaggerDelayMs, useScrollReveal } from '@/hooks/useScrollReveal';
+import { ClickSparkBurst } from '@/components/curriculum/ClickSparkBurst';
 
 export const COMPANION_ENCOURAGEMENTS = [
   'Yuk, sedikit lagi!',
@@ -375,21 +377,25 @@ function renderZoneMascotArtwork(id: string, isReacting: boolean): React.ReactNo
 
 interface InteractiveMascotButtonProps {
   spec: ZoneMascotSpec;
+  index: number;
   pitchOffset: number;
   onSqueak: (pitchOffset: number) => void;
 }
 
 const InteractiveMascotButton: React.FC<InteractiveMascotButtonProps> = ({
   spec,
+  index,
   pitchOffset,
   onSqueak,
 }) => {
   const [speechText, setSpeechText] = React.useState<string | null>(null);
   const [isReacting, setIsReacting] = React.useState(false);
   const [phraseIdx, setPhraseIdx] = React.useState(0);
+  const [burstKey, setBurstKey] = React.useState(0);
   const speechTimerRef = React.useRef<number | null>(null);
   const bounceTimerRef = React.useRef<number | null>(null);
   const lastHoverSqueakRef = React.useRef<number>(0);
+  const { ref: revealRef, isVisible } = useScrollReveal<HTMLDivElement>();
 
   React.useEffect(() => {
     return () => {
@@ -427,12 +433,17 @@ const InteractiveMascotButton: React.FC<InteractiveMascotButtonProps> = ({
 
   return (
     <div
-      className={`pointer-events-auto absolute -translate-y-1/2 z-15 flex flex-col items-center ${
+      ref={revealRef}
+      data-revealed={isVisible ? 'true' : 'false'}
+      className={`scroll-reveal-item pointer-events-auto absolute -translate-y-1/2 z-15 flex flex-col items-center ${
         spec.side === 'left'
           ? 'left-1.5 sm:left-4 md:left-7'
           : 'right-1.5 sm:right-4 md:right-7'
       }`}
-      style={{ top: `${spec.topPct}%` }}
+      style={{
+        top: `${spec.topPct}%`,
+        transitionDelay: `${computeStaggerDelayMs(index, 65, 4)}ms`,
+      }}
     >
       {/* 2-Second Speech Bubble on Click/Hover */}
       {speechText && (
@@ -452,6 +463,7 @@ const InteractiveMascotButton: React.FC<InteractiveMascotButtonProps> = ({
         aria-label={`${spec.name} — klik untuk menyapa`}
         onClick={(e) => {
           e.stopPropagation();
+          setBurstKey((k) => k + 1);
           triggerReaction(true);
         }}
         onMouseEnter={() => {
@@ -464,6 +476,7 @@ const InteractiveMascotButton: React.FC<InteractiveMascotButtonProps> = ({
           isReacting ? 'animate-mascot-squash-bounce' : idleClass
         }`}
       >
+        <ClickSparkBurst burstKey={burstKey} ringColorClass="border-amber-400" />
         {spec.id === 'space-rocket' && isReacting && (
           <Sparkles
             aria-hidden="true"
@@ -496,6 +509,7 @@ export const ZoneMascots: React.FC<ZoneMascotsProps> = ({ zoneId, onMascotSqueak
         <InteractiveMascotButton
           key={spec.id}
           spec={spec}
+          index={idx}
           pitchOffset={idx + normalizedZone.length}
           onSqueak={onMascotSqueak}
         />
