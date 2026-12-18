@@ -56,7 +56,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const learnMatch = useMatch('/belajar');
   const lessonMatch = useMatch('/latihan/:id');
   const isFullViewportGame = Boolean(gamePlayMatch?.params?.gameId);
-  const isFullViewportLesson = Boolean(lessonMatch?.params?.id && lessonMatch.params.id !== '1-8');
+  const isFullViewportLesson = Boolean(lessonMatch?.params?.id);
   const isSidebarHiddenLearn = Boolean(learnMatch);
 
   useEffect(() => {
